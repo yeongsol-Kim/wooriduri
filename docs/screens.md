@@ -4,35 +4,82 @@
 
 ## 화면 흐름
 
-```mermaid
-flowchart TD
-    A[스플래시] --> B{계정이 있나?}
-    B -- 아니오 --> C[닉네임 입력]
-    B -- 예 --> H
-    C --> D[커플 연결]
-    D -- 초대 만들기 --> E[초대 공유]
-    D -- 코드 입력 --> G[연결 완료]
-    D -- 나중에 하기 --> H
-    L[초대 링크로 앱 열기] --> F[초대 수락]
-    F --> G
-    E -- 상대가 연결함 --> G
-    G --> H
+앱을 켜면 S-01 스플래시가 저장된 토큰을 확인한다. 토큰이 있으면 바로 홈으로, 없으면 S-02 닉네임 입력으로 간다.
 
-    subgraph 메인 탭
-        H[홈]
-        I[캘린더]
-        J[만날 시간]
-        K[피드]
-        M[할 일]
+### 처음 시작과 커플 연결
+
+민지가 초대하고 준호가 받는 경우다. 두 사람은 각자 자기 폰에서 S-06 연결 완료를 본다. 점선 상자는 앱 밖(카카오톡, 웹 페이지)이다. "나중에 하기"를 고르면 연결 없이 메인 탭으로 가고, 화면은 [커플이 아닐 때의 화면](#커플이-아닐-때의-화면)처럼 보인다.
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#FFFFFF", "primaryTextColor": "#202124", "primaryBorderColor": "#80868B", "lineColor": "#8A8F98", "textColor": "#202124", "edgeLabelBackground": "#F1F3F4"}}}%%
+flowchart LR
+    classDef screen fill:#FFFFFF,stroke:#80868B,color:#202124
+    classDef outside fill:#FFFFFF,stroke:#80868B,stroke-dasharray:5 4,color:#5F6368
+    classDef goal fill:#FDE8EC,stroke:#D6455D,stroke-width:2px,color:#202124
+    classDef solo fill:#F1F3F4,stroke:#9AA0A6,color:#5F6368
+
+    subgraph inviter["민지의 폰 · 초대하는 사람"]
+        direction TB
+        A1["S-02<br/>닉네임 입력"] --> A2["S-03<br/>커플 연결"]
+        A2 -->|초대하기| A3["S-04<br/>초대 공유"]
+        A2 -->|나중에 하기| A0(["메인 탭<br/>연결 전 상태"])
+        A3 -->|준호가 연결하면| A4["S-06<br/>연결 완료"]
+        A4 --> A5(["메인 탭"])
     end
 
-    H --> H1[기념일 목록]
-    H --> S[설정]
-    I --> I1[일정 등록·수정]
-    I --> I2[일정 상세]
-    K --> K1[게시물 작성]
-    K --> K2[게시물 상세]
-    M --> M1[할 일 등록·수정]
+    subgraph invitee["준호의 폰 · 초대받는 사람"]
+        direction TB
+        B1(["카카오톡에서<br/>초대 링크 누름"])
+        B1 -->|앱 있음| B2["S-05<br/>초대 수락"]
+        B1 -->|앱 없음| B3["W-01<br/>초대 웹 페이지"]
+        B3 -->|앱 설치| B4["S-02 → S-03<br/>닉네임 입력,<br/>코드 입력하기"]
+        B2 --> B5["S-06<br/>연결 완료"]
+        B4 --> B5
+        B5 --> B6(["메인 탭"])
+    end
+
+    inviter -. 초대 링크 보내기 .-> invitee
+
+    class A1,A2,A3,A4,B2,B4,B5 screen
+    class B1,B3 outside
+    class A5,B6 goal
+    class A0 solo
+    style inviter fill:#FFF3E0,stroke:#F29900,color:#B06000
+    style invitee fill:#E8F0FE,stroke:#4285F4,color:#1A56C4
+```
+
+### 메인 탭 구조
+
+진하게 칠한 탭이 핵심 기능 3개(일정 공유, 만날 시간 찾기, 둘만의 피드)다. 설정은 홈 오른쪽 위 버튼으로 들어간다.
+
+```mermaid
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#FFFFFF", "primaryTextColor": "#202124", "primaryBorderColor": "#80868B", "lineColor": "#8A8F98", "textColor": "#202124", "edgeLabelBackground": "#F1F3F4"}}}%%
+flowchart LR
+    classDef tab fill:#FDE8EC,stroke:#D6455D,color:#202124
+    classDef core fill:#F8C9D3,stroke:#D6455D,stroke-width:3px,color:#202124
+    classDef screen fill:#FFFFFF,stroke:#80868B,color:#202124
+
+    subgraph tabs["하단 탭"]
+        T1["T-01 홈"]
+        T2["T-02 캘린더"]
+        T3["T-03 만날 시간"]
+        T4["T-04 피드"]
+        T5["T-05 할 일"]
+    end
+
+    T1 --> D1["D-01 기념일 목록"]
+    T1 -->|오른쪽 위 버튼| P1["P-01 설정"]
+    P1 --> P2["P-02 내 정보<br/>P-03 우리 정보<br/>P-04 계정 연결<br/>P-05 커플 연결 해제<br/>P-06 회원 탈퇴<br/>P-07 약관"]
+    T2 --> D2["D-02 일정 등록·수정"]
+    T2 --> D3["D-03 일정 상세"]
+    T4 --> D4["D-04 게시물 작성"]
+    T4 --> D5["D-05 게시물 상세"]
+    T5 --> D6["D-06 할 일 등록·수정"]
+
+    class T1,T5 tab
+    class T2,T3,T4 core
+    class D1,D2,D3,D4,D5,D6,P1,P2 screen
+    style tabs fill:#FFFFFF,stroke:#D6455D,stroke-dasharray:5 4,color:#B0303F
 ```
 
 ## 화면 목록
