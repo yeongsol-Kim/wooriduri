@@ -1,0 +1,14 @@
+# Claude Code 개인 설정과 훅 상태
+.claude/settings.local.json
+.claude/.state/
+
+# OS
+.DS_Store
+
+# 백엔드 빌드
+backend/.gradle/
+backend/build/
+backend/bin/
+backend/out/
+*.iml
+.idea/

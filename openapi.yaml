@@ -1,0 +1,1259 @@
+openapi: 3.0.3
+info:
+  title: 우리두리 API
+  version: 0.1.0
+  description: |
+    우리두리 앱과 서버 사이의 계약. 이 파일이 정답지다(ADR-0005).
+    API를 바꿀 때는 이 파일을 먼저 고치고, 서버와 앱 타입을 맞춘다.
+
+    - 동작의 정답은 `docs/specs/`의 인수 조건(AC)이다. 각 API 설명에 관련 AC를 적는다.
+    - 시각(date-time)은 모두 UTC로 주고받는다. 앱은 기기 시간대로 바꿔서 표시만 한다.
+    - 날짜(date)는 시간대 없는 `YYYY-MM-DD`다.
+    - 시간대는 IANA 이름(`Asia/Seoul`)으로 주고받는다.
+    - 커플 id는 요청에 넣지 않는다. 서버가 로그인한 사람의 현재 커플을 쓴다(아키텍처 4장).
+    - 에러는 모두 `Problem` 형식이고, 앱은 `code`로 분기한다.
+servers:
+  - url: http://localhost:8080
+    description: 로컬 개발
+security:
+  - bearerAuth: []
+tags:
+  - name: auth
+    description: 게스트 계정, 토큰 (계정 명세 AC-1~7, 24~26)
+  - name: me
+    description: 내 계정 (계정 명세 AC-7, 24, 27)
+  - name: couple
+    description: 초대, 연결, 해제, 커플 설정 (계정 명세 AC-8~23)
+  - name: schedule
+    description: 일정 공유 (일정 명세)
+  - name: free-time
+    description: 만날 시간 찾기 (만날 시간 찾기 명세)
+  - name: dday
+    description: D-day (D-day 명세)
+  - name: feed
+    description: 둘만의 피드 (피드 명세)
+  - name: todo
+    description: 할 일 (할 일 명세)
+
+paths:
+  # ───────────────────────── auth ─────────────────────────
+  /auth/guest:
+    post:
+      tags: [auth]
+      operationId: createGuest
+      summary: 닉네임으로 게스트 계정 만들기
+      description: 계정 AC-1~4. 같은 IP에서 1시간에 10개를 넘으면 429.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateGuestRequest' }
+      responses:
+        '201':
+          description: 계정과 토큰
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /auth/refresh:
+    post:
+      tags: [auth]
+      operationId: refreshTokens
+      summary: 토큰 갱신
+      description: 계정 AC-5, 6. 쓴 리프레시 토큰은 다시 쓸 수 없다.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RefreshRequest' }
+      responses:
+        '200':
+          description: 새 액세스 토큰과 새 리프레시 토큰
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TokenPair' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /auth/social:
+    post:
+      tags: [auth]
+      operationId: loginWithSocial
+      summary: 연결된 소셜 계정으로 로그인 (9일차)
+      description: 계정 AC-26. 연결된 계정이 없으면 404 `SOCIAL_NOT_LINKED`.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SocialCredential' }
+      responses:
+        '200':
+          description: 기존 계정과 토큰
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AuthResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ───────────────────────── me ─────────────────────────
+  /me:
+    get:
+      tags: [me]
+      operationId: getMe
+      summary: 내 정보와 현재 커플
+      responses:
+        '200':
+          description: 내 정보
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    patch:
+      tags: [me]
+      operationId: updateMe
+      summary: 닉네임 바꾸기
+      description: 계정 AC-7. 같은 닉네임+태그가 이미 있으면 새 태그가 붙는다.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateMeRequest' }
+      responses:
+        '200':
+          description: 바뀐 내 정보
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    delete:
+      tags: [me]
+      operationId: deleteMe
+      summary: 회원 탈퇴
+      description: 계정 AC-27. 내 계정과 개인 데이터, 내가 만든 커플 데이터를 즉시 삭제하고 커플을 해제한다.
+      responses:
+        '204': { description: 탈퇴 완료 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /me/social-links:
+    post:
+      tags: [me]
+      operationId: linkSocial
+      summary: 소셜 계정 연결하기 (9일차)
+      description: 계정 AC-24, 25. 이미 다른 계정에 연결된 소셜 계정이면 409 `SOCIAL_ALREADY_LINKED`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SocialCredential' }
+      responses:
+        '200':
+          description: 연결 후 내 정보
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Me' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  # ───────────────────────── couple ─────────────────────────
+  /invites:
+    post:
+      tags: [couple]
+      operationId: createInvite
+      summary: 초대 만들기
+      description: |
+        계정 AC-8, 9. 이미 유효한 초대가 있으면 그 초대는 무효가 된다.
+        이미 커플이면 409 `ALREADY_IN_COUPLE`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateInviteRequest' }
+      responses:
+        '201':
+          description: 초대 코드와 링크
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Invite' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /invites/current:
+    get:
+      tags: [couple]
+      operationId: getCurrentInvite
+      summary: 내가 만든 유효한 초대 보기
+      description: 초대 화면을 다시 열 때 쓴다. 유효한 초대가 없으면 404 `NOT_FOUND`.
+      responses:
+        '200':
+          description: 유효한 초대
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Invite' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /invites/by-link/{linkToken}:
+    get:
+      tags: [couple]
+      operationId: getInviteByLink
+      summary: 링크로 연 초대의 수락 화면 정보
+      description: |
+        계정 AC-11, 11-1. 초대한 사람의 닉네임을 보여준다.
+        만료됐으면 410 `INVITE_EXPIRED`, 쓰였거나 무효면 404 `INVITE_INVALID`.
+      parameters:
+        - $ref: '#/components/parameters/LinkToken'
+      responses:
+        '200':
+          description: 초대 미리보기
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/InvitePreview' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '410': { $ref: '#/components/responses/Gone' }
+
+  /couple:
+    get:
+      tags: [couple]
+      operationId: getCouple
+      summary: 현재 커플 정보
+      description: 커플이 아니면 409 `COUPLE_REQUIRED`.
+      responses:
+        '200':
+          description: 커플 정보
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Couple' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [couple]
+      operationId: dissolveCouple
+      summary: 커플 연결 해제
+      description: 계정 AC-19. 커플 데이터는 30일 보관되고, 그동안 둘 다 볼 수 없다.
+      responses:
+        '204': { description: 해제 완료 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /couple/connect:
+    post:
+      tags: [couple]
+      operationId: connectCouple
+      summary: 초대 코드나 링크로 커플 연결하기
+      description: |
+        계정 AC-10~18, 20. `code`와 `linkToken` 중 하나만 보낸다.
+        - 만료: 410 `INVITE_EXPIRED`
+        - 쓰였거나 무효, 동시에 연결해서 진 쪽: 404 `INVITE_INVALID`
+        - 내 초대: 400 `INVITE_SELF`
+        - 이미 커플: 409 `ALREADY_IN_COUPLE`
+        - 1분에 틀린 코드 5회 초과: 429
+        - 30일 안에 같은 두 사람이 다시 연결하면 보관 중이던 커플 데이터가 돌아온다.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConnectRequest' }
+      responses:
+        '201':
+          description: 연결된 커플
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Couple' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '410': { $ref: '#/components/responses/Gone' }
+        '429': { $ref: '#/components/responses/TooManyRequests' }
+
+  /couple/timezone:
+    put:
+      tags: [couple]
+      operationId: updateCoupleTimezone
+      summary: 커플 시간대 바꾸기
+      description: PRD 결정 2. 둘 중 누구나 바꿀 수 있다.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateTimezoneRequest' }
+      responses:
+        '200':
+          description: 바뀐 커플 정보
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Couple' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  # ───────────────────────── dday ─────────────────────────
+  /couple/started-on:
+    put:
+      tags: [dday]
+      operationId: setStartedOn
+      summary: 사귄 날 정하기·바꾸기
+      description: D-day AC-1, 8, 9, 11. 범위는 1950-01-01 ~ 오늘(커플 시간대).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SetStartedOnRequest' }
+      responses:
+        '200':
+          description: 바뀐 D-day
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Dday' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /dday:
+    get:
+      tags: [dday]
+      operationId: getDday
+      summary: D-day와 다가오는 기념일
+      description: D-day AC-2~7, 10, 11. 계산은 커플 시간대의 오늘을 기준으로 서버가 한다.
+      responses:
+        '200':
+          description: D-day
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Dday' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  # ───────────────────────── schedule ─────────────────────────
+  /calendar:
+    get:
+      tags: [schedule]
+      operationId: getCalendar
+      summary: 한 달 캘린더 (일정과 날짜칸 요약)
+      description: |
+        일정 AC-7~13, 19, 할 일 AC-11.
+        보는 사람의 기기 시간대로 그달 1일 0시부터 말일 24시까지에 걸친 일정을 준다.
+        날짜칸을 어떻게 칠할지도 서버가 계산해서 `days`로 준다. 앱은 그대로 그리기만 한다.
+      parameters:
+        - name: month
+          in: query
+          required: true
+          description: 조회할 달. 형식이 틀리면 400 `VALIDATION_FAILED` (일정 AC-9)
+          schema: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$', example: '2026-12' }
+        - $ref: '#/components/parameters/Timezone'
+      responses:
+        '200':
+          description: 그달의 일정과 날짜칸 요약
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CalendarMonth' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /schedules:
+    post:
+      tags: [schedule]
+      operationId: createSchedule
+      summary: 일정 등록
+      description: 일정 AC-1~6. 우리 일정은 커플만 만들 수 있다(409 `COUPLE_REQUIRED`).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ScheduleInput' }
+      responses:
+        '201':
+          description: 만들어진 일정
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Schedule' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /schedules/{scheduleId}:
+    parameters:
+      - $ref: '#/components/parameters/ScheduleId'
+    get:
+      tags: [schedule]
+      operationId: getSchedule
+      summary: 일정 하나 보기
+      description: 일정 AC-10, 20.
+      responses:
+        '200':
+          description: 일정
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Schedule' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [schedule]
+      operationId: updateSchedule
+      summary: 일정 수정
+      description: |
+        일정 AC-14, 16~18, 20. 종류(내 일정/우리 일정)는 바꿀 수 없다.
+        `version`이 서버와 다르면(그 사이 누가 고쳤으면) 409 `SCHEDULE_CONFLICT`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateScheduleRequest' }
+      responses:
+        '200':
+          description: 수정된 일정
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Schedule' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [schedule]
+      operationId: deleteSchedule
+      summary: 일정 삭제
+      description: 일정 AC-15~17, 20.
+      responses:
+        '204': { description: 삭제 완료 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ───────────────────────── free-time ─────────────────────────
+  /free-time:
+    get:
+      tags: [free-time]
+      operationId: getFreeTime
+      summary: 한 주의 빈 시간
+      description: |
+        만날 시간 찾기 AC-1~15. 커플 시간대 기준 월~일, 활동 시간 09:00~24:00, 최소 2시간.
+        범위 밖의 주는 400 `OUT_OF_RANGE`, 커플이 아니면 409 `COUPLE_REQUIRED`.
+      parameters:
+        - name: weekOffset
+          in: query
+          required: false
+          description: 0은 이번 주, 1은 다음 주, … 4까지
+          schema: { type: integer, default: 0 }
+      responses:
+        '200':
+          description: 날짜별 빈 시간
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FreeTimeWeek' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  # ───────────────────────── feed ─────────────────────────
+  /photos/upload-urls:
+    post:
+      tags: [feed]
+      operationId: createPhotoUploadUrls
+      summary: 사진 업로드 URL 받기
+      description: |
+        피드 AC-7, 8, 22. 사진 장수만큼 10분짜리 업로드 URL을 준다.
+        앱은 받은 `uploadUrl`에 `Content-Type: image/jpeg`로 PUT 한다.
+        커플 사진이 1,000장을 넘게 되면 409 `PHOTO_QUOTA_EXCEEDED`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateUploadUrlsRequest' }
+      responses:
+        '201':
+          description: 업로드 URL 목록
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/UploadUrls' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /posts:
+    get:
+      tags: [feed]
+      operationId: listPosts
+      summary: 피드 보기
+      description: 피드 AC-11~13. 최신순 20개. 다음 페이지는 `nextCursor`로 부른다.
+      parameters:
+        - name: cursor
+          in: query
+          required: false
+          description: 이전 응답의 `nextCursor`. 없으면 맨 처음부터
+          schema: { type: string }
+      responses:
+        '200':
+          description: 게시물 목록
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/PostPage' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    post:
+      tags: [feed]
+      operationId: createPost
+      summary: 게시물 올리기
+      description: |
+        피드 AC-1~6, 8, 9.
+        - 올라오지 않은 사진: 400 `PHOTO_NOT_UPLOADED`
+        - 2MB 초과: 400 `PHOTO_TOO_LARGE`
+        - 다른 커플의 사진: 403
+        - 1,000장 초과: 409 `PHOTO_QUOTA_EXCEEDED`
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreatePostRequest' }
+      responses:
+        '201':
+          description: 만들어진 게시물
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Post' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /posts/{postId}:
+    parameters:
+      - $ref: '#/components/parameters/PostId'
+    get:
+      tags: [feed]
+      operationId: getPost
+      summary: 게시물 하나 보기
+      description: 피드 AC-14.
+      responses:
+        '200':
+          description: 게시물
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Post' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [feed]
+      operationId: updatePost
+      summary: 내 게시물 글 수정
+      description: 피드 AC-15, 17. 사진은 바꿀 수 없다. 상대 게시물이면 403.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdatePostRequest' }
+      responses:
+        '200':
+          description: 수정된 게시물
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Post' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [feed]
+      operationId: deletePost
+      summary: 내 게시물 삭제
+      description: 피드 AC-16, 17. 사진과 리액션도 함께 지운다.
+      responses:
+        '204': { description: 삭제 완료 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /posts/{postId}/reactions/me:
+    parameters:
+      - $ref: '#/components/parameters/PostId'
+    put:
+      tags: [feed]
+      operationId: setMyReaction
+      summary: 내 리액션 남기기·바꾸기
+      description: |
+        피드 AC-18~21. 같은 요청이 두 번 와도 리액션은 하나다.
+        같은 이모지를 다시 눌러 취소하는 것은 앱이 DELETE를 부른다.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SetReactionRequest' }
+      responses:
+        '200':
+          description: 리액션이 반영된 게시물
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Post' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [feed]
+      operationId: deleteMyReaction
+      summary: 내 리액션 취소
+      description: 피드 AC-19. 리액션이 없어도 성공한다.
+      responses:
+        '200':
+          description: 리액션이 반영된 게시물
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Post' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ───────────────────────── todo ─────────────────────────
+  /todos:
+    get:
+      tags: [todo]
+      operationId: listTodos
+      summary: 할 일 목록
+      description: 할 일 AC-1, 2, 8, 9, 14. 정렬은 서버가 한다(명세 "목록 정렬").
+      responses:
+        '200':
+          description: 정렬된 할 일 목록
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Todo' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [todo]
+      operationId: createTodo
+      summary: 할 일 만들기
+      description: |
+        할 일 AC-1~4, 13. 우리 할 일은 커플만(409 `COUPLE_REQUIRED`).
+        미완료 200개를 넘으면 409 `TODO_LIMIT_EXCEEDED`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateTodoRequest' }
+      responses:
+        '201':
+          description: 만들어진 할 일
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Todo' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /todos/{todoId}:
+    parameters:
+      - $ref: '#/components/parameters/TodoId'
+    patch:
+      tags: [todo]
+      operationId: updateTodo
+      summary: 할 일 제목·마감일 수정
+      description: 할 일 AC-9, 10. 종류는 바꿀 수 없다.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateTodoRequest' }
+      responses:
+        '200':
+          description: 수정된 할 일
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Todo' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [todo]
+      operationId: deleteTodo
+      summary: 할 일 삭제
+      description: 할 일 AC-9, 10.
+      responses:
+        '204': { description: 삭제 완료 }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /todos/{todoId}/completion:
+    parameters:
+      - $ref: '#/components/parameters/TodoId'
+    put:
+      tags: [todo]
+      operationId: completeTodo
+      summary: 완료로 만들기
+      description: 할 일 AC-5~7. 이미 완료여도 성공하고 상태는 그대로다(뒤집기가 아니다).
+      responses:
+        '200':
+          description: 완료된 할 일
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Todo' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [todo]
+      operationId: uncompleteTodo
+      summary: 미완료로 되돌리기
+      description: 할 일 AC-5. 이미 미완료여도 성공한다.
+      responses:
+        '200':
+          description: 미완료가 된 할 일
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Todo' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  parameters:
+    Timezone:
+      name: timezone
+      in: query
+      required: true
+      description: 보는 사람의 기기 시간대 (IANA)
+      schema: { type: string, example: Asia/Seoul }
+    LinkToken:
+      name: linkToken
+      in: path
+      required: true
+      schema: { type: string }
+    ScheduleId:
+      name: scheduleId
+      in: path
+      required: true
+      schema: { type: integer, format: int64 }
+    PostId:
+      name: postId
+      in: path
+      required: true
+      schema: { type: integer, format: int64 }
+    TodoId:
+      name: todoId
+      in: path
+      required: true
+      schema: { type: integer, format: int64 }
+
+  responses:
+    BadRequest:
+      description: 입력 규칙 위반
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Unauthorized:
+      description: 토큰이 없거나 만료·무효
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Forbidden:
+      description: 다른 커플의 데이터이거나 권한이 없는 동작
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    NotFound:
+      description: 없는 데이터
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Conflict:
+      description: 지금 상태에서 할 수 없는 요청 (커플 필요, 이미 커플, 수정 충돌, 개수 제한 등)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    Gone:
+      description: 만료된 초대
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Problem' }
+    TooManyRequests:
+      description: 요청 횟수 제한 초과
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Problem' }
+
+  schemas:
+    # ───────── 공통 ─────────
+    Problem:
+      type: object
+      description: 모든 에러의 형식. 앱은 `code`로 분기한다.
+      required: [status, code, message]
+      properties:
+        status: { type: integer, example: 400 }
+        code: { $ref: '#/components/schemas/ErrorCode' }
+        message:
+          type: string
+          description: 사람이 읽는 설명. 앱은 이 값으로 분기하지 않는다
+        fieldErrors:
+          type: array
+          description: 입력 규칙 위반일 때 어떤 항목이 틀렸는지
+          items: { $ref: '#/components/schemas/FieldError' }
+    FieldError:
+      type: object
+      required: [field, reason]
+      properties:
+        field: { type: string, example: title }
+        reason: { type: string, example: '1~30자여야 합니다' }
+    ErrorCode:
+      type: string
+      enum:
+        - VALIDATION_FAILED        # 400 입력 규칙 위반 (형식, 길이, 범위)
+        - OUT_OF_RANGE             # 400 조회 범위 밖 (만날 시간 찾기 주, 사귄 날 범위)
+        - INVITE_SELF              # 400 내 초대 코드를 내가 입력
+        - PHOTO_NOT_UPLOADED       # 400 업로드되지 않은 사진
+        - PHOTO_TOO_LARGE          # 400 2MB 초과 사진
+        - UNAUTHORIZED             # 401 토큰 없음, 만료, 무효
+        - FORBIDDEN                # 403 다른 커플의 데이터, 권한 없는 동작
+        - NOT_FOUND                # 404 없는 데이터
+        - INVITE_INVALID           # 404 쓰였거나 무효가 된 초대
+        - SOCIAL_NOT_LINKED        # 404 연결된 계정이 없는 소셜 로그인
+        - COUPLE_REQUIRED          # 409 커플 기능인데 커플이 아님
+        - ALREADY_IN_COUPLE        # 409 이미 커플
+        - SCHEDULE_CONFLICT        # 409 그 사이 일정이 바뀜
+        - PHOTO_QUOTA_EXCEEDED     # 409 커플 사진 1,000장 초과
+        - TODO_LIMIT_EXCEEDED      # 409 미완료 할 일 200개 초과
+        - SOCIAL_ALREADY_LINKED    # 409 이미 다른 계정에 연결된 소셜 계정
+        - INVITE_EXPIRED           # 410 만료된 초대
+        - TOO_MANY_REQUESTS        # 429 요청 횟수 제한
+    Timezone:
+      type: string
+      description: IANA 시간대 이름
+      example: Asia/Seoul
+    UserSummary:
+      type: object
+      required: [id, nickname, tag, role]
+      properties:
+        id: { type: integer, format: int64 }
+        nickname: { type: string, example: 민지 }
+        tag: { type: string, pattern: '^\d{4}$', example: '4821' }
+        role: { $ref: '#/components/schemas/PersonRole' }
+    PersonRole:
+      type: string
+      description: |
+        커플 안에서의 역할. 사람 색을 정한다(초대한 사람 주황, 초대받은 사람 파랑).
+        커플이 아닌 사람은 INVITER로 본다(일정 명세 "캘린더 화면").
+      enum: [INVITER, INVITEE]
+
+    # ───────── auth, me ─────────
+    CreateGuestRequest:
+      type: object
+      required: [nickname]
+      properties:
+        nickname:
+          type: string
+          description: 앞뒤 공백을 뺀 1~10자 (계정 AC-2)
+          example: 민지
+    RefreshRequest:
+      type: object
+      required: [refreshToken]
+      properties:
+        refreshToken: { type: string }
+    TokenPair:
+      type: object
+      required: [accessToken, accessTokenExpiresAt, refreshToken, refreshTokenExpiresAt]
+      properties:
+        accessToken: { type: string }
+        accessTokenExpiresAt: { type: string, format: date-time }
+        refreshToken: { type: string }
+        refreshTokenExpiresAt: { type: string, format: date-time }
+    AuthResponse:
+      type: object
+      required: [me, tokens]
+      properties:
+        me: { $ref: '#/components/schemas/Me' }
+        tokens: { $ref: '#/components/schemas/TokenPair' }
+    SocialCredential:
+      type: object
+      required: [provider, token]
+      properties:
+        provider: { type: string, enum: [KAKAO, APPLE] }
+        token:
+          type: string
+          description: 카카오 액세스 토큰 또는 Apple identity token
+    Me:
+      type: object
+      required: [id, nickname, tag, linkedProviders, couple]
+      properties:
+        id: { type: integer, format: int64 }
+        nickname: { type: string }
+        tag: { type: string, pattern: '^\d{4}$' }
+        linkedProviders:
+          type: array
+          items: { type: string, enum: [KAKAO, APPLE] }
+        couple:
+          description: 현재 커플. 커플이 아니면 null
+          type: object
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/Couple'
+    UpdateMeRequest:
+      type: object
+      required: [nickname]
+      properties:
+        nickname: { type: string, description: 앞뒤 공백을 뺀 1~10자 }
+
+    # ───────── couple ─────────
+    CreateInviteRequest:
+      type: object
+      required: [timezone]
+      properties:
+        timezone:
+          $ref: '#/components/schemas/Timezone'
+    Invite:
+      type: object
+      required: [code, link, expiresAt]
+      properties:
+        code: { type: string, pattern: '^\d{6}$', example: '381204' }
+        link:
+          type: string
+          description: 카카오톡 등으로 보내는 초대 링크
+          example: https://wooriduri.example/i/Xk3pQ9
+        expiresAt: { type: string, format: date-time }
+    InvitePreview:
+      type: object
+      required: [inviter, expiresAt]
+      properties:
+        inviter:
+          type: object
+          required: [nickname, tag]
+          properties:
+            nickname: { type: string }
+            tag: { type: string }
+        expiresAt: { type: string, format: date-time }
+    ConnectRequest:
+      type: object
+      description: code와 linkToken 중 정확히 하나를 보낸다
+      properties:
+        code: { type: string, pattern: '^\d{6}$' }
+        linkToken: { type: string }
+    Couple:
+      type: object
+      required: [me, partner, timezone, startedOn]
+      properties:
+        me: { $ref: '#/components/schemas/UserSummary' }
+        partner: { $ref: '#/components/schemas/UserSummary' }
+        timezone: { $ref: '#/components/schemas/Timezone' }
+        startedOn:
+          type: string
+          format: date
+          nullable: true
+          description: 사귄 날. 아직 안 정했으면 null
+    UpdateTimezoneRequest:
+      type: object
+      required: [timezone]
+      properties:
+        timezone: { $ref: '#/components/schemas/Timezone' }
+
+    # ───────── dday ─────────
+    SetStartedOnRequest:
+      type: object
+      required: [startedOn]
+      properties:
+        startedOn: { type: string, format: date, example: '2026-09-10' }
+    Dday:
+      type: object
+      required: [startedOn, today, dayCount, todayAnniversaries, upcoming]
+      properties:
+        startedOn:
+          type: string
+          format: date
+          nullable: true
+          description: null이면 앱은 "사귄 날을 알려주세요"를 보여준다 (D-day AC-10)
+        today:
+          type: string
+          format: date
+          description: 커플 시간대의 오늘
+        dayCount:
+          type: integer
+          nullable: true
+          description: 오늘이 며칠째인지. 사귄 날이 1일 (D-day AC-2)
+          example: 100
+        todayAnniversaries:
+          type: array
+          description: 오늘이 기념일이면 그 기념일들 (D-day AC-4)
+          items: { $ref: '#/components/schemas/Anniversary' }
+        upcoming:
+          type: array
+          description: 오늘 이후 다가오는 기념일 5개, 날짜순 (D-day AC-3, 5)
+          items: { $ref: '#/components/schemas/Anniversary' }
+    Anniversary:
+      type: object
+      required: [kind, number, date, daysLeft]
+      properties:
+        kind:
+          type: string
+          enum: [HUNDRED_DAYS, YEARS]
+          description: 100일 단위 또는 주년
+        number:
+          type: integer
+          description: HUNDRED_DAYS면 일수(100, 200…), YEARS면 주년(1, 2…)
+        date: { type: string, format: date }
+        daysLeft:
+          type: integer
+          description: 남은 날 수. D-6이면 6, 오늘이면 0
+
+    # ───────── schedule ─────────
+    ScheduleKind:
+      type: string
+      description: PERSONAL은 내 일정(개인 데이터), COUPLE은 우리 일정(커플 데이터)
+      enum: [PERSONAL, COUPLE]
+    ScheduleFields:
+      type: object
+      description: |
+        시간 일정(allDay=false)은 startAt 필수, endAt 선택(없으면 끝 미정).
+        종일 일정(allDay=true)은 startDate, endDate 필수.
+        맞지 않는 칸을 채우면 400 (일정 AC-3).
+      required: [title, allDay]
+      properties:
+        title: { type: string, description: 앞뒤 공백을 뺀 1~30자 }
+        allDay: { type: boolean }
+        startAt: { type: string, format: date-time, nullable: true }
+        endAt: { type: string, format: date-time, nullable: true }
+        startDate: { type: string, format: date, nullable: true }
+        endDate: { type: string, format: date, nullable: true }
+        location: { type: string, nullable: true, description: 최대 50자 }
+        memo: { type: string, nullable: true, description: 최대 500자 }
+    ScheduleInput:
+      allOf:
+        - $ref: '#/components/schemas/ScheduleFields'
+        - type: object
+          required: [kind]
+          properties:
+            kind: { $ref: '#/components/schemas/ScheduleKind' }
+    UpdateScheduleRequest:
+      allOf:
+        - $ref: '#/components/schemas/ScheduleFields'
+        - type: object
+          required: [version]
+          properties:
+            version:
+              type: integer
+              description: 불러올 때 받은 version. 서버와 다르면 409 (일정 AC-18)
+    Schedule:
+      allOf:
+        - $ref: '#/components/schemas/ScheduleFields'
+        - type: object
+          required: [id, kind, owner, editable, version]
+          properties:
+            id: { type: integer, format: int64 }
+            kind: { $ref: '#/components/schemas/ScheduleKind' }
+            owner:
+              description: 만든 사람
+              allOf:
+                - $ref: '#/components/schemas/UserSummary'
+            editable:
+              type: boolean
+              description: 내가 수정·삭제할 수 있는지. 상대의 개인 일정이면 false
+            version: { type: integer }
+    CalendarMonth:
+      type: object
+      required: [month, timezone, schedules, days]
+      properties:
+        month: { type: string, example: '2026-12' }
+        timezone: { $ref: '#/components/schemas/Timezone' }
+        schedules:
+          type: array
+          items: { $ref: '#/components/schemas/Schedule' }
+        days:
+          type: array
+          description: 그달 1일부터 말일까지 하루에 하나
+          items: { $ref: '#/components/schemas/CalendarDay' }
+    CalendarDay:
+      type: object
+      required: [date, fill, dots, hasTodo]
+      properties:
+        date: { type: string, format: date }
+        fill:
+          type: string
+          description: |
+            날짜칸 색 (일정 AC-9-1~9-5).
+            INVITER 주황, INVITEE 파랑, BOTH 반반, COUPLE 노랑(우리 일정), NONE 칠하지 않음
+          enum: [NONE, INVITER, INVITEE, BOTH, COUPLE]
+        dots:
+          type: array
+          description: fill이 COUPLE일 때, 그날 개인 일정이 있는 사람의 점
+          items: { $ref: '#/components/schemas/PersonRole' }
+        hasTodo:
+          type: boolean
+          description: 그날 마감인 할 일이 있는지 (할 일 AC-11). 색에는 영향이 없다
+
+    # ───────── free-time ─────────
+    FreeTimeWeek:
+      type: object
+      required: [weekOffset, timezone, days]
+      properties:
+        weekOffset: { type: integer }
+        timezone:
+          $ref: '#/components/schemas/Timezone'
+        days:
+          type: array
+          description: 커플 시간대 기준 월요일부터 일요일까지 7개
+          items: { $ref: '#/components/schemas/FreeTimeDay' }
+    FreeTimeDay:
+      type: object
+      required: [date, status, slots]
+      properties:
+        date:
+          type: string
+          format: date
+          description: 커플 시간대의 날짜
+        status:
+          type: string
+          description: |
+            PAST 이미 지난 날 ("지남"), NONE 빈 시간 없음 ("없음"),
+            ALL_DAY 활동 시간 전체가 빔 ("하루 종일 가능"), AVAILABLE 빈 시간 있음
+          enum: [PAST, NONE, ALL_DAY, AVAILABLE]
+        slots:
+          type: array
+          description: 빈 시간 구간. 앱은 기기 시간대로 바꿔 표시한다
+          items: { $ref: '#/components/schemas/TimeSlot' }
+    TimeSlot:
+      type: object
+      required: [start, end]
+      properties:
+        start: { type: string, format: date-time }
+        end: { type: string, format: date-time }
+
+    # ───────── feed ─────────
+    CreateUploadUrlsRequest:
+      type: object
+      required: [count]
+      properties:
+        count: { type: integer, minimum: 1, maximum: 20 }
+    UploadUrls:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            required: [photoId, uploadUrl, expiresAt]
+            properties:
+              photoId: { type: integer, format: int64 }
+              uploadUrl: { type: string, description: 이 주소로 JPEG를 PUT 한다 }
+              expiresAt: { type: string, format: date-time }
+    CreatePostRequest:
+      type: object
+      required: [photoIds]
+      properties:
+        photoIds:
+          type: array
+          description: 업로드 URL로 올린 사진들. 순서대로 보인다. 1~20장
+          items: { type: integer, format: int64 }
+        content:
+          type: string
+          nullable: true
+          description: 최대 300자
+    UpdatePostRequest:
+      type: object
+      properties:
+        content: { type: string, nullable: true, description: 최대 300자 }
+    ReactionEmoji:
+      type: string
+      enum: ['❤️', '😂', '😮', '😢', '👍']
+    SetReactionRequest:
+      type: object
+      required: [emoji]
+      properties:
+        emoji: { $ref: '#/components/schemas/ReactionEmoji' }
+    Post:
+      type: object
+      required: [id, author, createdAt, photos, content, reactions, editable]
+      properties:
+        id: { type: integer, format: int64 }
+        author: { $ref: '#/components/schemas/UserSummary' }
+        createdAt: { type: string, format: date-time }
+        photos:
+          type: array
+          items:
+            type: object
+            required: [id, viewUrl, viewUrlExpiresAt]
+            properties:
+              id: { type: integer, format: int64 }
+              viewUrl: { type: string, description: 1시간 유효 (피드 AC-13) }
+              viewUrlExpiresAt: { type: string, format: date-time }
+        content: { type: string, nullable: true }
+        reactions:
+          type: array
+          items:
+            type: object
+            required: [userId, emoji]
+            properties:
+              userId: { type: integer, format: int64 }
+              emoji: { $ref: '#/components/schemas/ReactionEmoji' }
+        editable:
+          type: boolean
+          description: 내가 수정·삭제할 수 있는지 (내 게시물만 true)
+    PostPage:
+      type: object
+      required: [items, nextCursor]
+      properties:
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/Post' }
+        nextCursor:
+          type: string
+          nullable: true
+          description: 다음 페이지가 없으면 null
+
+    # ───────── todo ─────────
+    TodoKind:
+      type: string
+      description: PERSONAL은 개인 할 일(나만 봄), COUPLE은 우리 할 일
+      enum: [PERSONAL, COUPLE]
+    CreateTodoRequest:
+      type: object
+      required: [title, kind]
+      properties:
+        title: { type: string, description: 앞뒤 공백을 뺀 1~50자 }
+        kind: { $ref: '#/components/schemas/TodoKind' }
+        dueDate: { type: string, format: date, nullable: true }
+    UpdateTodoRequest:
+      type: object
+      required: [title]
+      properties:
+        title: { type: string, description: 앞뒤 공백을 뺀 1~50자 }
+        dueDate: { type: string, format: date, nullable: true }
+    Todo:
+      type: object
+      required: [id, kind, title, dueDate, owner, doneAt, doneBy, createdAt]
+      properties:
+        id: { type: integer, format: int64 }
+        kind: { $ref: '#/components/schemas/TodoKind' }
+        title: { type: string }
+        dueDate: { type: string, format: date, nullable: true }
+        owner:
+          description: 만든 사람
+          allOf:
+            - $ref: '#/components/schemas/UserSummary'
+        doneAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: null이면 미완료
+        doneBy:
+          description: 완료한 사람 (할 일 AC-6). 미완료면 null
+          type: object
+          nullable: true
+          allOf:
+            - $ref: '#/components/schemas/UserSummary'
+        createdAt: { type: string, format: date-time }
