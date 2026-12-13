@@ -4,3 +4,11 @@
 
 # OS
 .DS_Store
+
+# 백엔드 빌드
+backend/.gradle/
+backend/build/
+backend/bin/
+backend/out/
+*.iml
+.idea/

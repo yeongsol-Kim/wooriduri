@@ -113,16 +113,22 @@ openapi.yaml API 계약
 - **using-git-worktrees는 쓰지 않는다.** 현재 브랜치에서 작업한다.
 - **test-driven-development, verification-before-completion, systematic-debugging, requesting-code-review는 그대로 따른다.**
 - superpowers의 지시와 이 문서가 충돌하면 이 문서가 이긴다.
+- 앱 작업에는 Expo 공식 플러그인(`expo@claude-plugins-official`)의 스킬을 쓴다. Expo API는 버전마다 바뀌므로 기억에 의존하지 않는다.
 
 ## 11. 명령어
 
-(6단계에서 프로젝트를 만든 뒤 채운다)
+| 하는 일 | 명령 | 위치 |
+| --- | --- | --- |
+| 백엔드 전체 테스트 | `./gradlew test` | `backend/` |
+| 백엔드 서버 실행 | `./gradlew bootRun` (PostgreSQL 필요) | `backend/` |
+| 앱 타입 체크 | `npm run typecheck` | `app/` |
+| 앱 API 타입 재생성 | `npm run generate:api` (`openapi.yaml`을 고친 뒤 반드시) | `app/` |
+| 앱 실행 | `npx expo start` → 휴대폰 Expo Go로 QR | `app/` |
+| 앱 패키지 추가 | `npx expo install <패키지>` (`npm install` 대신) | `app/` |
 
-| 하는 일 | 명령 |
-| --- | --- |
-| 백엔드 전체 테스트 | |
-| 앱 타입 체크 | |
-| 앱 API 타입 재생성 | |
+- 백엔드 테스트는 Testcontainers로 PostgreSQL을 띄우므로 Docker가 켜져 있어야 한다.
+- `app/src/api/schema.d.ts`는 자동 생성 파일이다. 손으로 고치지 않는다.
+- 앱 작업 전에는 `app/AGENTS.md`(Expo 버전별 주의사항)를 읽는다.
 
 ## 12. 작업 기록
 
