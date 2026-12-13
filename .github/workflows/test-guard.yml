@@ -1,0 +1,51 @@
+# 테스트 보호 검사 (PRD 원칙 4, CLAUDE.md 6장)
+# - 테스트 개수 감소 검사
+# - 명세 변경 없는 테스트 수정 검사
+# 라벨(test-change-approved)을 붙이거나 뗄 때도 다시 돌도록 ci.yml과 나눠 둔다.
+name: Test guard
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+concurrency:
+  group: test-guard-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  BASE_SHA: ${{ github.event.pull_request.base.sha }}
+  GUARD_DIR: ${{ github.workspace }}/../guard-scripts
+
+jobs:
+  test-count:
+    name: 테스트 개수 감소 검사
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: 기준 브랜치의 검사 스크립트 꺼내기
+        run: .github/scripts/use-base-scripts.sh
+      - run: node "$GUARD_DIR/.github/scripts/count-tests.mjs" "$BASE_SHA" HEAD
+
+  test-changes:
+    name: 명세 변경 없는 테스트 수정 검사
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: 기준 브랜치의 검사 스크립트 꺼내기
+        run: .github/scripts/use-base-scripts.sh
+      - run: node "$GUARD_DIR/.github/scripts/check-test-changes.mjs" "$BASE_SHA" HEAD
+        env:
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}

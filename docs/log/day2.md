@@ -22,22 +22,25 @@
 | 5 | `.claude/` 장치 | 완료 | 테스트 보호 훅, 종료 시 테스트 훅, `/impact`, main·force push 금지 |
 | 6 | 빈 백엔드·앱 프로젝트 | 완료 | `backend/` (Spring Boot 4.2.0), `app/` (Expo SDK 58) |
 | 6-1 | 아이폰 Expo Go로 첫 화면 띄우기 | 완료 | 아이폰 Expo Go에 "우리두리" 첫 화면이 떴다. 로컬 백엔드 테스트, 앱 타입 체크 통과 |
-| 7 | GitHub Actions | **남음** | 아래 "다음 할 일" |
+| 7 | GitHub Actions | 작성 완료 (GitHub에서 실행 확인 남음) | `.github/workflows/ci.yml`, `.github/workflows/test-guard.yml`, `.github/scripts/` |
 | 8 | main 브랜치 보호 | **남음** | 깃허브 설정 (사람이 한다) |
 | 9 | 완료 기준 확인 | **남음** | 실패하는 테스트를 넣은 PR이 CI에서 막히는지 |
 | 10 | 블로그 2편 | **남음** | |
 
 ## 다음 할 일 (새 세션은 여기서 시작)
 
-### 7. GitHub Actions
-계획 문서 기준 검사 5개:
-1. 백엔드 테스트 (`backend/`, `./gradlew test`, Docker 필요 → GitHub 호스티드 러너는 기본 제공)
-2. 앱 타입 체크 (`app/`, `npm ci && npm run typecheck`)
-3. API 계약 불일치 검사
-    - 앱 타입이 최신인지: `npm run generate:api` 후 `git diff --exit-code app/src/api/schema.d.ts`
-    - 서버 문서와 `openapi.yaml` 비교: 서버를 띄워 `/v3/api-docs`를 받아 비교(ADR-0005). 아직 API가 없으므로 비교 방식만 만들고, 3일차 첫 API부터 실제로 걸린다
-4. 테스트 개수 감소 검사: PR의 테스트 수가 main보다 줄면 실패
-5. 명세 변경 없는 테스트 수정 검사: PR에서 기존 테스트 파일이 바뀌었는데 `docs/specs/`가 바뀌지 않았으면 실패 (테스트 이름의 `[명세파일 AC-번호]` 표기 활용, CLAUDE.md 7장)
+### 7. GitHub Actions (작성 완료, GitHub에서 실행 확인 남음)
+| 검사 | job 이름 | 어디서 |
+| --- | --- | --- |
+| 1. 백엔드 테스트 | 백엔드 테스트 | `ci.yml` (Testcontainers, 러너의 Docker) |
+| 2. 앱 타입 체크 | 앱 타입 체크와 API 타입 최신 여부 | `ci.yml` |
+| 3-1. 앱 타입이 최신인지 | 위와 같은 job | `npm run generate:api` 후 `git diff --exit-code` |
+| 3-2. 서버 문서와 계약 비교 | API 계약 검사 | `ci.yml` → `check-api-contract.sh` (서버를 띄워 `/v3/api-docs`를 받아 `compare-api-contract.mjs`로 비교) |
+| 4. 테스트 개수 감소 | 테스트 개수 감소 검사 | `test-guard.yml` → `count-tests.mjs` |
+| 5. 명세 없는 테스트 수정 | 명세 변경 없는 테스트 수정 검사 | `test-guard.yml` → `check-test-changes.mjs` |
+
+- 로컬 확인: API 계약 검사를 실제 서버와 PostgreSQL로 끝까지 돌려 통과(계약 36개 중 구현 0개). 가짜 서버 문서로 "다른 API"와 "계약에 없는 API"를 막는 것도 확인. 테스트 보호 검사는 임시 git 레포에서 시나리오 7개(삭제, `@Disabled`, 명세와 함께 수정, `[infra]` 수정과 라벨, 새 파일, 명세 일부만 수정, 파일 삭제)로 확인
+- 3일차에 첫 API를 만들면 확인할 것: springdoc은 `produces`를 적지 않으면 응답 미디어 타입을 `*/*`로 내보내고, `@ExceptionHandler`의 에러 응답을 모든 API에 붙인다. 계약은 `application/json`과 API별 에러 코드를 적어 두었으므로 첫 API에서 비교가 어긋나면 서버 쪽 설정이나 애너테이션으로 맞춘다(계약을 서버에 맞추지 않는다)
 
 ### 8~9. 브랜치 보호와 완료 기준 확인
 - main 브랜치 보호: CI 통과 전 머지 불가 (사람이 깃허브 설정에서)
@@ -57,6 +60,11 @@
 - `openapi-typescript`는 TypeScript 6을 지원하지 않아서 앱 의존성에 넣지 않고 `npx`로 버전을 고정해 실행한다
 - Expo 공식 Claude 플러그인을 켠다 (세션당 약 4,200토큰, 텔레메트리는 기본 꺼짐)
 - 작업 환경을 클라우드 세션에서 맥의 Claude 데스크톱으로 옮긴다. 앱 확인(Expo Go, 3일차 Maestro)이 맥에서만 되기 때문이다
+- CI 테스트 보호 검사의 세부 규칙
+    - 명세가 없는 테스트([infra] 등)나 명세와 관계없는 테스트 수정은 사람이 PR에 `test-change-approved` 라벨을 붙여 승인한다 (PRD 원칙 4)
+    - 테스트 수는 실행하지 않고 코드에서 센다. `@Disabled`, `skip`이 붙은 테스트는 따로 세고, 늘어나면 실패한다
+    - API 계약 비교는 서버에 구현된 API만 엄격하게 비교한다. 계약에만 있는 API는 목록만 보여 주고 막지 않는다. 설명, 예시, 인증(security)은 비교하지 않는다
+- CI의 Node 버전은 루트 `.nvmrc`(26)로 맞춘다
 
 ## 개입 기록
 | 상황 | AI가 한 것 | 내가 한 것 | 재발 방지 조치 |
@@ -67,6 +75,7 @@
 - openapi를 쓰면서 명세를 다시 읽다가, 아키텍처 ERD에 빠진 칸 2개를 찾았다: 일정 동시 수정 감지용 `version`(일정 AC-18), 할 일을 완료한 사람 `done_by_id`(할 일 AC-6)
 - Expo 템플릿이 `app/.claude/`에 만든 플러그인 설정이 하위 폴더라 동작하지 않는 것을 찾아 최상위로 옮겼다
 - 훅의 한계: Bash 패턴 검사로는 스크립트를 통한 테스트 수정을 못 잡는다. 그래서 CI의 "명세 변경 없는 테스트 수정 검사"가 마지막 방어선이다
+- CI의 한계: PR 안에서 검사 스크립트를 느슨하게 고치면 그 PR은 통과할 수 있다. 그래서 테스트 보호 검사는 PR이 아니라 기준 브랜치(main)에 있는 스크립트로 돌린다. 다만 워크플로 파일(`.github/workflows/`) 자체를 고치는 것은 CI로 막을 수 없으므로, `.github/`가 바뀐 PR은 사람이 직접 읽고 머지한다
 
 ## 블로그 2편 메모
 - 흐름: AI가 기존 기능을 망가뜨리는 이유 → superpowers로 "일하는 방식"을 해결 → 스킬은 지시라서 어길 수 있다 → 어겨도 막히는 장치(훅, CI, 브랜치 보호)를 직접 만들었다

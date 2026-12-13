@@ -1,0 +1,92 @@
+# CI: 백엔드 테스트, 앱 타입 체크, API 계약 검사 (ADR-0005, ADR-0006)
+# main 브랜치 보호에서 아래 job들을 "통과해야 머지" 조건으로 건다.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend-test:
+    name: 백엔드 테스트
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      # Testcontainers가 러너의 Docker로 실제 PostgreSQL을 띄운다 (ADR-0004)
+      - run: ./gradlew test --console=plain
+      - name: 실패하면 테스트 리포트 올리기
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-test-report
+          path: backend/build/reports/tests/test
+
+  app:
+    name: 앱 타입 체크와 API 타입 최신 여부
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run --if-present test
+      - name: API 타입이 openapi.yaml과 같은지
+        run: |
+          npm run generate:api
+          if ! git diff --exit-code -- src/api/schema.d.ts; then
+            echo "::error::app/src/api/schema.d.ts가 openapi.yaml과 다릅니다. app에서 'npm run generate:api'를 돌려 커밋하세요(손으로 고치지 않는다)."
+            exit 1
+          fi
+
+  api-contract:
+    name: API 계약 검사
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: wooriduri
+          POSTGRES_USER: wooriduri
+          POSTGRES_PASSWORD: wooriduri
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U wooriduri"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      # 서버를 띄워 /v3/api-docs를 받고 openapi.yaml과 비교한다
+      - run: .github/scripts/check-api-contract.sh
