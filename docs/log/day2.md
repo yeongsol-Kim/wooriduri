@@ -20,8 +20,8 @@
 | 3 | API 계약 | 완료 | `openapi.yaml` (API 36개, ErrorCode 18개). Redocly 검사 통과 |
 | 4 | 레포 구조와 작업 규칙 | 완료 | `CLAUDE.md`, `README.md` |
 | 5 | `.claude/` 장치 | 완료 | 테스트 보호 훅, 종료 시 테스트 훅, `/impact`, main·force push 금지 |
-| 6 | 빈 백엔드·앱 프로젝트 | 완료 (휴대폰 확인 남음) | `backend/` (Spring Boot 4.2.0), `app/` (Expo SDK 58) |
-| 6-1 | 아이폰 Expo Go로 첫 화면 띄우기 | **남음** | 맥에서 `cd app && npm install && npx expo start` |
+| 6 | 빈 백엔드·앱 프로젝트 | 완료 | `backend/` (Spring Boot 4.2.0), `app/` (Expo SDK 58) |
+| 6-1 | 아이폰 Expo Go로 첫 화면 띄우기 | 완료 | 아이폰 Expo Go에 "우리두리" 첫 화면이 떴다. 로컬 백엔드 테스트, 앱 타입 체크 통과 |
 | 7 | GitHub Actions | **남음** | 아래 "다음 할 일" |
 | 8 | main 브랜치 보호 | **남음** | 깃허브 설정 (사람이 한다) |
 | 9 | 완료 기준 확인 | **남음** | 실패하는 테스트를 넣은 PR이 CI에서 막히는지 |
@@ -42,6 +42,11 @@
 ### 8~9. 브랜치 보호와 완료 기준 확인
 - main 브랜치 보호: CI 통과 전 머지 불가 (사람이 깃허브 설정에서)
 - 확인용 PR: 일부러 실패하는 테스트를 넣고 CI가 막는지 본 뒤 닫는다
+
+## 로컬 환경으로 옮기며 겪은 일
+- 맥에 Node.js가 없었다. Homebrew로 Node 26.15.0을 설치했다(Expo SDK 58 지원 범위: `^22.13 || ^24.3 || >=26`). CI도 같은 버전으로 맞춘다
+- 디스크가 꽉 차서(남은 공간 1.3GB) Docker가 멈췄고, 백엔드 테스트가 Testcontainers에서 실패했다. 사람이 디스크를 비운 뒤 Docker Desktop을 완전히 종료했다가 다시 켜야 살아났다
+- SDK 58의 Expo Go는 실제 아이폰에서 개발 서버를 열 때 맥의 Expo CLI(`npx expo login`)와 Expo Go가 같은 Expo 계정으로 로그인되어 있어야 한다. 로그인하지 않으면 기기에만 오류가 뜨고 맥 터미널에는 경고가 없다([문서](https://docs.expo.dev/troubleshooting/expo-go-sign-in-required/))
 
 ## 오늘 정한 것
 - 다시 연결할 때 사람 색은 따로 처리하지 않는다. 출시 후 색 설정 기능을 만든다
