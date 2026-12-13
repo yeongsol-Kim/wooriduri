@@ -135,6 +135,7 @@ erDiagram
         date end_date "종일 일정"
         varchar location "최대 50자"
         text memo "최대 500자"
+        int version "동시 수정 감지 (일정 AC-18)"
     }
     TODO {
         bigint id PK
@@ -144,6 +145,7 @@ erDiagram
         varchar title "1~50자"
         date due_date
         timestamptz done_at "null이면 미완료"
+        bigint done_by_id FK "완료한 사람 (할 일 AC-6)"
         timestamptz created_at
     }
     POST {
@@ -178,7 +180,8 @@ erDiagram
 4. **커플 데이터에도 만든 사람(`owner_id`, `author_id`, `uploader_id`)을 남긴다.** 탈퇴하면 "내가 만든 커플 데이터는 즉시 삭제, 상대가 만든 것은 30일 보관"을 구분해야 하기 때문이다(AC-27).
 5. **사진은 업로드 URL을 발급할 때 `photo` 행을 먼저 만든다.** 게시물에 붙지 않은 사진은 `post_id`가 null로 남아서, 24시간 뒤 정리 작업이 S3 파일과 함께 지운다. 커플당 1,000장 제한도 이 테이블을 세면 된다.
 6. **시간 일정은 UTC 절대 시각, 종일 일정은 날짜로 저장한다.** 일정 명세의 정책 값 그대로다. 한 테이블에 두 형태를 두고, DB 제약으로 `all_day`에 맞는 칸만 채워지게 한다.
-7. **리프레시 토큰은 해시만 저장하고 한 번 쓰면 끝이다.** 갱신할 때마다 새 토큰을 주고 이전 토큰에 `used_at`을 기록한다. 이미 쓴 토큰이 다시 오면 401이다(AC-5, AC-6).
+7. **일정은 `version`으로 동시 수정을 감지한다.** 수정 요청에 불러올 때의 `version`을 담고, 서버 값과 다르면 409를 준다. 먼저 저장한 사람의 내용이 덮어써지지 않는다(일정 AC-18).
+8. **리프레시 토큰은 해시만 저장하고 한 번 쓰면 끝이다.** 갱신할 때마다 새 토큰을 주고 이전 토큰에 `used_at`을 기록한다. 이미 쓴 토큰이 다시 오면 401이다(AC-5, AC-6).
 
 ## 4. 권한 모델
 
