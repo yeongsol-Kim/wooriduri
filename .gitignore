@@ -1,0 +1,6 @@
+# Claude Code 개인 설정과 훅 상태
+.claude/settings.local.json
+.claude/.state/
+
+# OS
+.DS_Store
