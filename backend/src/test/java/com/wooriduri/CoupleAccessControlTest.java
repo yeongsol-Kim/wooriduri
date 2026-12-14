@@ -46,7 +46,10 @@ class CoupleAccessControlTest extends IntegrationTest {
     private static final Map<String, String> NOT_COUPLE_DATA = Map.of(
             "GET /invites/by-link/{linkToken}",
             "초대 링크는 아직 커플이 아닌 사람이 받아서 여는 것이다(계정 AC-11). 커플 데이터가 아니고, "
-                    + "링크 값은 추측할 수 없다");
+                    + "링크 값은 추측할 수 없다",
+            "GET /i/{linkToken}",
+            "초대 안내 웹 페이지(계정 AC-12)는 앱이 없는, 아직 커플이 아닌 사람이 로그인 없이 여는 것이다. "
+                    + "커플 데이터가 아니고, 링크 값은 추측할 수 없다(사람 결정, 2026-12-15)");
 
     @Autowired
     @Qualifier("requestMappingHandlerMapping")

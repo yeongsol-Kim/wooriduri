@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>우리두리 초대장</title>
+<meta property="og:type" content="website">
+<meta property="og:title" content="우리두리 초대장">
+<meta property="og:description" content="연인이 우리두리로 초대했어요. 눌러서 초대 코드를 확인하세요.">
+<style>
+{{style}}
+</style>
+</head>
+<body>
+<main class="page">
+<header class="bar">우리두리</header>
+<section class="hero">
+<div class="badge" aria-hidden="true"><svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#C2334C" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M4 7l8 6 8-6"/></svg></div>
+<h1>{{inviter}}님이<br>우리두리로 초대했어요</h1>
+<p>커플이 함께 쓰는 일정 앱이에요. 앱을 설치하고<br>아래 코드를 입력하면 바로 연결돼요.</p>
+</section>
+<section class="step">
+<h2><span class="num">1</span>앱 설치하기</h2>
+{{stores}}
+</section>
+<section class="step">
+<h2><span class="num">2</span>앱에서 &quot;코드 입력하기&quot;에 넣어 주세요</h2>
+<div class="code-row">
+<div class="code" id="code">{{code}}</div>
+<button type="button" class="copy" id="copy" data-code="{{code}}">코드 복사</button>
+</div>
+<p class="expiry">{{expiry}}까지 쓸 수 있어요</p>
+</section>
+<div class="grow"></div>
+<a class="open-app" href="wooriduri://i/{{linkToken}}">앱이 이미 있다면 앱에서 열기</a>
+</main>
+<script nonce="{{nonce}}">
+(function () {
+  var button = document.getElementById('copy');
+  function copied() {
+    button.textContent = '복사했어요';
+    button.classList.add('done');
+  }
+  button.addEventListener('click', function () {
+    var code = button.getAttribute('data-code');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(copied, selectCode);
+    } else {
+      selectCode();
+    }
+  });
+  function selectCode() {
+    var range = document.createRange();
+    range.selectNodeContents(document.getElementById('code'));
+    var selection = window.getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    try { if (document.execCommand('copy')) { copied(); } } catch (e) {}
+  }
+})();
+</script>
+</body>
+</html>

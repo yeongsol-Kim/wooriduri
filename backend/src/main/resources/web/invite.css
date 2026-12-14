@@ -1,0 +1,22 @@
+*{box-sizing:border-box}
+body{margin:0;background:#F8F9FA;color:#202124;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;-webkit-text-size-adjust:100%}
+.page{max-width:480px;min-height:100vh;margin:0 auto;padding:28px 20px;display:flex;flex-direction:column;gap:20px}
+.bar{font-size:15px;font-weight:700;color:#C2334C}
+.hero{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding-top:4px}
+.hero.closed{padding-top:96px}
+.badge{width:72px;height:72px;border-radius:999px;background:#FDE8EC;display:flex;align-items:center;justify-content:center}
+.badge.gray{background:#F1F3F4}
+h1{margin:0;font-size:23px;line-height:1.4;font-weight:700;word-break:keep-all;overflow-wrap:anywhere}
+.hero p{margin:0;font-size:14px;line-height:1.6;color:#5F6368}
+.step{display:flex;flex-direction:column;gap:12px;padding:18px;border-radius:16px;background:#FFFFFF;border:1px solid #DADCE0}
+h2{margin:0;font-size:15px;font-weight:700;display:flex;align-items:center}
+.num{display:inline-flex;width:22px;height:22px;border-radius:999px;background:#C2334C;color:#FFFFFF;font-size:13px;align-items:center;justify-content:center;margin-right:8px;flex-shrink:0}
+.store{display:flex;height:48px;border-radius:12px;background:#202124;color:#FFFFFF;font-size:15px;font-weight:500;align-items:center;justify-content:center;text-decoration:none}
+.soon{height:48px;border-radius:12px;background:#F1F3F4;display:flex;align-items:center;justify-content:center;font-size:14px;color:#5F6368}
+.code-row{display:flex;align-items:center;gap:10px}
+.code{flex-grow:1;height:56px;border-radius:12px;background:#FDE8EC;display:flex;align-items:center;justify-content:center;font-size:28px;font-weight:700;letter-spacing:8px;padding-left:8px}
+.copy{width:96px;height:56px;border:1px solid #C2334C;border-radius:12px;background:#FFFFFF;color:#C2334C;font-size:14px;font-weight:700;font-family:inherit}
+.copy.done{border-color:#1E8E3E;color:#1E8E3E}
+.expiry{margin:0;font-size:13px;color:#5F6368}
+.grow{flex-grow:1}
+.open-app{align-self:center;padding:12px 16px;font-size:15px;font-weight:500;color:#C2334C}

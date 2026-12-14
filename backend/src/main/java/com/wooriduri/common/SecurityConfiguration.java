@@ -33,6 +33,8 @@ public class SecurityConfiguration {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/auth/guest", "/auth/refresh", "/auth/social").permitAll()
+                        // 초대 안내 웹 페이지(계정 AC-12). 앱이 없는 사람이 로그인 없이 연다
+                        .requestMatchers(HttpMethod.GET, "/i/*").permitAll()
                         .requestMatchers("/actuator/health", "/v3/api-docs", "/v3/api-docs/**", "/error").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(resourceServer -> resourceServer

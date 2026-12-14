@@ -81,6 +81,20 @@ public class InviteService {
         return new InvitePreview(new InvitePreview.Inviter(inviter.nickname(), inviter.tag()), invite.getExpiresAt());
     }
 
+    /** 초대 안내 웹 페이지(AC-12)에 보일 값. 만료면 410, 쓰였거나 무효거나 없으면 404 예외다. */
+    @Transactional(readOnly = true)
+    public InviteWebView webView(String linkToken) {
+        Invite invite = invites.findByLinkToken(linkToken)
+                .filter(Invite::isActive)
+                .orElseThrow(InviteService::invalid);
+        if (invite.isExpiredAt(clock.instant())) {
+            throw expired();
+        }
+        UserView inviter = userDirectory.get(invite.getInviterId());
+        return new InviteWebView(inviter.nickname(), inviter.tag(), invite.getCode(), invite.getExpiresAt(),
+                invite.getTimezone(), invite.getLinkToken());
+    }
+
     static ApiException invalid() {
         return new ApiException(ErrorCode.INVITE_INVALID, "유효하지 않은 초대입니다");
     }
