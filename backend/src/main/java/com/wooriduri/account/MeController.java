@@ -3,6 +3,7 @@ package com.wooriduri.account;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -39,5 +40,13 @@ class MeController {
     @ErrorResponses.Unauthorized
     MeResponse updateMe(@AuthenticationPrincipal Jwt jwt, @RequestBody UpdateMeRequest request) {
         return accountService.rename(CurrentUser.id(jwt), request.nickname());
+    }
+
+    /** 계정 AC-27 */
+    @DeleteMapping
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @ErrorResponses.Unauthorized
+    void withdraw(@AuthenticationPrincipal Jwt jwt) {
+        accountService.withdraw(CurrentUser.id(jwt));
     }
 }

@@ -77,6 +77,20 @@ public class AccountService {
         return toMe(user);
     }
 
+    /**
+     * 회원 탈퇴(AC-27). 커플이면 먼저 해제하고(커플 데이터는 30일 보관) 계정을 즉시 지운다.
+     * 리프레시 토큰과 초대는 DB에서 함께 지워진다(ON DELETE CASCADE).
+     * 남은 액세스 토큰은 매 요청 DB에서 사용자를 찾으므로 401이 된다.
+     *
+     * <p>개인 데이터(내 일정, 개인 할 일)를 만들면 여기서 함께 지워야 한다.
+     */
+    @Transactional
+    public void withdraw(long userId) {
+        findUser(userId);
+        coupleService.leaveForWithdrawal(userId);
+        users.deleteById(userId);
+    }
+
     private MeResponse toMe(User user) {
         return MeResponse.of(user, coupleService.findCurrentCouple(user.getId()).orElse(null));
     }
