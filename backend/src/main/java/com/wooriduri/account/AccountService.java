@@ -1,0 +1,74 @@
+package com.wooriduri.account;
+
+import java.time.Clock;
+import java.time.Instant;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.wooriduri.account.dto.AuthResponse;
+import com.wooriduri.account.dto.MeResponse;
+import com.wooriduri.common.ApiException;
+
+/**
+ * 게스트 계정 만들기와 내 정보 (계정 AC-1~3, 7).
+ */
+@Service
+public class AccountService {
+
+    /** 무작위 태그가 계속 겹칠 때 포기하기 전까지 시도하는 횟수. */
+    private static final int MAX_TAG_ATTEMPTS = 50;
+
+    private final UserRepository users;
+    private final TagGenerator tagGenerator;
+    private final TokenService tokenService;
+    private final Clock clock;
+
+    AccountService(UserRepository users, TagGenerator tagGenerator, TokenService tokenService, Clock clock) {
+        this.users = users;
+        this.tagGenerator = tagGenerator;
+        this.tokenService = tokenService;
+        this.clock = clock;
+    }
+
+    @Transactional
+    public AuthResponse createGuest(String rawNickname) {
+        Nickname nickname = Nickname.of(rawNickname);
+        Instant now = clock.instant();
+        User user = users.save(new User(nickname, freeTag(nickname, null), now));
+        return new AuthResponse(MeResponse.of(user), tokenService.issue(user.getId()));
+    }
+
+    @Transactional
+    public MeResponse getMe(long userId) {
+        return MeResponse.of(findUser(userId));
+    }
+
+    @Transactional
+    public MeResponse rename(long userId, String rawNickname) {
+        Nickname nickname = Nickname.of(rawNickname);
+        User user = findUser(userId);
+        if (!nickname.value().equals(user.getNickname())) {
+            user.rename(nickname, freeTag(nickname, user.getTag()));
+        }
+        return MeResponse.of(user);
+    }
+
+    private User findUser(long userId) {
+        return users.findById(userId).orElseThrow(ApiException::unauthorized);
+    }
+
+    /** 닉네임과 겹치지 않는 태그를 고른다. 지금 태그를 먼저 시도한다(AC-7). */
+    private String freeTag(Nickname nickname, String preferred) {
+        if (preferred != null && !users.existsByNicknameAndTag(nickname.value(), preferred)) {
+            return preferred;
+        }
+        for (int attempt = 0; attempt < MAX_TAG_ATTEMPTS; attempt++) {
+            String tag = tagGenerator.next();
+            if (!users.existsByNicknameAndTag(nickname.value(), tag)) {
+                return tag;
+            }
+        }
+        throw new IllegalStateException("닉네임 '" + nickname.value() + "'에 쓸 수 있는 태그를 찾지 못했다");
+    }
+}
