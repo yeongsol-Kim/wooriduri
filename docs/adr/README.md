@@ -18,6 +18,7 @@
 | [0004](0004-database-postgresql.md) | DB는 PostgreSQL, 테스트도 실제 PostgreSQL로 한다 | 승인 |
 | [0005](0005-api-contract-first.md) | API 계약(OpenAPI)을 먼저 쓰고 CI로 지킨다 | 승인 |
 | [0006](0006-superpowers-plugin.md) | AI 작업 방식은 superpowers를 쓰고, 강제는 훅과 CI로 한다 | 승인 |
+| [0007](0007-deploy-single-lightsail.md) | 서버는 Lightsail 한 대에 Docker Compose로 올린다 | 승인 |
 
 ## 형식
 

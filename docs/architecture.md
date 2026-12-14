@@ -245,6 +245,7 @@ flowchart LR
 - 서버는 Docker 이미지로 만들어 AWS에 올리고 HTTPS 도메인을 붙인다.
 - 초대 링크가 앱을 바로 열려면(유니버설 링크, 앱 링크) 같은 도메인에서 `apple-app-site-association`과 `assetlinks.json` 파일을 제공해야 한다. API 서버가 함께 제공한다.
 - AWS 구성(서버 종류, DB를 관리형으로 쓸지)은 비용을 비교해서 3일차에 ADR로 정한다.
+- 정한 구성: Lightsail 한 대에 API 서버, PostgreSQL, Redis, Caddy(HTTPS)를 Docker Compose로 함께 올린다([ADR-0007](adr/0007-deploy-single-lightsail.md)).
 
 ## 8. 정한 것
 

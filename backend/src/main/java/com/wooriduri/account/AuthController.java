@@ -33,8 +33,8 @@ class AuthController {
     @ErrorResponses.BadRequest
     @ErrorResponses.TooManyRequests
     AuthResponse createGuest(@RequestBody CreateGuestRequest request, HttpServletRequest httpRequest) {
-        // 프록시(로드 밸런서) 뒤에 둘 때는 server.forward-headers-strategy로 실제 클라이언트 IP를 받게 한다.
-        // 그 설정 없이 X-Forwarded-For를 직접 읽으면 IP를 속여 제한을 피할 수 있다.
+        // Caddy 뒤에서 실제 클라이언트 IP는 server.forward-headers-strategy가 getRemoteAddr()로 넘겨준다(ADR-0007).
+        // X-Forwarded-For를 직접 읽지 않는다. 그러면 IP를 속여 제한을 피할 수 있다.
         return accountService.createGuest(request.nickname(), httpRequest.getRemoteAddr());
     }
 
