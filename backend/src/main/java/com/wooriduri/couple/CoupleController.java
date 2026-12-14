@@ -3,6 +3,7 @@ package com.wooriduri.couple;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -34,7 +35,16 @@ class CoupleController {
         return coupleService.getCouple(CurrentUser.id(jwt));
     }
 
-    /** 계정 AC-10~18 */
+    /** 계정 AC-19: 둘 다 즉시 커플이 아니게 되고, 커플 데이터는 30일 보관 */
+    @DeleteMapping
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @ErrorResponses.Unauthorized
+    @ErrorResponses.Conflict
+    void dissolve(@AuthenticationPrincipal Jwt jwt) {
+        coupleService.dissolve(CurrentUser.id(jwt));
+    }
+
+    /** 계정 AC-10~18, 20 */
     @PostMapping(path = "/connect", consumes = "application/json")
     @ResponseStatus(HttpStatus.CREATED)
     @ErrorResponses.BadRequest
