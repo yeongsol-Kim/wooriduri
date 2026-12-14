@@ -21,6 +21,11 @@
     "web": {
       "favicon": "./assets/favicon.png"
     },
-    "scheme": "wooriduri"
+    "scheme": "wooriduri",
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-localization"
+    ]
   }
 }
