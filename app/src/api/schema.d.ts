@@ -171,6 +171,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/i/{linkToken}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 초대 안내 웹 페이지 (화면 W-01)
+         * @description 계정 AC-12. 초대 링크(`Invite.link`)를 브라우저로 열면 보는 HTML 페이지다. 로그인 없이 연다.
+         *     초대한 사람, 초대 코드, 만료 시각, 스토어 링크, 앱에서 열기 링크(`wooriduri://i/{linkToken}`)를 보여 준다.
+         *     만료 시각은 초대를 만들 때 받은 시간대로 적는다. 스토어 주소가 설정되지 않았으면 "곧 스토어에 올라와요"를 보여 준다.
+         *     만료됐으면 410, 쓰였거나 무효거나 없으면 404이고, 둘 다 코드 없이 새 초대를 부탁하라는 안내 페이지다(JSON `Problem`이 아니다).
+         *     검색 엔진에 올리지 않고(noindex) 캐시하지 않는다(no-store).
+         */
+        get: operations["getInviteWebPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/couple": {
         parameters: {
             query?: never;
@@ -1230,6 +1254,46 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
             410: components["responses"]["Gone"];
+        };
+    };
+    getInviteWebPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                linkToken: components["parameters"]["LinkToken"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 초대 안내 페이지 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+            /** @description 쓸 수 없는 초대라는 안내 페이지 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+            /** @description 만료된 초대라는 안내 페이지 */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
         };
     };
     getCouple: {
