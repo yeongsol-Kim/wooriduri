@@ -38,4 +38,25 @@ public final class ErrorResponses {
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = Problem.class)))
     public @interface TooManyRequests {
     }
+
+    @Target(ElementType.METHOD)
+    @Retention(RetentionPolicy.RUNTIME)
+    @ApiResponse(responseCode = "404", description = "찾을 수 없음",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = Problem.class)))
+    public @interface NotFound {
+    }
+
+    @Target(ElementType.METHOD)
+    @Retention(RetentionPolicy.RUNTIME)
+    @ApiResponse(responseCode = "409", description = "지금 상태와 맞지 않음",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = Problem.class)))
+    public @interface Conflict {
+    }
+
+    @Target(ElementType.METHOD)
+    @Retention(RetentionPolicy.RUNTIME)
+    @ApiResponse(responseCode = "410", description = "만료됨",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = Problem.class)))
+    public @interface Gone {
+    }
 }

@@ -15,8 +15,13 @@ public record MeResponse(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED, nullable = true, description = "현재 커플. 커플이 아니면 null")
         CoupleResponse couple) {
 
+    /** 커플이 아닌 사용자. */
     public static MeResponse of(User user) {
-        // 소셜 계정 연결(AC-24)과 커플(AC-8~)은 아직 만들지 않았다.
-        return new MeResponse(user.getId(), user.getNickname(), user.getTag(), List.of(), null);
+        return of(user, null);
+    }
+
+    public static MeResponse of(User user, CoupleResponse couple) {
+        // 소셜 계정 연결(AC-24)은 아직 만들지 않았다.
+        return new MeResponse(user.getId(), user.getNickname(), user.getTag(), List.of(), couple);
     }
 }

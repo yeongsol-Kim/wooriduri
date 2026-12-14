@@ -23,6 +23,10 @@ public class User {
     @Column(nullable = false, length = 4)
     private String tag;
 
+    /** 현재 커플. 없으면 null. 커플 권한은 매 요청 이 값으로 검사한다(ADR-0002). */
+    @Column(name = "couple_id")
+    private Long coupleId;
+
     @Column(name = "last_active_at", nullable = false)
     private Instant lastActiveAt;
 
@@ -44,6 +48,10 @@ public class User {
         this.tag = tag;
     }
 
+    void joinCouple(long coupleId) {
+        this.coupleId = coupleId;
+    }
+
     void touch(Instant now) {
         this.lastActiveAt = now;
     }
@@ -58,5 +66,9 @@ public class User {
 
     public String getTag() {
         return tag;
+    }
+
+    public Long getCoupleId() {
+        return coupleId;
     }
 }
