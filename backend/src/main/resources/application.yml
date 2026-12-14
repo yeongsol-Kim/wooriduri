@@ -30,6 +30,11 @@ wooriduri:
     # 액세스 토큰 서명 키. 32바이트 이상. 공개 레포라 값은 환경 변수로만 넣는다
     secret: ${JWT_SECRET:}
 
+server:
+  # 운영에서는 Caddy 뒤에 있다(ADR-0007). 프록시가 넘긴 X-Forwarded-For로 실제 클라이언트 IP를 얻는다(게스트 생성 제한, 계정 AC-4).
+  # Tomcat은 내부 주소(127.x, 10.x, 172.16~31.x, 192.168.x)에서 온 헤더만 믿는다. 밖에서 온 헤더는 Caddy가 실제 IP로 다시 쓴다
+  forward-headers-strategy: native
+
 springdoc:
   api-docs:
     path: /v3/api-docs

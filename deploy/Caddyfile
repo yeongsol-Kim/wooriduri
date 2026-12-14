@@ -1,0 +1,6 @@
+# HTTPS (ADR-0007). SITE_ADDRESS에 주소를 적으면 Caddy가 Let's Encrypt 인증서를 받고 갱신한다.
+# 밖에서 온 X-Forwarded-For는 믿지 않고 실제 접속 IP로 다시 써서 API 서버에 넘긴다(Caddy 기본 동작).
+{$SITE_ADDRESS} {
+	encode gzip
+	reverse_proxy api:8080
+}
