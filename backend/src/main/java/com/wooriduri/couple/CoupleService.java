@@ -1,0 +1,172 @@
+package com.wooriduri.couple;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.function.Supplier;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
+
+import com.wooriduri.account.UserDirectory;
+import com.wooriduri.account.UserDirectory.UserView;
+import com.wooriduri.account.dto.CoupleResponse;
+import com.wooriduri.account.dto.PersonRole;
+import com.wooriduri.account.dto.UserSummary;
+import com.wooriduri.common.ApiException;
+import com.wooriduri.common.ErrorCode;
+import com.wooriduri.common.SlidingWindowLimiter.Reservation;
+
+/**
+ * 커플 연결과 커플 정보 (계정 AC-10, 11, 13~18, 23).
+ */
+@Service
+public class CoupleService {
+
+    private static final String CODE_PATTERN = "^\\d{6}$";
+
+    private final CoupleRepository couples;
+    private final InviteRepository invites;
+    private final UserDirectory userDirectory;
+    private final WrongInviteCodeLimiter wrongCodeLimiter;
+    private final TransactionTemplate transaction;
+    private final Clock clock;
+
+    CoupleService(CoupleRepository couples, InviteRepository invites, UserDirectory userDirectory,
+            WrongInviteCodeLimiter wrongCodeLimiter, PlatformTransactionManager transactionManager, Clock clock) {
+        this.couples = couples;
+        this.invites = invites;
+        this.userDirectory = userDirectory;
+        this.wrongCodeLimiter = wrongCodeLimiter;
+        this.transaction = new TransactionTemplate(transactionManager);
+        this.clock = clock;
+    }
+
+    /**
+     * 초대 코드나 링크로 커플이 된다. code와 linkToken 중 정확히 하나를 받는다.
+     * 코드로 연결하면 틀린 코드 제한(AC-17)을 거친다. 링크는 추측할 수 없어서 제한하지 않는다.
+     */
+    public CoupleResponse connect(long userId, String code, String linkToken) {
+        boolean hasCode = code != null;
+        boolean hasLink = linkToken != null;
+        if (hasCode == hasLink) {
+            throw new ApiException(ErrorCode.VALIDATION_FAILED, "code와 linkToken 중 하나만 보냅니다");
+        }
+        if (hasLink) {
+            return transaction.execute(status -> connectInTransaction(userId, () -> findByLink(linkToken)));
+        }
+        if (!code.matches(CODE_PATTERN)) {
+            throw ApiException.invalidField("code", "숫자 6자리여야 합니다");
+        }
+
+        Reservation attempt = wrongCodeLimiter.reserve(userId);
+        try {
+            CoupleResponse couple = transaction.execute(status -> connectInTransaction(userId, () -> findByCode(code)));
+            attempt.release();
+            return couple;
+        } catch (ApiException e) {
+            if (!isWrongCode(e)) {
+                attempt.release();
+            }
+            throw e;
+        } catch (RuntimeException e) {
+            attempt.release();
+            throw e;
+        }
+    }
+
+    /** 현재 커플 정보. 커플이 아니면 409(COUPLE_REQUIRED, AC-23). */
+    @Transactional(readOnly = true)
+    public CoupleResponse getCouple(long userId) {
+        return findCurrentCouple(userId)
+                .orElseThrow(() -> new ApiException(ErrorCode.COUPLE_REQUIRED, "커플 연결이 필요합니다"));
+    }
+
+    /** 현재 커플 정보. 커플이 아니면 비어 있다. 내 정보(/me)에 쓴다. */
+    @Transactional(readOnly = true)
+    public Optional<CoupleResponse> findCurrentCouple(long userId) {
+        UserView me = userDirectory.get(userId);
+        if (!me.inCouple()) {
+            return Optional.empty();
+        }
+        Couple couple = couples.findById(me.coupleId()).orElseThrow();
+        return Optional.of(toResponse(couple, me, userDirectory.get(couple.partnerOf(userId))));
+    }
+
+    /**
+     * 잠금 순서는 언제나 사람 행(id 순) → 초대 행이다. 순서가 같아서 동시에 연결해도 교착이 생기지 않는다.
+     */
+    private CoupleResponse connectInTransaction(long userId, Supplier<Invite> findInvite) {
+        Invite found = findInvite.get();
+        long inviterId = found.getInviterId();
+        if (inviterId == userId) {
+            throw new ApiException(ErrorCode.INVITE_SELF, "자기 자신과는 연결할 수 없습니다");
+        }
+
+        Map<Long, UserView> locked = userDirectory.lock(List.of(userId, inviterId));
+        UserView me = locked.get(userId);
+        UserView inviter = locked.get(inviterId);
+        if (me.inCouple()) {
+            throw new ApiException(ErrorCode.ALREADY_IN_COUPLE, "이미 커플입니다");
+        }
+
+        Instant now = clock.instant();
+        Invite invite = invites.findByIdForUpdate(found.getId()).orElseThrow(InviteService::invalid);
+        // 기다리는 동안 다른 사람이 먼저 연결했으면 초대는 이미 쓰였거나 무효다(AC-18)
+        if (!invite.isActive() || inviter.inCouple()) {
+            throw InviteService.invalid();
+        }
+        if (invite.isExpiredAt(now)) {
+            throw InviteService.expired();
+        }
+
+        Couple couple = couples.save(new Couple(inviterId, userId, invite.getTimezone(), now));
+        invite.markUsed();
+        invites.revokeActive(List.of(userId, inviterId));
+        userDirectory.joinCouple(List.of(userId, inviterId), couple.getId());
+        return toResponse(couple, me, inviter);
+    }
+
+    /** 코드로 초대를 찾는다. 유효한 것이 없고 만료된 것만 있으면 410, 아무것도 없으면 404(AC-13, AC-14). */
+    private Invite findByCode(String code) {
+        Instant now = clock.instant();
+        List<Invite> active = invites.findByCodeAndStatus(code, Invite.Status.ACTIVE);
+        return active.stream()
+                .filter(invite -> !invite.isExpiredAt(now))
+                .max(Comparator.comparing(Invite::getId))
+                .orElseThrow(() -> active.isEmpty() ? InviteService.invalid() : InviteService.expired());
+    }
+
+    private Invite findByLink(String linkToken) {
+        Invite invite = invites.findByLinkToken(linkToken)
+                .filter(Invite::isActive)
+                .orElseThrow(InviteService::invalid);
+        if (invite.isExpiredAt(clock.instant())) {
+            throw InviteService.expired();
+        }
+        return invite;
+    }
+
+    /** 틀린 코드로 세는 결과: 없는 코드, 만료, 쓰였거나 무효(사람 결정, 2026-12-14). */
+    private static boolean isWrongCode(ApiException e) {
+        return e.code() == ErrorCode.INVITE_INVALID || e.code() == ErrorCode.INVITE_EXPIRED;
+    }
+
+    private static CoupleResponse toResponse(Couple couple, UserView me, UserView partner) {
+        return new CoupleResponse(
+                summary(couple, me),
+                summary(couple, partner),
+                couple.getTimezone(),
+                couple.getStartedOn());
+    }
+
+    private static UserSummary summary(Couple couple, UserView user) {
+        PersonRole role = couple.isInviter(user.id()) ? PersonRole.INVITER : PersonRole.INVITEE;
+        return new UserSummary(user.id(), user.nickname(), user.tag(), role);
+    }
+}

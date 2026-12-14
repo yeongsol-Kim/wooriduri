@@ -11,9 +11,11 @@ import org.springframework.transaction.support.TransactionTemplate;
 import com.wooriduri.account.dto.AuthResponse;
 import com.wooriduri.account.dto.MeResponse;
 import com.wooriduri.common.ApiException;
+import com.wooriduri.common.SlidingWindowLimiter;
+import com.wooriduri.couple.CoupleService;
 
 /**
- * 게스트 계정 만들기와 내 정보 (계정 AC-1~3, 7).
+ * 게스트 계정 만들기와 내 정보 (계정 AC-1~4, 7). 내 정보에는 현재 커플(AC-10)이 들어간다.
  */
 @Service
 public class AccountService {
@@ -25,15 +27,18 @@ public class AccountService {
     private final TagGenerator tagGenerator;
     private final TokenService tokenService;
     private final GuestCreationLimiter creationLimiter;
+    private final CoupleService coupleService;
     private final TransactionTemplate transaction;
     private final Clock clock;
 
     AccountService(UserRepository users, TagGenerator tagGenerator, TokenService tokenService,
-            GuestCreationLimiter creationLimiter, PlatformTransactionManager transactionManager, Clock clock) {
+            GuestCreationLimiter creationLimiter, CoupleService coupleService,
+            PlatformTransactionManager transactionManager, Clock clock) {
         this.users = users;
         this.tagGenerator = tagGenerator;
         this.tokenService = tokenService;
         this.creationLimiter = creationLimiter;
+        this.coupleService = coupleService;
         this.transaction = new TransactionTemplate(transactionManager);
         this.clock = clock;
     }
@@ -44,7 +49,7 @@ public class AccountService {
      */
     public AuthResponse createGuest(String rawNickname, String clientIp) {
         Nickname nickname = Nickname.of(rawNickname);
-        GuestCreationLimiter.Reservation reservation = creationLimiter.reserve(clientIp);
+        SlidingWindowLimiter.Reservation reservation = creationLimiter.reserve(clientIp);
         try {
             return transaction.execute(status -> {
                 Instant now = clock.instant();
@@ -59,7 +64,7 @@ public class AccountService {
 
     @Transactional
     public MeResponse getMe(long userId) {
-        return MeResponse.of(findUser(userId));
+        return toMe(findUser(userId));
     }
 
     @Transactional
@@ -69,7 +74,11 @@ public class AccountService {
         if (!nickname.value().equals(user.getNickname())) {
             user.rename(nickname, freeTag(nickname, user.getTag()));
         }
-        return MeResponse.of(user);
+        return toMe(user);
+    }
+
+    private MeResponse toMe(User user) {
+        return MeResponse.of(user, coupleService.findCurrentCouple(user.getId()).orElse(null));
     }
 
     private User findUser(long userId) {

@@ -22,6 +22,10 @@ spring:
       timeout: 1s
 
 wooriduri:
+  invite:
+    # 초대 링크 앞부분. 링크를 열면 앱이 열리거나, 앱이 없으면 안내 웹 페이지가 열린다(계정 AC-11, AC-12).
+    # 실제 도메인은 배포할 때 정한다
+    link-base-url: ${INVITE_LINK_BASE_URL:https://wooriduri.example/i/}
   jwt:
     # 액세스 토큰 서명 키. 32바이트 이상. 공개 레포라 값은 환경 변수로만 넣는다
     secret: ${JWT_SECRET:}
