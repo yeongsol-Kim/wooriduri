@@ -5,6 +5,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.redis.core.RedisCallback;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import com.wooriduri.TestcontainersConfiguration;
@@ -35,10 +37,18 @@ public abstract class IntegrationTest {
 
     protected ApiClient api;
 
+    @Autowired
+    protected StringRedisTemplate redis;
+
     @BeforeEach
     void setUpApiClient() {
         api = new ApiClient(port, jsonMapper);
         clock.reset();
         tags.willReturn();
+        // 요청 횟수 제한 기록을 비운다. 모든 테스트 요청이 같은 IP(localhost)에서 온다
+        redis.execute((RedisCallback<Void>) connection -> {
+            connection.serverCommands().flushDb();
+            return null;
+        });
     }
 }

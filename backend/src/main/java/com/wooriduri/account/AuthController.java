@@ -1,5 +1,7 @@
 package com.wooriduri.account;
 
+import jakarta.servlet.http.HttpServletRequest;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -30,8 +32,10 @@ class AuthController {
     @ResponseStatus(HttpStatus.CREATED)
     @ErrorResponses.BadRequest
     @ErrorResponses.TooManyRequests
-    AuthResponse createGuest(@RequestBody CreateGuestRequest request) {
-        return accountService.createGuest(request.nickname());
+    AuthResponse createGuest(@RequestBody CreateGuestRequest request, HttpServletRequest httpRequest) {
+        // 프록시(로드 밸런서) 뒤에 둘 때는 server.forward-headers-strategy로 실제 클라이언트 IP를 받게 한다.
+        // 그 설정 없이 X-Forwarded-For를 직접 읽으면 IP를 속여 제한을 피할 수 있다.
+        return accountService.createGuest(request.nickname(), httpRequest.getRemoteAddr());
     }
 
     /** 계정 AC-5, 6 */

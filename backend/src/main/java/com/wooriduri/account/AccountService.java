@@ -4,7 +4,9 @@ import java.time.Clock;
 import java.time.Instant;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import com.wooriduri.account.dto.AuthResponse;
 import com.wooriduri.account.dto.MeResponse;
@@ -22,21 +24,37 @@ public class AccountService {
     private final UserRepository users;
     private final TagGenerator tagGenerator;
     private final TokenService tokenService;
+    private final GuestCreationLimiter creationLimiter;
+    private final TransactionTemplate transaction;
     private final Clock clock;
 
-    AccountService(UserRepository users, TagGenerator tagGenerator, TokenService tokenService, Clock clock) {
+    AccountService(UserRepository users, TagGenerator tagGenerator, TokenService tokenService,
+            GuestCreationLimiter creationLimiter, PlatformTransactionManager transactionManager, Clock clock) {
         this.users = users;
         this.tagGenerator = tagGenerator;
         this.tokenService = tokenService;
+        this.creationLimiter = creationLimiter;
+        this.transaction = new TransactionTemplate(transactionManager);
         this.clock = clock;
     }
 
-    @Transactional
-    public AuthResponse createGuest(String rawNickname) {
+    /**
+     * 게스트 계정을 만든다(AC-1~4). 닉네임을 먼저 검사하고, 생성 제한 자리를 잡은 뒤 저장한다.
+     * 저장이 커밋까지 실패하면 잡은 자리를 돌려준다. 만들어지지 않은 계정은 제한에 세지 않는다.
+     */
+    public AuthResponse createGuest(String rawNickname, String clientIp) {
         Nickname nickname = Nickname.of(rawNickname);
-        Instant now = clock.instant();
-        User user = users.save(new User(nickname, freeTag(nickname, null), now));
-        return new AuthResponse(MeResponse.of(user), tokenService.issue(user.getId()));
+        GuestCreationLimiter.Reservation reservation = creationLimiter.reserve(clientIp);
+        try {
+            return transaction.execute(status -> {
+                Instant now = clock.instant();
+                User user = users.save(new User(nickname, freeTag(nickname, null), now));
+                return new AuthResponse(MeResponse.of(user), tokenService.issue(user.getId()));
+            });
+        } catch (RuntimeException e) {
+            reservation.release();
+            throw e;
+        }
     }
 
     @Transactional
