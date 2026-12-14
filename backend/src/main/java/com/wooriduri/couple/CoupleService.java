@@ -1,6 +1,7 @@
 package com.wooriduri.couple;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
@@ -23,10 +24,13 @@ import com.wooriduri.common.ErrorCode;
 import com.wooriduri.common.SlidingWindowLimiter.Reservation;
 
 /**
- * 커플 연결과 커플 정보 (계정 AC-10, 11, 13~18, 23).
+ * 커플 연결, 해제, 커플 정보 (계정 AC-10, 11, 13~20, 23).
  */
 @Service
 public class CoupleService {
+
+    /** 해제한 커플 데이터를 보관하는 기간(계정 정책 값). */
+    static final Duration ARCHIVE_PERIOD = Duration.ofDays(30);
 
     private static final String CODE_PATTERN = "^\\d{6}$";
 
@@ -80,11 +84,36 @@ public class CoupleService {
         }
     }
 
+    /**
+     * 커플 연결을 해제한다(AC-19). 둘 다 즉시 커플이 아니게 되고, 커플 데이터는 30일 보관한다.
+     * 커플이 아니면 409(COUPLE_REQUIRED).
+     */
+    @Transactional
+    public void dissolve(long userId) {
+        Long coupleId = userDirectory.get(userId).coupleId();
+        if (coupleId == null) {
+            throw coupleRequired();
+        }
+        Couple couple = couples.findById(coupleId).orElseThrow();
+        List<Long> members = List.of(couple.getInviterId(), couple.getInviteeId());
+        Map<Long, UserView> locked = userDirectory.lock(members);
+        // 둘이 동시에 해제하면 늦은 쪽은 이미 커플이 아니다
+        if (!coupleId.equals(locked.get(userId).coupleId())) {
+            throw coupleRequired();
+        }
+        couple.dissolve(clock.instant());
+        userDirectory.leaveCouple(members);
+    }
+
     /** 현재 커플 정보. 커플이 아니면 409(COUPLE_REQUIRED, AC-23). */
     @Transactional(readOnly = true)
     public CoupleResponse getCouple(long userId) {
         return findCurrentCouple(userId)
-                .orElseThrow(() -> new ApiException(ErrorCode.COUPLE_REQUIRED, "커플 연결이 필요합니다"));
+                .orElseThrow(CoupleService::coupleRequired);
+    }
+
+    private static ApiException coupleRequired() {
+        return new ApiException(ErrorCode.COUPLE_REQUIRED, "커플 연결이 필요합니다");
     }
 
     /** 현재 커플 정보. 커플이 아니면 비어 있다. 내 정보(/me)에 쓴다. */
@@ -125,11 +154,26 @@ public class CoupleService {
             throw InviteService.expired();
         }
 
-        Couple couple = couples.save(new Couple(inviterId, userId, invite.getTimezone(), now));
+        Couple couple = restoreOrCreate(inviterId, userId, invite.getTimezone(), now);
         invite.markUsed();
         invites.revokeActive(List.of(userId, inviterId));
         userDirectory.joinCouple(List.of(userId, inviterId), couple.getId());
         return toResponse(couple, me, inviter);
+    }
+
+    /**
+     * 30일 안에 해제한 같은 두 사람의 커플이 있으면 되살리고, 없으면 새로 만든다(AC-20, AC-21).
+     * 30일이 지났으면 정리 작업이 아직 안 돌았어도 되살리지 않는다.
+     */
+    private Couple restoreOrCreate(long inviterId, long inviteeId, String timezone, Instant now) {
+        return couples.findArchived(inviterId, inviteeId, Couple.Status.DISSOLVED, now.minus(ARCHIVE_PERIOD))
+                .stream()
+                .findFirst()
+                .map(archived -> {
+                    archived.restore();
+                    return archived;
+                })
+                .orElseGet(() -> couples.save(new Couple(inviterId, inviteeId, timezone, now)));
     }
 
     /** 코드로 초대를 찾는다. 유효한 것이 없고 만료된 것만 있으면 410, 아무것도 없으면 404(AC-13, AC-14). */

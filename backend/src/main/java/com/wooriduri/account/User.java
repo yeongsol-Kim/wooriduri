@@ -52,6 +52,10 @@ public class User {
         this.coupleId = coupleId;
     }
 
+    void leaveCouple() {
+        this.coupleId = null;
+    }
+
     void touch(Instant now) {
         this.lastActiveAt = now;
     }

@@ -48,6 +48,12 @@ public class UserDirectory {
         users.findAllById(userIds).forEach(user -> user.joinCouple(coupleId));
     }
 
+    /** 사람들의 커플을 비운다(해제, AC-19). lock으로 잠근 같은 트랜잭션 안에서 부른다. */
+    @Transactional
+    public void leaveCouple(Collection<Long> userIds) {
+        users.findAllById(userIds).forEach(User::leaveCouple);
+    }
+
     public record UserView(long id, String nickname, String tag, Long coupleId) {
 
         static UserView of(User user) {

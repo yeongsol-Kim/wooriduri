@@ -34,6 +34,10 @@ public class ApiClient {
         return send("PATCH", path, body, accessToken);
     }
 
+    public Response delete(String path, String accessToken) {
+        return send("DELETE", path, null, accessToken);
+    }
+
     private Response send(String method, String path, Object body, String accessToken) {
         try {
             HttpRequest.Builder request = HttpRequest.newBuilder(URI.create(baseUrl + path))
