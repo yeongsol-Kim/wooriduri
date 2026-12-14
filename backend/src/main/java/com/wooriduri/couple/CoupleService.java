@@ -90,19 +90,38 @@ public class CoupleService {
      */
     @Transactional
     public void dissolve(long userId) {
+        if (!dissolveIfInCouple(userId)) {
+            throw coupleRequired();
+        }
+    }
+
+    /**
+     * 탈퇴하기 전에 커플을 해제한다(AC-27). 커플 행은 해제와 똑같이 30일 보관하고, 정리 작업(AC-21)이 지운다.
+     * 커플이 아니거나 상대가 동시에 먼저 해제했으면 아무것도 하지 않는다.
+     *
+     * <p>커플 데이터(피드, 공동 할 일 등)를 만들면 여기서 "탈퇴하는 사람이 만든 커플 데이터"를 즉시 지워야 한다.
+     */
+    @Transactional
+    public void leaveForWithdrawal(long userId) {
+        dissolveIfInCouple(userId);
+    }
+
+    /** 커플이면 해제하고 true. 커플이 아니거나 이미 해제됐으면 false. */
+    private boolean dissolveIfInCouple(long userId) {
         Long coupleId = userDirectory.get(userId).coupleId();
         if (coupleId == null) {
-            throw coupleRequired();
+            return false;
         }
         Couple couple = couples.findById(coupleId).orElseThrow();
         List<Long> members = List.of(couple.getInviterId(), couple.getInviteeId());
         Map<Long, UserView> locked = userDirectory.lock(members);
         // 둘이 동시에 해제하면 늦은 쪽은 이미 커플이 아니다
         if (!coupleId.equals(locked.get(userId).coupleId())) {
-            throw coupleRequired();
+            return false;
         }
         couple.dissolve(clock.instant());
         userDirectory.leaveCouple(members);
+        return true;
     }
 
     /** 현재 커플 정보. 커플이 아니면 409(COUPLE_REQUIRED, AC-23). */
