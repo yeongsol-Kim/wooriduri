@@ -1,0 +1,130 @@
+package com.wooriduri;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.stream.Stream;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.DynamicTest;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.TestFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.web.method.HandlerMethod;
+import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+
+import com.wooriduri.support.ApiClient;
+import com.wooriduri.support.ApiClient.Response;
+import com.wooriduri.support.CoupleFixture;
+import com.wooriduri.support.CoupleFixture.Guest;
+import com.wooriduri.support.IntegrationTest;
+
+/**
+ * 커플 단위 접근 제어 (계정 AC-22, 아키텍처 4장).
+ *
+ * <p>대상은 제외 목록 방식으로 고른다(사람 결정, 2026-12-14). 서버에 있는 API 중 경로에 id가 있는 것은 모두
+ * {@link #FORBIDDEN_SCENARIOS}에 "다른 커플 사용자가 부르면 403" 시나리오가 있거나,
+ * 커플 데이터가 아니어서 {@link #NOT_COUPLE_DATA}에 이유와 함께 적혀 있어야 한다.
+ * 새 API를 만들고 시나리오를 빠뜨리면 첫 번째 테스트가 실패한다.
+ *
+ * <p>제외 목록에 넣는 것은 권한 검사를 빼는 일이라, 이 파일을 고치면 사람의 승인(test-change-approved)이 필요하다.
+ */
+class CoupleAccessControlTest extends IntegrationTest {
+
+    /**
+     * 다른 커플의 데이터를 부르는 시나리오. 키는 "메서드 경로"(서버의 매핑 그대로)다.
+     * 시나리오는 owners 커플의 데이터를 만들고, outsider로 그 데이터를 부른 응답을 돌려준다.
+     */
+    private static final Map<String, ForbiddenScenario> FORBIDDEN_SCENARIOS = Map.of();
+
+    /** 경로에 id가 있지만 커플 데이터가 아닌 API와 그 이유. */
+    private static final Map<String, String> NOT_COUPLE_DATA = Map.of(
+            "GET /invites/by-link/{linkToken}",
+            "초대 링크는 아직 커플이 아닌 사람이 받아서 여는 것이다(계정 AC-11). 커플 데이터가 아니고, "
+                    + "링크 값은 추측할 수 없다");
+
+    @Autowired
+    @Qualifier("requestMappingHandlerMapping")
+    private RequestMappingHandlerMapping handlerMapping;
+
+    private CoupleFixture fixture;
+
+    @BeforeEach
+    void setUpFixture() {
+        fixture = new CoupleFixture(api, jdbc);
+    }
+
+    @Test
+    @DisplayName("[account-couple AC-22] 경로에 id가 있는 API는 모두 403 시나리오가 있거나, 커플 데이터가 아니라는 이유와 함께 제외되어 있다")
+    void everyIdBearingApiIsCovered() {
+        Set<String> idBearing = idBearingEndpoints();
+
+        Set<String> uncovered = new TreeSet<>(idBearing);
+        uncovered.removeAll(FORBIDDEN_SCENARIOS.keySet());
+        uncovered.removeAll(NOT_COUPLE_DATA.keySet());
+        assertThat(uncovered)
+                .as("403 시나리오도 없고 제외 이유도 없는 API. FORBIDDEN_SCENARIOS에 시나리오를 더한다")
+                .isEmpty();
+
+        Set<String> stale = new TreeSet<>(FORBIDDEN_SCENARIOS.keySet());
+        stale.addAll(NOT_COUPLE_DATA.keySet());
+        stale.removeAll(idBearing);
+        assertThat(stale).as("서버에 없는 API가 목록에 남아 있다").isEmpty();
+
+        assertThat(FORBIDDEN_SCENARIOS.keySet())
+                .as("시나리오와 제외 목록에 함께 있는 API")
+                .doesNotContainAnyElementsOf(NOT_COUPLE_DATA.keySet());
+    }
+
+    @TestFactory
+    @DisplayName("[account-couple AC-22] 다른 커플의 데이터를 부르면 403 FORBIDDEN이다")
+    Stream<DynamicTest> otherCoupleGetsForbidden() {
+        return FORBIDDEN_SCENARIOS.entrySet().stream()
+                .map(entry -> DynamicTest.dynamicTest(entry.getKey(), () -> {
+                    Guest minji = fixture.guest("민지");
+                    Guest junho = fixture.guest("준호");
+                    Guest sujin = fixture.guest("수진");
+                    Guest hyunwoo = fixture.guest("현우");
+                    fixture.couple(minji, junho);
+                    fixture.couple(sujin, hyunwoo);
+
+                    Response response = entry.getValue().callAsOutsider(api, fixture, minji, junho, sujin);
+
+                    assertThat(response.status()).as(entry.getKey()).isEqualTo(403);
+                    assertThat(response.text("code")).as(entry.getKey()).isEqualTo("FORBIDDEN");
+                }));
+    }
+
+    /** 이 앱의 컨트롤러가 가진 API 중 경로에 변수({...})가 있는 것. "메서드 경로" 모양. */
+    private Set<String> idBearingEndpoints() {
+        Set<String> endpoints = new TreeSet<>();
+        for (Map.Entry<RequestMappingInfo, HandlerMethod> entry : handlerMapping.getHandlerMethods().entrySet()) {
+            if (!entry.getValue().getBeanType().getPackageName().startsWith("com.wooriduri")) {
+                continue;
+            }
+            RequestMappingInfo info = entry.getKey();
+            for (String path : info.getPatternValues()) {
+                if (!path.contains("{")) {
+                    continue;
+                }
+                info.getMethodsCondition().getMethods()
+                        .forEach(method -> endpoints.add(method.name() + " " + path));
+            }
+        }
+        return endpoints;
+    }
+
+    @FunctionalInterface
+    interface ForbiddenScenario {
+
+        /**
+         * owner와 ownerPartner 커플의 데이터를 만들고, 다른 커플의 outsider로 그 데이터를 부른다.
+         */
+        Response callAsOutsider(ApiClient api, CoupleFixture fixture, Guest owner, Guest ownerPartner, Guest outsider);
+    }
+}
