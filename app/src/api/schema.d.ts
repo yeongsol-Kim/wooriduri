@@ -317,6 +317,7 @@ export interface paths {
          * @description 일정 AC-7~13, 19, 할 일 AC-11.
          *     보는 사람의 기기 시간대로 그달 1일 0시부터 말일 24시까지에 걸친 일정을 준다.
          *     날짜칸을 어떻게 칠할지도 서버가 계산해서 `days`로 준다. 앱은 그대로 그리기만 한다.
+         *     `timezone`이 IANA 시간대 이름이 아니면 400 `VALIDATION_FAILED`(2026-12-16 사람 결정).
          */
         get: operations["getCalendar"];
         put?: never;
@@ -358,12 +359,13 @@ export interface paths {
         };
         /**
          * 일정 하나 보기
-         * @description 일정 AC-10, 20.
+         * @description 일정 AC-10, 19, 20. 현재 커플이 아닌 사람의 일정(다른 커플, 해제한 뒤의 예전 상대·우리 일정)은 403,
+         *     없는 일정은 404(2026-12-16 사람 결정).
          */
         get: operations["getSchedule"];
         /**
          * 일정 수정
-         * @description 일정 AC-14, 16~18, 20. 종류(내 일정/우리 일정)는 바꿀 수 없다.
+         * @description 일정 AC-14, 16~18, 20. 종류(내 일정/우리 일정)는 바꿀 수 없다. 상대의 개인 일정은 403.
          *     `version`이 서버와 다르면(그 사이 누가 고쳤으면) 409 `SCHEDULE_CONFLICT`.
          */
         put: operations["updateSchedule"];
@@ -812,6 +814,12 @@ export interface components {
             dots: components["schemas"]["PersonRole"][];
             /** @description 그날 마감인 할 일이 있는지 (할 일 AC-11). 색에는 영향이 없다 */
             hasTodo: boolean;
+            /**
+             * @description 그날에 속하는 일정의 id (`schedules`에 있는 것). 날짜를 누르면 보일 목록이다.
+             *     어느 날에 속하는지는 날짜칸 색과 같은 규칙으로 서버가 정한다(일정 명세 "캘린더 화면").
+             *     순서는 종일 일정 먼저, 그다음 시작 시각 순. 앱은 날짜 계산을 하지 않는다(2026-12-16 사람 결정)
+             */
+            scheduleIds: number[];
         };
         FreeTimeWeek: {
             weekOffset: number;

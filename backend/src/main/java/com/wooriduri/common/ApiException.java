@@ -24,6 +24,14 @@ public class ApiException extends RuntimeException {
         return new ApiException(ErrorCode.VALIDATION_FAILED, "입력 규칙에 맞지 않습니다", List.of(new FieldError(field, reason)));
     }
 
+    public static ApiException forbidden() {
+        return new ApiException(ErrorCode.FORBIDDEN, "권한이 없습니다");
+    }
+
+    public static ApiException notFound() {
+        return new ApiException(ErrorCode.NOT_FOUND, "찾을 수 없습니다");
+    }
+
     public static ApiException unauthorized() {
         return new ApiException(ErrorCode.UNAUTHORIZED, "인증이 필요합니다");
     }

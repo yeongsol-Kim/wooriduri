@@ -41,6 +41,13 @@ public final class ErrorResponses {
 
     @Target(ElementType.METHOD)
     @Retention(RetentionPolicy.RUNTIME)
+    @ApiResponse(responseCode = "403", description = "다른 커플의 데이터이거나 권한이 없는 동작",
+            content = @Content(mediaType = "application/json", schema = @Schema(implementation = Problem.class)))
+    public @interface Forbidden {
+    }
+
+    @Target(ElementType.METHOD)
+    @Retention(RetentionPolicy.RUNTIME)
     @ApiResponse(responseCode = "404", description = "찾을 수 없음",
             content = @Content(mediaType = "application/json", schema = @Schema(implementation = Problem.class)))
     public @interface NotFound {

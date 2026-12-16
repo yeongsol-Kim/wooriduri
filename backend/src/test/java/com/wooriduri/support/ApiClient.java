@@ -34,6 +34,10 @@ public class ApiClient {
         return send("PATCH", path, body, accessToken);
     }
 
+    public Response put(String path, Object body, String accessToken) {
+        return send("PUT", path, body, accessToken);
+    }
+
     public Response delete(String path, String accessToken) {
         return send("DELETE", path, null, accessToken);
     }
