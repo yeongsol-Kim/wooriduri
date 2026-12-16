@@ -1,15 +1,19 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { StartedOnSheet } from '@/dday/StartedOnSheet';
+import { fullDate } from '@/dday/describe';
+import { useDday } from '@/dday/useDday';
 import { displayName } from '@/format';
 import { useSession } from '@/session/SessionProvider';
 import { Body, PrimaryButton, Screen, SecondaryButton, Spacer, Title } from '@/ui/components';
 import { colors } from '@/ui/theme';
 
 /**
- * S-06 연결 완료 (D-day AC-1, 계정 AC-24).
- * 사귄 날과 계정 연결은 서버가 아직 없어서 자리만 둔다(2026-12-14 결정).
+ * S-06 연결 완료 (D-day AC-1, 계정 AC-24). 여기서 사귄 날을 정할 수 있다(D-day 스토리보드 S06-Date).
+ * 계정 연결은 서버가 아직 없어서 자리만 둔다(2026-12-14 결정).
  */
 export default function ConnectedScreen() {
   const { me } = useSession();
@@ -28,7 +32,7 @@ export default function ConnectedScreen() {
         <Text style={styles.center}>이제 서로의 일정을 보고, 만날 시간을 찾고, 둘만의 피드를 쓸 수 있어요.</Text>
       </View>
       <View style={{ gap: 12 }}>
-        <Later title="사귄 날" description="정하면 홈에 D-day가 보여요" action="날짜 고르기" />
+        <StartedOnCard />
         <Later
           title="계정 지키기"
           description="카카오나 Apple 계정을 연결하면 폰을 바꿔도 이어서 쓸 수 있어요"
@@ -38,6 +42,36 @@ export default function ConnectedScreen() {
       <Spacer />
       <PrimaryButton label="시작하기" onPress={() => router.replace('/home')} />
     </Screen>
+  );
+}
+
+/** 사귄 날 카드. 정하면 "정했어요"와 날짜·며칠째(서버 값)를 보여 주고 바꿀 수 있다. */
+function StartedOnCard() {
+  const dday = useDday();
+  const [picking, setPicking] = useState(false);
+  const startedOn = dday.data?.startedOn ?? null;
+  return (
+    <View style={styles.card}>
+      <View style={styles.cardHeader}>
+        <Text style={styles.cardTitle}>사귄 날</Text>
+        {startedOn ? <Text style={[styles.cardNote, { color: colors.done, fontWeight: '700' }]}>정했어요</Text> : null}
+      </View>
+      {dday.status === 'error' ? (
+        <Body>D-day를 불러오지 못했어요. 홈에서 다시 정할 수 있어요</Body>
+      ) : startedOn && dday.data?.dayCount != null ? (
+        <Text style={styles.chosen}>
+          {fullDate(startedOn)} · 오늘 {dday.data.dayCount}일째
+        </Text>
+      ) : (
+        <Body>정하면 홈에 D-day가 보여요</Body>
+      )}
+      <SecondaryButton
+        label={startedOn ? '바꾸기' : '날짜 고르기'}
+        onPress={() => setPicking(true)}
+        disabled={dday.status !== 'ready'}
+      />
+      <StartedOnSheet visible={picking} initial={startedOn} onSave={dday.saveStartedOn} onClose={() => setPicking(false)} />
+    </View>
   );
 }
 
@@ -70,4 +104,5 @@ const styles = StyleSheet.create({
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   cardTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
   cardNote: { fontSize: 13, color: colors.subtext },
+  chosen: { fontSize: 15, color: colors.text },
 });
