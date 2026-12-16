@@ -1,0 +1,395 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
+import { router } from 'expo-router';
+import { type ReactNode, useState } from 'react';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+
+import type { components } from '@/api/schema';
+import { addMinutes, clockKorean, localDateOf, minutesOf, shortDate, toInstant } from '@/schedule/dates';
+import { DatePickerSheet, TimePickerSheet } from '@/schedule/pickers';
+import type { Schedule, ScheduleKind } from '@/schedule/types';
+import { ErrorText, PrimaryButton } from '@/ui/components';
+import { colors } from '@/ui/theme';
+
+type ScheduleFields = components['schemas']['ScheduleFields'];
+
+/** 입력 화면의 값. 시각은 기기 시간대의 날짜와 0시부터 센 분으로 들고 있다가 보낼 때 UTC 시각으로 바꾼다. */
+export type FormValues = {
+  kind: ScheduleKind;
+  title: string;
+  allDay: boolean;
+  startDate: string;
+  startMinutes: number;
+  hasEnd: boolean;
+  endDate: string;
+  endMinutes: number;
+  location: string;
+  memo: string;
+};
+
+export type FormErrors = { fields: Record<string, string>; general: string | null };
+
+export const noErrors: FormErrors = { fields: {}, general: null };
+
+export function newValues(date: string, startMinutes: number): FormValues {
+  return {
+    kind: 'PERSONAL',
+    title: '',
+    allDay: false,
+    startDate: date,
+    startMinutes,
+    hasEnd: false,
+    endDate: date,
+    endMinutes: startMinutes,
+    location: '',
+    memo: '',
+  };
+}
+
+/** 불러온 일정을 입력 화면 값으로. */
+export function valuesOf(schedule: Schedule): FormValues {
+  if (schedule.allDay && schedule.startDate && schedule.endDate) {
+    return {
+      ...newValues(schedule.startDate, 19 * 60),
+      kind: schedule.kind,
+      title: schedule.title,
+      allDay: true,
+      endDate: schedule.endDate,
+      location: schedule.location ?? '',
+      memo: schedule.memo ?? '',
+    };
+  }
+  const start = schedule.startAt as string;
+  const startDate = localDateOf(start);
+  const startMinutes = minutesOf(start);
+  return {
+    kind: schedule.kind,
+    title: schedule.title,
+    allDay: false,
+    startDate,
+    startMinutes,
+    hasEnd: Boolean(schedule.endAt),
+    endDate: schedule.endAt ? localDateOf(schedule.endAt) : startDate,
+    endMinutes: schedule.endAt ? minutesOf(schedule.endAt) : startMinutes,
+    location: schedule.location ?? '',
+    memo: schedule.memo ?? '',
+  };
+}
+
+/** 서버에 보낼 칸. 시간 일정은 시각만, 종일 일정은 날짜만 채운다(일정 명세 "일정 항목"). 규칙 검사는 서버가 한다. */
+export function fieldsOf(values: FormValues): ScheduleFields {
+  const optional = (text: string) => (text.trim() === '' ? null : text);
+  const common = { title: values.title, location: optional(values.location), memo: optional(values.memo) };
+  if (values.allDay) {
+    return { ...common, allDay: true, startDate: values.startDate, endDate: values.endDate, startAt: null, endAt: null };
+  }
+  return {
+    ...common,
+    allDay: false,
+    startAt: toInstant(values.startDate, values.startMinutes),
+    endAt: values.hasEnd ? toInstant(values.endDate, values.endMinutes) : null,
+    startDate: null,
+    endDate: null,
+  };
+}
+
+type Picker = 'startDate' | 'startTime' | 'endDate' | 'endTime' | null;
+
+/** D-02 일정 등록·수정 화면 (일정 AC-1~6, 14). */
+export function ScheduleForm({
+  heading,
+  submitLabel,
+  initial,
+  kindLocked,
+  coupleAvailable,
+  errors,
+  busy,
+  onSubmit,
+}: {
+  heading: string;
+  submitLabel: string;
+  initial: FormValues;
+  /** 수정 화면. 종류는 바꿀 수 없다(계약). */
+  kindLocked: boolean;
+  coupleAvailable: boolean;
+  errors: FormErrors;
+  busy: boolean;
+  onSubmit: (values: FormValues) => void;
+}) {
+  const [values, setValues] = useState(initial);
+  const [picker, setPicker] = useState<Picker>(null);
+  const set = (patch: Partial<FormValues>) => setValues((current) => ({ ...current, ...patch }));
+
+  const toggleAllDay = (allDay: boolean) => {
+    // 종일 일정의 끝 날짜 기본값은 시작 날짜다(일정 명세 "입력 화면")
+    set(allDay ? { allDay, endDate: values.startDate } : { allDay, hasEnd: false });
+  };
+  const toggleEnd = () => {
+    if (values.hasEnd) {
+      // 끄면 입력했던 끝 시각은 지운다(일정 명세 "입력 화면")
+      set({ hasEnd: false, endDate: values.startDate, endMinutes: values.startMinutes });
+      return;
+    }
+    const end = addMinutes(values.startDate, values.startMinutes, 60);
+    set({ hasEnd: true, endDate: end.date, endMinutes: end.minutes });
+  };
+  const pickStartDate = (date: string) => {
+    set(values.allDay && values.endDate < date ? { startDate: date, endDate: date } : { startDate: date });
+  };
+
+  const startError = errors.fields.startAt ?? errors.fields.startDate;
+  const endError = errors.fields.endAt ?? errors.fields.endDate;
+
+  return (
+    <SafeAreaView style={styles.safe}>
+      <View style={styles.bar}>
+        <Pressable accessibilityRole="button" accessibilityLabel="닫기" onPress={() => router.back()} style={styles.close}>
+          <Ionicons name="close" size={24} color={colors.text} />
+        </Pressable>
+        <Text accessibilityRole="header" style={styles.heading}>
+          {heading}
+        </Text>
+        <View style={styles.close} />
+      </View>
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+          {kindLocked ? (
+            <View style={styles.lockedKind}>
+              <View style={styles.segment}>
+                <View style={[styles.segmentItem, styles.segmentOn]}>
+                  <Text style={[styles.segmentText, styles.segmentTextOn]}>
+                    {values.kind === 'COUPLE' ? '우리 일정' : '내 일정'}
+                  </Text>
+                </View>
+              </View>
+              <Text style={styles.note}>종류는 바꿀 수 없어요</Text>
+            </View>
+          ) : (
+            <View style={styles.lockedKind}>
+              <View accessibilityRole="radiogroup" accessibilityLabel="종류" style={styles.segment}>
+                <KindOption label="내 일정" on={values.kind === 'PERSONAL'} onPress={() => set({ kind: 'PERSONAL' })} />
+                <KindOption
+                  label="우리 일정"
+                  on={values.kind === 'COUPLE'}
+                  disabled={!coupleAvailable}
+                  onPress={() => set({ kind: 'COUPLE' })}
+                />
+              </View>
+              {!coupleAvailable ? <Text style={styles.note}>연인과 연결하면 우리 일정을 만들 수 있어요</Text> : null}
+            </View>
+          )}
+
+          <Field label="제목" error={errors.fields.title}>
+            <TextInput
+              accessibilityLabel="제목"
+              value={values.title}
+              onChangeText={(title) => set({ title })}
+              style={[styles.input, errors.fields.title && styles.inputError]}
+              returnKeyType="done"
+            />
+          </Field>
+
+          <View style={styles.switchRow}>
+            <Text style={styles.switchLabel}>종일</Text>
+            <Switch
+              accessibilityLabel="종일"
+              value={values.allDay}
+              onValueChange={toggleAllDay}
+              trackColor={{ true: colors.accent, false: colors.border }}
+              thumbColor="#FFFFFF"
+            />
+          </View>
+
+          {values.allDay ? (
+            <View style={{ gap: 6 }}>
+              <View style={styles.pair}>
+                <PickerButton label="시작 날짜" value={shortDate(values.startDate)} onPress={() => setPicker('startDate')} />
+                <PickerButton label="끝 날짜" value={shortDate(values.endDate)} error={Boolean(endError)} onPress={() => setPicker('endDate')} />
+              </View>
+              {startError ? <ErrorText>{startError}</ErrorText> : null}
+              {endError ? <ErrorText>{endError}</ErrorText> : null}
+            </View>
+          ) : (
+            <>
+              <View style={{ gap: 6 }}>
+                <View style={styles.pair}>
+                  <PickerButton label="날짜" value={shortDate(values.startDate)} onPress={() => setPicker('startDate')} />
+                  <PickerButton
+                    label="시작 시각"
+                    value={clockKorean(values.startMinutes)}
+                    error={Boolean(startError)}
+                    onPress={() => setPicker('startTime')}
+                  />
+                </View>
+                {startError ? <ErrorText>{startError}</ErrorText> : null}
+              </View>
+              <Pressable
+                accessibilityRole="checkbox"
+                accessibilityState={{ checked: values.hasEnd }}
+                onPress={toggleEnd}
+                style={styles.checkRow}
+              >
+                <Ionicons
+                  name={values.hasEnd ? 'checkbox' : 'square-outline'}
+                  size={24}
+                  color={values.hasEnd ? colors.accent : colors.subtext}
+                />
+                <Text style={styles.switchLabel}>끝나는 시간 설정</Text>
+              </Pressable>
+              {values.hasEnd ? (
+                <View style={{ gap: 6 }}>
+                  <View style={styles.pair}>
+                    <PickerButton label="끝 날짜" value={shortDate(values.endDate)} onPress={() => setPicker('endDate')} />
+                    <PickerButton
+                      label="끝 시각"
+                      value={clockKorean(values.endMinutes)}
+                      error={Boolean(endError)}
+                      onPress={() => setPicker('endTime')}
+                    />
+                  </View>
+                  {endError ? <ErrorText>{endError}</ErrorText> : null}
+                </View>
+              ) : null}
+            </>
+          )}
+
+          <Field label="장소 (선택)" error={errors.fields.location}>
+            <TextInput
+              accessibilityLabel="장소"
+              value={values.location}
+              onChangeText={(location) => set({ location })}
+              style={[styles.input, errors.fields.location && styles.inputError]}
+            />
+          </Field>
+          <Field label="메모 (선택)" error={errors.fields.memo}>
+            <TextInput
+              accessibilityLabel="메모"
+              value={values.memo}
+              onChangeText={(memo) => set({ memo })}
+              placeholder="메모를 남겨 보세요"
+              placeholderTextColor="#80868B"
+              multiline
+              style={[styles.input, styles.memo, errors.fields.memo && styles.inputError]}
+            />
+          </Field>
+          {errors.general ? <ErrorText>{errors.general}</ErrorText> : null}
+        </ScrollView>
+        <View style={styles.footer}>
+          <PrimaryButton label={submitLabel} busy={busy} onPress={() => onSubmit(values)} />
+        </View>
+      </KeyboardAvoidingView>
+
+      <DatePickerSheet
+        visible={picker === 'startDate' || picker === 'endDate'}
+        value={picker === 'endDate' ? values.endDate : values.startDate}
+        onClose={() => setPicker(null)}
+        onPick={(date) => {
+          if (picker === 'endDate') {
+            set({ endDate: date });
+          } else {
+            pickStartDate(date);
+          }
+          setPicker(null);
+        }}
+      />
+      <TimePickerSheet
+        visible={picker === 'startTime' || picker === 'endTime'}
+        value={picker === 'endTime' ? values.endMinutes : values.startMinutes}
+        onClose={() => setPicker(null)}
+        onPick={(minutes) => {
+          set(picker === 'endTime' ? { endMinutes: minutes } : { startMinutes: minutes });
+          setPicker(null);
+        }}
+      />
+    </SafeAreaView>
+  );
+}
+
+function KindOption({ label, on, disabled, onPress }: { label: string; on: boolean; disabled?: boolean; onPress: () => void }) {
+  return (
+    <Pressable
+      accessibilityRole="radio"
+      accessibilityState={{ checked: on, disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={[styles.segmentItem, on && styles.segmentOn]}
+    >
+      <Text style={[styles.segmentText, on && styles.segmentTextOn, disabled && { color: '#9AA0A6' }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
+  return (
+    <View style={{ gap: 6 }}>
+      <Text style={styles.label}>{label}</Text>
+      {children}
+      {error ? <ErrorText>{error}</ErrorText> : null}
+    </View>
+  );
+}
+
+function PickerButton({ label, value, error, onPress }: { label: string; value: string; error?: boolean; onPress: () => void }) {
+  return (
+    <View style={{ flex: 1, gap: 6 }}>
+      <Text style={styles.label}>{label}</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${label} ${value}`}
+        onPress={onPress}
+        style={[styles.input, styles.pickerButton, error && styles.inputError]}
+      >
+        <Text style={styles.pickerText}>{value}</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: colors.background },
+  bar: {
+    height: 56,
+    paddingHorizontal: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderBottomWidth: 1,
+    borderBottomColor: '#ECEDEF',
+  },
+  close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  heading: { fontSize: 17, fontWeight: '700', color: colors.text },
+  body: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 16, gap: 16 },
+  lockedKind: { gap: 8 },
+  segment: { flexDirection: 'row', padding: 4, borderRadius: 12, backgroundColor: '#F1F3F4' },
+  segmentItem: { flex: 1, height: 40, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  segmentOn: {
+    backgroundColor: colors.background,
+    shadowColor: '#000000',
+    shadowOpacity: 0.12,
+    shadowRadius: 3,
+    shadowOffset: { width: 0, height: 1 },
+    elevation: 1,
+  },
+  segmentText: { fontSize: 15, fontWeight: '500', color: colors.subtext },
+  segmentTextOn: { fontWeight: '700', color: colors.text },
+  note: { fontSize: 13, color: colors.subtext },
+  label: { fontSize: 13, fontWeight: '500', color: colors.subtext },
+  input: {
+    minHeight: 48,
+    paddingHorizontal: 14,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    borderRadius: 12,
+    fontSize: 16,
+    color: colors.text,
+  },
+  inputError: { borderColor: colors.error },
+  memo: { height: 72, paddingTop: 12, textAlignVertical: 'top' },
+  switchRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  switchLabel: { fontSize: 15, color: colors.text },
+  pair: { flexDirection: 'row', gap: 10 },
+  pickerButton: { justifyContent: 'center' },
+  pickerText: { fontSize: 15, color: colors.text },
+  checkRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  footer: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 16 },
+});
