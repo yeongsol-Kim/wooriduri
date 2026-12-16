@@ -72,6 +72,11 @@ public class Couple {
         this.dissolvedAt = null;
     }
 
+    /** 사귄 날을 정하거나 바꾼다. 둘 중 누구나 바꿀 수 있다(D-day AC-1, 9). */
+    void changeStartedOn(LocalDate startedOn) {
+        this.startedOn = startedOn;
+    }
+
     Long getId() {
         return id;
     }
