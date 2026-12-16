@@ -26,5 +26,35 @@ function messageFrom(table: Partial<Record<ErrorCode, string>>, error: unknown):
   return (code && table[code]) || FALLBACK;
 }
 
+// 일정 스토리보드(2026-12-16)의 문구. 칸마다 서버가 준 fieldErrors의 field로 고른다.
+const SCHEDULE_FIELDS: Record<string, string> = {
+  title: '제목은 1~30자로 입력해 주세요',
+  startAt: '시작 시각을 정해 주세요',
+  startDate: '시작 날짜를 정해 주세요',
+  endAt: '끝나는 시간은 시작보다 뒤, 30일 안이어야 해요',
+  endDate: '끝 날짜는 시작 날짜와 같거나 뒤, 30일 안이어야 해요',
+  location: '장소는 50자까지 쓸 수 있어요',
+  memo: '메모는 500자까지 쓸 수 있어요',
+};
+
+const SCHEDULE: Partial<Record<ErrorCode, string>> = {
+  VALIDATION_FAILED: '입력한 내용을 확인해 주세요',
+  COUPLE_REQUIRED: '연인과 연결하면 우리 일정을 만들 수 있어요',
+};
+
+/** 일정 입력 에러를 칸 이름별 문구로. 칸이 없는 에러는 general에 담는다. */
+export function scheduleErrors(error: unknown): { fields: Record<string, string>; general: string | null } {
+  const problem = error as Partial<Problem> | undefined;
+  const fields: Record<string, string> = {};
+  for (const fieldError of problem?.fieldErrors ?? []) {
+    fields[fieldError.field] = SCHEDULE_FIELDS[fieldError.field] ?? FALLBACK;
+  }
+  return { fields, general: Object.keys(fields).length > 0 ? null : messageFrom(SCHEDULE, error) };
+}
+
+export function errorCode(error: unknown): ErrorCode | undefined {
+  return (error as Partial<Problem> | undefined)?.code;
+}
+
 export const nicknameError = (error: unknown) => messageFrom(NICKNAME, error);
 export const inviteError = (error: unknown) => messageFrom(INVITE, error);
