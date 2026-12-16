@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.mvc.method.RequestMappingInfo;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
@@ -40,7 +41,28 @@ class CoupleAccessControlTest extends IntegrationTest {
      * 다른 커플의 데이터를 부르는 시나리오. 키는 "메서드 경로"(서버의 매핑 그대로)다.
      * 시나리오는 owners 커플의 데이터를 만들고, outsider로 그 데이터를 부른 응답을 돌려준다.
      */
-    private static final Map<String, ForbiddenScenario> FORBIDDEN_SCENARIOS = Map.of();
+    private static final Map<String, ForbiddenScenario> FORBIDDEN_SCENARIOS = Map.of(
+            // 일정 AC-20: 다른 커플의 우리 일정을 조회, 수정, 삭제
+            "GET /schedules/{scheduleId}",
+            (api, fixture, owner, ownerPartner, outsider) ->
+                    api.get("/schedules/" + coupleSchedule(api, owner), outsider.token()),
+            "PUT /schedules/{scheduleId}",
+            (api, fixture, owner, ownerPartner, outsider) ->
+                    api.put("/schedules/" + coupleSchedule(api, owner), Map.of(
+                            "title", "바꿈", "allDay", true, "startDate", "2026-12-25", "endDate", "2026-12-25",
+                            "version", 0), outsider.token()),
+            "DELETE /schedules/{scheduleId}",
+            (api, fixture, owner, ownerPartner, outsider) ->
+                    api.delete("/schedules/" + coupleSchedule(api, owner), outsider.token()));
+
+    /** owner 커플의 우리 일정을 만들고 id를 돌려준다. */
+    private static long coupleSchedule(ApiClient api, Guest owner) {
+        Response created = api.post("/schedules", Map.of(
+                "kind", "COUPLE", "title", "크리스마스", "allDay", true,
+                "startDate", "2026-12-25", "endDate", "2026-12-25"), owner.token());
+        assertThat(created.status()).as("우리 일정 만들기").isEqualTo(201);
+        return created.node("id").asLong();
+    }
 
     /** 경로에 id가 있지만 커플 데이터가 아닌 API와 그 이유. */
     private static final Map<String, String> NOT_COUPLE_DATA = Map.of(
@@ -89,6 +111,12 @@ class CoupleAccessControlTest extends IntegrationTest {
     Stream<DynamicTest> otherCoupleGetsForbidden() {
         return FORBIDDEN_SCENARIOS.entrySet().stream()
                 .map(entry -> DynamicTest.dynamicTest(entry.getKey(), () -> {
+                    // 동적 테스트는 모두 한 테스트 메서드 안에서 돈다. 시나리오마다 게스트를 4명 만들므로
+                    // 게스트 생성 제한(계정 AC-4, 시간당 10명) 기록을 시나리오마다 비운다
+                    redis.execute((RedisCallback<Void>) connection -> {
+                        connection.serverCommands().flushDb();
+                        return null;
+                    });
                     Guest minji = fixture.guest("민지");
                     Guest junho = fixture.guest("준호");
                     Guest sujin = fixture.guest("수진");
