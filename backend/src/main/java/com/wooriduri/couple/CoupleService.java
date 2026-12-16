@@ -3,6 +3,8 @@ package com.wooriduri.couple;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -21,6 +23,7 @@ import com.wooriduri.account.dto.PersonRole;
 import com.wooriduri.account.dto.UserSummary;
 import com.wooriduri.common.ApiException;
 import com.wooriduri.common.ErrorCode;
+import com.wooriduri.common.FieldError;
 import com.wooriduri.common.SlidingWindowLimiter.Reservation;
 
 /**
@@ -33,6 +36,9 @@ public class CoupleService {
     static final Duration ARCHIVE_PERIOD = Duration.ofDays(30);
 
     private static final String CODE_PATTERN = "^\\d{6}$";
+
+    /** 사귄 날로 고를 수 있는 가장 이른 날(D-day 정책 값). */
+    static final LocalDate EARLIEST_STARTED_ON = LocalDate.of(1950, 1, 1);
 
     private final CoupleRepository couples;
     private final InviteRepository invites;
@@ -156,6 +162,39 @@ public class CoupleService {
         Couple couple = couples.findById(me.coupleId()).orElseThrow();
         UserView partner = userDirectory.get(couple.partnerOf(userId));
         return Optional.of(new CoupleMembers(couple.getId(), summary(couple, me), summary(couple, partner)));
+    }
+
+    /** 현재 커플의 시간대와 사귄 날. 커플이 아니면 409(COUPLE_REQUIRED). D-day와 만날 시간 찾기가 날짜를 셀 때 쓴다. */
+    @Transactional(readOnly = true)
+    public CoupleDates requireCurrentDates(long userId) {
+        Couple couple = currentCouple(userId);
+        return new CoupleDates(couple.getId(), ZoneId.of(couple.getTimezone()), couple.getStartedOn());
+    }
+
+    /**
+     * 사귄 날을 정하거나 바꾼다(D-day AC-1, 8, 9, 11). 범위는 1950-01-01부터 커플 시간대의 오늘까지다.
+     * 커플이 아니면 409(COUPLE_REQUIRED), 범위 밖이면 400(OUT_OF_RANGE).
+     */
+    @Transactional
+    public void changeStartedOn(long userId, LocalDate startedOn) {
+        Couple couple = currentCouple(userId);
+        if (startedOn == null) {
+            throw ApiException.invalidField("startedOn", "사귄 날을 보내야 합니다");
+        }
+        LocalDate today = clock.instant().atZone(ZoneId.of(couple.getTimezone())).toLocalDate();
+        if (startedOn.isBefore(EARLIEST_STARTED_ON) || startedOn.isAfter(today)) {
+            throw new ApiException(ErrorCode.OUT_OF_RANGE, "사귄 날은 1950년 1월 1일부터 오늘까지 고를 수 있습니다",
+                    List.of(new FieldError("startedOn", "1950-01-01부터 " + today + "까지")));
+        }
+        couple.changeStartedOn(startedOn);
+    }
+
+    private Couple currentCouple(long userId) {
+        UserView me = userDirectory.get(userId);
+        if (!me.inCouple()) {
+            throw coupleRequired();
+        }
+        return couples.findById(me.coupleId()).orElseThrow();
     }
 
     /**
