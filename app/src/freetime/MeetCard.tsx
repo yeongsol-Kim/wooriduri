@@ -18,14 +18,24 @@ export function MeetCard() {
     }, [refresh]),
   );
 
+  const title = (
+    <Text accessibilityRole="header" style={styles.title}>
+      이번 주 가장 가까운 만날 시간
+    </Text>
+  );
+
   let body;
   if (week.status === 'loading') {
     body = <ActivityIndicator color={colors.accent} style={{ alignSelf: 'flex-start' }} />;
   } else if (week.status === 'error' || !week.data) {
-    body = (
-      <Pressable accessibilityRole="button" onPress={week.retry} style={styles.retry}>
-        <Text style={styles.sub}>만날 시간을 불러오지 못했어요 · 다시 시도</Text>
-      </Pressable>
+    // 버튼 안에 버튼을 두지 않도록, 에러일 때는 카드 대신 "다시 시도"만 누를 수 있다(D-day 카드와 같다)
+    return (
+      <View style={styles.card}>
+        {title}
+        <Pressable accessibilityRole="button" onPress={week.retry} style={styles.retry}>
+          <Text style={styles.sub}>만날 시간을 불러오지 못했어요 · 다시 시도</Text>
+        </Pressable>
+      </View>
     );
   } else {
     const found = nearestFree(week.data);
@@ -50,9 +60,7 @@ export function MeetCard() {
   return (
     <Pressable accessibilityRole="button" onPress={() => router.navigate('/meet')} style={styles.card}>
       <View style={styles.top}>
-        <Text accessibilityRole="header" style={styles.title}>
-          이번 주 가장 가까운 만날 시간
-        </Text>
+        {title}
         <Ionicons name="chevron-forward" size={18} color={colors.subtext} />
       </View>
       {body}
