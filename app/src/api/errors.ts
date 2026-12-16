@@ -58,3 +58,12 @@ export function errorCode(error: unknown): ErrorCode | undefined {
 
 export const nicknameError = (error: unknown) => messageFrom(NICKNAME, error);
 export const inviteError = (error: unknown) => messageFrom(INVITE, error);
+
+// D-day 스토리보드(2026-12-16)의 문구
+const STARTED_ON: Partial<Record<ErrorCode, string>> = {
+  OUT_OF_RANGE: '사귄 날은 1950년 1월 1일부터 오늘까지 고를 수 있어요',
+  VALIDATION_FAILED: '날짜를 골라 주세요',
+  COUPLE_REQUIRED: '연인과 연결하면 사귄 날을 정할 수 있어요',
+};
+
+export const startedOnError = (error: unknown) => messageFrom(STARTED_ON, error);

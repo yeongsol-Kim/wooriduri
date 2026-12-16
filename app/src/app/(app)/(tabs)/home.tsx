@@ -1,17 +1,17 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { displayName } from '@/format';
+import { DdayCard } from '@/dday/DdayCard';
+import { MeetCard } from '@/freetime/MeetCard';
 import { useSession } from '@/session/SessionProvider';
 import { longDate, monthOf, todayKey } from '@/schedule/dates';
 import { ScheduleRow } from '@/schedule/ui';
 import { useCalendarMonth } from '@/schedule/useCalendarMonth';
 import { colors } from '@/ui/theme';
 
-/** T-01 홈. 커플 연결 상태와 오늘 일정. D-day는 그 기능을 만들 때 채운다. */
+/** T-01 홈. D-day(커플일 때), 오늘 일정, 이번 주 가장 가까운 만날 시간(커플일 때). */
 export default function HomeScreen() {
   const { me, reloadMe } = useSession();
 
@@ -25,17 +25,10 @@ export default function HomeScreen() {
   const couple = me?.couple;
   return (
     <SafeAreaView edges={['top']} style={styles.safe}>
-      <View style={styles.screen}>
+      <ScrollView contentContainerStyle={styles.screen}>
         <Text style={styles.brand}>우리두리</Text>
         {couple ? (
-          <View style={[styles.card, { backgroundColor: colors.accentSoft }]}>
-            <View style={styles.pair}>
-              <Text style={styles.name}>{displayName(couple.me)}</Text>
-              <Ionicons name="heart" size={20} color={colors.accent} accessibilityLabel="연결됨" />
-              <Text style={styles.name}>{displayName(couple.partner)}</Text>
-            </View>
-            <Text style={styles.sub}>사귄 날을 정하면 여기에 D-day가 보여요</Text>
-          </View>
+          <DdayCard couple={couple} />
         ) : (
           <View style={[styles.card, { backgroundColor: colors.accentSoft }]}>
             <Text style={styles.cardTitle}>연인과 연결해 보세요</Text>
@@ -47,7 +40,8 @@ export default function HomeScreen() {
           </View>
         )}
         <TodayCard title={`오늘 ${couple ? '우리' : '내'} 일정`} />
-      </View>
+        {couple ? <MeetCard /> : null}
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -114,14 +108,12 @@ function SmallButton({ label, filled, onPress }: { label: string; filled?: boole
 
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.backgroundMuted },
-  screen: { flex: 1, padding: 20, gap: 20 },
+  screen: { flexGrow: 1, padding: 20, gap: 20 },
   brand: { fontSize: 20, fontWeight: '700', color: colors.accent, paddingVertical: 10 },
   card: { gap: 12, padding: 22, borderRadius: 20 },
   cardTitle: { fontSize: 20, fontWeight: '700', color: colors.text },
   sectionTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
   sub: { fontSize: 14, lineHeight: 21, color: colors.subtext },
-  pair: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-  name: { fontSize: 18, fontWeight: '700', color: colors.text },
   smallButton: { flex: 1, height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   smallOutline: { borderWidth: 1.5, borderColor: colors.accent, backgroundColor: colors.background },
   smallLabel: { fontSize: 15, fontWeight: '700' },
