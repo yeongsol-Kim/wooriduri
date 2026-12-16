@@ -7,6 +7,7 @@ import com.wooriduri.account.dto.UserSummary;
 import com.wooriduri.common.ApiException;
 import com.wooriduri.common.ErrorCode;
 import com.wooriduri.common.Timezones;
+import com.wooriduri.couple.CoupleMembers;
 import com.wooriduri.couple.CoupleService;
 import com.wooriduri.schedule.dto.CalendarMonth;
 import com.wooriduri.schedule.dto.ScheduleInput;
@@ -14,6 +15,7 @@ import com.wooriduri.schedule.dto.ScheduleKind;
 import com.wooriduri.schedule.dto.ScheduleResponse;
 import com.wooriduri.schedule.dto.UpdateScheduleRequest;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.YearMonth;
@@ -31,6 +33,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class ScheduleService {
 
     private static final Pattern MONTH = Pattern.compile("^\\d{4}-(0[1-9]|1[0-2])$");
+
+    /** 끝 미정 일정의 계산상 길이(일정 정책 값). 만날 시간 찾기에서만 쓴다. */
+    static final Duration OPEN_END_LENGTH = Duration.ofHours(4);
 
     private final ScheduleRepository schedules;
     private final CoupleService coupleService;
@@ -137,6 +142,43 @@ public class ScheduleService {
                 timezone,
                 found.stream().map(schedule -> toResponse(schedule, viewer)).toList(),
                 CalendarDays.of(yearMonth, found, zone, schedule -> viewer.owner(schedule).role()));
+    }
+
+    /**
+     * 만날 시간 찾기용 바쁜 시간(만날 시간 찾기 계산 규칙 2). 현재 커플 두 사람의 개인 일정과 우리 일정 중 [from, to)에 걸친 것.
+     * 끝 미정 일정은 시작부터 4시간, 종일 일정은 zone 기준 그 날짜들의 0시부터 24시까지다. 커플이 아니면 409(COUPLE_REQUIRED).
+     * 구간은 합치거나 자르지 않고 일정마다 하나씩 준다.
+     */
+    @Transactional(readOnly = true)
+    public List<BusyTime> coupleBusyTimes(long userId, Instant from, Instant to, ZoneId zone) {
+        CoupleMembers members = coupleService.findCurrentMembers(userId)
+                .orElseThrow(() -> new ApiException(ErrorCode.COUPLE_REQUIRED, "커플 연결이 필요합니다"));
+        // 끝 미정 일정은 시작 시각으로 찾으므로, from보다 4시간 앞에 시작해서 from까지 이어지는 것도 찾는다
+        Instant searchFrom = from.minus(OPEN_END_LENGTH);
+        LocalDate firstDay = searchFrom.atZone(zone).toLocalDate();
+        LocalDate lastDay = to.atZone(zone).toLocalDate();
+
+        List<Schedule> found = new ArrayList<>(schedules.findPersonalInRange(
+                List.of(members.me().id(), members.partner().id()), firstDay, lastDay, searchFrom, to));
+        found.addAll(schedules.findCoupleInRange(members.coupleId(), firstDay, lastDay, searchFrom, to));
+
+        List<BusyTime> busy = new ArrayList<>();
+        for (Schedule schedule : found) {
+            BusyTime time = busyTime(schedule, zone);
+            if (time.start().isBefore(to) && time.end().isAfter(from)) {
+                busy.add(time);
+            }
+        }
+        return busy;
+    }
+
+    private static BusyTime busyTime(Schedule schedule, ZoneId zone) {
+        if (schedule.isAllDay()) {
+            return new BusyTime(schedule.getStartDate().atStartOfDay(zone).toInstant(),
+                    schedule.getEndDate().plusDays(1).atStartOfDay(zone).toInstant());
+        }
+        Instant end = schedule.getEndAt() != null ? schedule.getEndAt() : schedule.getStartAt().plus(OPEN_END_LENGTH);
+        return new BusyTime(schedule.getStartAt(), end);
     }
 
     private Viewer viewer(long userId) {
