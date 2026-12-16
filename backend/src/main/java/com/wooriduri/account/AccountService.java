@@ -82,7 +82,7 @@ public class AccountService {
      * 리프레시 토큰과 초대는 DB에서 함께 지워진다(ON DELETE CASCADE).
      * 남은 액세스 토큰은 매 요청 DB에서 사용자를 찾으므로 401이 된다.
      *
-     * <p>개인 데이터(내 일정, 개인 할 일)를 만들면 여기서 함께 지워야 한다.
+     * <p>내 일정과 내가 만든 우리 일정도 DB에서 함께 지워진다(V4, ON DELETE CASCADE). 개인 할 일을 만들면 그것도 지운다.
      */
     @Transactional
     public void withdraw(long userId) {

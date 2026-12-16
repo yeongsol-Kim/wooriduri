@@ -146,6 +146,18 @@ public class CoupleService {
         return Optional.of(toResponse(couple, me, userDirectory.get(couple.partnerOf(userId))));
     }
 
+    /** 현재 커플의 id와 두 사람(역할 포함). 커플이 아니면 비어 있다. 일정 등 커플 데이터의 권한 확인에 쓴다. */
+    @Transactional(readOnly = true)
+    public Optional<CoupleMembers> findCurrentMembers(long userId) {
+        UserView me = userDirectory.get(userId);
+        if (!me.inCouple()) {
+            return Optional.empty();
+        }
+        Couple couple = couples.findById(me.coupleId()).orElseThrow();
+        UserView partner = userDirectory.get(couple.partnerOf(userId));
+        return Optional.of(new CoupleMembers(couple.getId(), summary(couple, me), summary(couple, partner)));
+    }
+
     /**
      * 잠금 순서는 언제나 사람 행(id 순) → 초대 행이다. 순서가 같아서 동시에 연결해도 교착이 생기지 않는다.
      */

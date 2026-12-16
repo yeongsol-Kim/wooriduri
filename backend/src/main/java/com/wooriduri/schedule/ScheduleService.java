@@ -1,0 +1,168 @@
+package com.wooriduri.schedule;
+
+import com.wooriduri.account.UserDirectory;
+import com.wooriduri.account.UserDirectory.UserView;
+import com.wooriduri.account.dto.PersonRole;
+import com.wooriduri.account.dto.UserSummary;
+import com.wooriduri.common.ApiException;
+import com.wooriduri.common.ErrorCode;
+import com.wooriduri.common.Timezones;
+import com.wooriduri.couple.CoupleService;
+import com.wooriduri.schedule.dto.CalendarMonth;
+import com.wooriduri.schedule.dto.ScheduleInput;
+import com.wooriduri.schedule.dto.ScheduleKind;
+import com.wooriduri.schedule.dto.ScheduleResponse;
+import com.wooriduri.schedule.dto.UpdateScheduleRequest;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.YearMonth;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.regex.Pattern;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * 일정 공유(일정 명세). 만날 시간 찾기 등 다른 기능은 schedule 테이블이 아니라 이 서비스로 일정을 읽는다(아키텍처 2장).
+ */
+@Service
+public class ScheduleService {
+
+    private static final Pattern MONTH = Pattern.compile("^\\d{4}-(0[1-9]|1[0-2])$");
+
+    private final ScheduleRepository schedules;
+    private final CoupleService coupleService;
+    private final UserDirectory userDirectory;
+    private final Clock clock;
+
+    ScheduleService(ScheduleRepository schedules, CoupleService coupleService, UserDirectory userDirectory,
+            Clock clock) {
+        this.schedules = schedules;
+        this.coupleService = coupleService;
+        this.userDirectory = userDirectory;
+        this.clock = clock;
+    }
+
+    /** 일정 AC-1~6. 우리 일정은 커플만 만든다(409 COUPLE_REQUIRED). */
+    @Transactional
+    public ScheduleResponse create(long userId, ScheduleInput input) {
+        if (input.kind() == null) {
+            throw ApiException.invalidField("kind", "PERSONAL 또는 COUPLE이어야 합니다");
+        }
+        ScheduleValues values = ScheduleRules.check(input);
+        Viewer viewer = viewer(userId);
+        Long coupleId = null;
+        if (input.kind() == ScheduleKind.COUPLE) {
+            if (viewer.coupleId() == null) {
+                throw new ApiException(ErrorCode.COUPLE_REQUIRED, "커플 연결이 필요합니다");
+            }
+            coupleId = viewer.coupleId();
+        }
+        Schedule schedule = schedules.saveAndFlush(
+                new Schedule(input.kind(), userId, coupleId, values, clock.instant()));
+        return toResponse(schedule, viewer);
+    }
+
+    /** 일정 AC-10, 19, 20. 볼 수 없는 일정은 403, 없는 일정은 404. */
+    @Transactional(readOnly = true)
+    public ScheduleResponse get(long userId, long scheduleId) {
+        Schedule schedule = schedules.findById(scheduleId).orElseThrow(ApiException::notFound);
+        Viewer viewer = viewer(userId);
+        if (!viewer.canSee(schedule)) {
+            throw ApiException.forbidden();
+        }
+        return toResponse(schedule, viewer);
+    }
+
+    /** 일정 AC-14, 16~18. 상대의 일정은 403, 그 사이 누가 고쳤으면 409 SCHEDULE_CONFLICT. */
+    @Transactional
+    public ScheduleResponse update(long userId, long scheduleId, UpdateScheduleRequest request) {
+        Viewer viewer = viewer(userId);
+        Schedule schedule = schedules.findByIdForUpdate(scheduleId).orElseThrow(ApiException::notFound);
+        if (!viewer.canEdit(schedule)) {
+            throw ApiException.forbidden();
+        }
+        ScheduleValues values = ScheduleRules.check(request);
+        if (request.version() == null) {
+            throw ApiException.invalidField("version", "불러올 때 받은 version이 필요합니다");
+        }
+        if (request.version() != schedule.getVersion()) {
+            throw new ApiException(ErrorCode.SCHEDULE_CONFLICT, "그 사이 일정이 바뀌었습니다. 다시 불러와 주세요");
+        }
+        schedule.change(values);
+        schedules.flush();
+        return toResponse(schedule, viewer);
+    }
+
+    /** 일정 AC-15~17. 상대의 일정은 403. */
+    @Transactional
+    public void delete(long userId, long scheduleId) {
+        Viewer viewer = viewer(userId);
+        Schedule schedule = schedules.findByIdForUpdate(scheduleId).orElseThrow(ApiException::notFound);
+        if (!viewer.canEdit(schedule)) {
+            throw ApiException.forbidden();
+        }
+        schedules.delete(schedule);
+    }
+
+    /**
+     * 일정 AC-7~13, 19. 보는 사람의 기기 시간대로 그달 1일 0시부터 말일 24시까지에 걸친 일정과 날짜칸.
+     * 현재 커플이 아니면 내 일정만 나온다.
+     */
+    @Transactional(readOnly = true)
+    public CalendarMonth calendar(long userId, String month, String timezone) {
+        if (month == null || !MONTH.matcher(month).matches()) {
+            throw ApiException.invalidField("month", "YYYY-MM 형식의 있는 달이어야 합니다 (예: 2026-12)");
+        }
+        YearMonth yearMonth = YearMonth.parse(month);
+        ZoneId zone = ZoneId.of(Timezones.require("timezone", timezone));
+        Viewer viewer = viewer(userId);
+
+        LocalDate firstDay = yearMonth.atDay(1);
+        LocalDate lastDay = yearMonth.atEndOfMonth();
+        Instant from = firstDay.atStartOfDay(zone).toInstant();
+        Instant to = yearMonth.plusMonths(1).atDay(1).atStartOfDay(zone).toInstant();
+
+        List<Schedule> found = new ArrayList<>(
+                schedules.findPersonalInRange(viewer.personalOwners(), firstDay, lastDay, from, to));
+        if (viewer.coupleId() != null) {
+            found.addAll(schedules.findCoupleInRange(viewer.coupleId(), firstDay, lastDay, from, to));
+        }
+        found.sort(CalendarDays.ORDER);
+
+        return new CalendarMonth(
+                month,
+                timezone,
+                found.stream().map(schedule -> toResponse(schedule, viewer)).toList(),
+                CalendarDays.of(yearMonth, found, zone, schedule -> viewer.owner(schedule).role()));
+    }
+
+    private Viewer viewer(long userId) {
+        return coupleService.findCurrentMembers(userId)
+                .map(members -> new Viewer(members.me(), members.partner(), members.coupleId()))
+                .orElseGet(() -> {
+                    UserView me = userDirectory.get(userId);
+                    // 커플이 아니면 자기 일정을 초대한 사람 색(주황)으로 칠한다(일정 명세 "캘린더 화면")
+                    return new Viewer(new UserSummary(me.id(), me.nickname(), me.tag(), PersonRole.INVITER), null, null);
+                });
+    }
+
+    private static ScheduleResponse toResponse(Schedule schedule, Viewer viewer) {
+        return new ScheduleResponse(
+                schedule.getTitle(),
+                schedule.isAllDay(),
+                schedule.getStartAt(),
+                schedule.getEndAt(),
+                schedule.getStartDate(),
+                schedule.getEndDate(),
+                schedule.getLocation(),
+                schedule.getMemo(),
+                schedule.getId(),
+                schedule.getKind(),
+                viewer.owner(schedule),
+                viewer.canEdit(schedule),
+                schedule.getVersion());
+    }
+}
