@@ -1,0 +1,261 @@
+import type { ReactNode } from 'react';
+import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { useSession } from '@/session/SessionProvider';
+import { clock24, localDateOf, monthCells, parseDate, todayKey, weekdayLabels } from '@/schedule/dates';
+import type { CalendarDay, Schedule } from '@/schedule/types';
+import { colors, personColors } from '@/ui/theme';
+
+/** 칩에 쓸 색과 글자. 우리 일정은 노랑, 내 일정은 만든 사람의 색이다. 색은 서버가 준 역할(owner.role)로 고른다. */
+export function chipStyle(schedule: Schedule) {
+  return schedule.kind === 'COUPLE' ? personColors.COUPLE : personColors[schedule.owner.role];
+}
+
+export function Chip({ label, schedule, large }: { label: string; schedule: Schedule; large?: boolean }) {
+  const palette = chipStyle(schedule);
+  return (
+    <View style={[styles.chip, large && styles.chipLarge, { backgroundColor: palette.chip }]}>
+      <Text style={[styles.chipText, large && styles.chipTextLarge, { color: palette.chipText }]}>{label}</Text>
+    </View>
+  );
+}
+
+/** 목록의 짧은 칩: "우리", 만든 사람 닉네임, 커플이 아니면 "나". */
+export function useShortOwnerLabel() {
+  const { me } = useSession();
+  return (schedule: Schedule) => {
+    if (schedule.kind === 'COUPLE') {
+      return '우리';
+    }
+    return me?.couple ? schedule.owner.nickname : '나';
+  };
+}
+
+/**
+ * 목록에서 그날의 시간 칸. 그날 시작하지 않은 일정(전날부터 이어짐)은 "이어서", 그날 안 끝나면 끝 날짜를 보여 준다.
+ */
+function timeLines(schedule: Schedule, day: string): [string, string | null] {
+  if (schedule.allDay || !schedule.startAt) {
+    return ['종일', null];
+  }
+  const startsToday = localDateOf(schedule.startAt) === day;
+  const top = startsToday ? clock24(schedule.startAt) : '이어서';
+  if (!schedule.endAt) {
+    return [`${top}~`, null];
+  }
+  const endDay = localDateOf(schedule.endAt);
+  if (endDay === day) {
+    return [top, `~${clock24(schedule.endAt)}`];
+  }
+  const { month, day: date } = parseDate(endDay);
+  return [top, `~${month}/${date}`];
+}
+
+/** 캘린더와 홈의 일정 한 줄. */
+export function ScheduleRow({ schedule, day, onPress }: { schedule: Schedule; day: string; onPress: () => void }) {
+  const shortLabel = useShortOwnerLabel();
+  const [top, bottom] = timeLines(schedule, day);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${top} ${schedule.title}`}
+      onPress={onPress}
+      style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
+    >
+      <View style={styles.rowTime}>
+        <Text style={styles.rowTimeTop}>{top}</Text>
+        {bottom ? <Text style={styles.rowTimeBottom}>{bottom}</Text> : null}
+      </View>
+      <View style={styles.rowBody}>
+        <Text style={styles.rowTitle} numberOfLines={1}>
+          {schedule.title}
+        </Text>
+        {schedule.location ? (
+          <Text style={styles.rowSub} numberOfLines={1}>
+            {schedule.location}
+          </Text>
+        ) : null}
+      </View>
+      <Chip label={shortLabel(schedule)} schedule={schedule} />
+    </Pressable>
+  );
+}
+
+const FILL: Record<CalendarDay['fill'], string> = {
+  NONE: colors.background,
+  INVITER: personColors.INVITER.fill,
+  INVITEE: personColors.INVITEE.fill,
+  BOTH: colors.background,
+  COUPLE: personColors.COUPLE.fill,
+};
+
+/**
+ * 달력. 그달 칸의 색, 점은 서버가 준 days 그대로 칠한다(일정 AC-9-1~9-5). days가 없으면(불러오는 중) 칠하지 않는다.
+ * 앞뒤 달 칸은 흐리게만 보여 주고 칠하지 않는다.
+ */
+export function MonthGrid({
+  month,
+  days,
+  selected,
+  onSelect,
+}: {
+  month: string;
+  days: CalendarDay[] | null;
+  selected: string;
+  onSelect: (key: string) => void;
+}) {
+  const today = todayKey();
+  const byDate = new Map((days ?? []).map((day) => [day.date, day]));
+  const cells = monthCells(month);
+  return (
+    <View style={styles.grid}>
+      <View style={styles.week}>
+        {weekdayLabels.map((label) => (
+          <Text key={label} style={styles.weekday}>
+            {label}
+          </Text>
+        ))}
+      </View>
+      {Array.from({ length: cells.length / 7 }, (_, row) => (
+        <View key={row} style={styles.week}>
+          {cells.slice(row * 7, row * 7 + 7).map((cell) => {
+            if (!cell.inMonth) {
+              return (
+                <View key={cell.key} style={styles.cell}>
+                  <Text style={styles.outside}>{cell.day}</Text>
+                </View>
+              );
+            }
+            const info = byDate.get(cell.key);
+            const isToday = cell.key === today;
+            const isSelected = cell.key === selected;
+            return (
+              <Pressable
+                key={cell.key}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isSelected }}
+                accessibilityLabel={`${cell.day}일${isToday ? ', 오늘' : ''}`}
+                onPress={() => onSelect(cell.key)}
+                style={[
+                  styles.cell,
+                  { backgroundColor: info ? FILL[info.fill] : colors.background },
+                  isToday && styles.today,
+                  isSelected && styles.selected,
+                ]}
+              >
+                {info?.fill === 'BOTH' ? (
+                  <View style={styles.halves} pointerEvents="none">
+                    <View style={{ flex: 1, backgroundColor: personColors.INVITER.fill }} />
+                    <View style={{ flex: 1, backgroundColor: personColors.INVITEE.fill }} />
+                  </View>
+                ) : null}
+                <Text style={[styles.dayNumber, isToday && styles.todayNumber]}>{cell.day}</Text>
+                <View style={styles.dots}>
+                  {(info?.dots ?? []).map((role) => (
+                    <View key={role} style={[styles.dot, { backgroundColor: personColors[role].dot }]} />
+                  ))}
+                </View>
+              </Pressable>
+            );
+          })}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** 아래에서 올라오는 시트. 삭제 확인, 날짜·시각 고르기에 쓴다. */
+export function BottomSheet({ visible, onClose, children }: { visible: boolean; onClose: () => void; children: ReactNode }) {
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable accessibilityLabel="닫기" style={styles.backdrop} onPress={onClose} />
+      <View style={styles.sheet}>{children}</View>
+    </Modal>
+  );
+}
+
+/** 가운데 뜨는 알림. 수정 충돌에 쓴다. 바깥을 눌러도 닫히지 않는다. */
+export function CenterDialog({ visible, children }: { visible: boolean; children: ReactNode }) {
+  return (
+    <Modal visible={visible} transparent animationType="fade">
+      <View style={styles.centerBackdrop}>
+        <View accessibilityRole="alert" style={styles.dialog}>
+          {children}
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const styles = StyleSheet.create({
+  chip: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, alignSelf: 'center' },
+  chipLarge: { paddingHorizontal: 12, alignSelf: 'flex-start' },
+  chipText: { fontSize: 12, fontWeight: '700' },
+  chipTextLarge: { fontSize: 13 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+    borderRadius: 14,
+    backgroundColor: colors.background,
+    borderWidth: 1,
+    borderColor: '#ECEDEF',
+  },
+  rowTime: { width: 56 },
+  rowTimeTop: { fontSize: 14, fontWeight: '700', color: colors.text },
+  rowTimeBottom: { fontSize: 12, color: colors.subtext },
+  rowBody: { flex: 1, gap: 2 },
+  rowTitle: { fontSize: 15, fontWeight: '500', color: colors.text },
+  rowSub: { fontSize: 13, color: colors.subtext },
+  grid: { gap: 6 },
+  week: { flexDirection: 'row', gap: 6 },
+  weekday: { flex: 1, textAlign: 'center', fontSize: 12, fontWeight: '500', color: colors.subtext },
+  cell: {
+    flex: 1,
+    height: 48,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 3,
+    overflow: 'hidden',
+  },
+  halves: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, flexDirection: 'row' },
+  outside: { fontSize: 14, color: '#80868B' },
+  dayNumber: { fontSize: 14, fontWeight: '500', color: colors.text },
+  today: { borderWidth: 1.5, borderColor: colors.accent },
+  todayNumber: { fontWeight: '700', textDecorationLine: 'underline' },
+  selected: { borderWidth: 2, borderColor: colors.text },
+  dots: { flexDirection: 'row', gap: 3, height: 6 },
+  dot: { width: 6, height: 6, borderRadius: 3 },
+  backdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(32, 33, 36, 0.5)' },
+  sheet: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: colors.background,
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingHorizontal: 24,
+    paddingTop: 24,
+    paddingBottom: 36,
+    gap: 12,
+  },
+  centerBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(32, 33, 36, 0.5)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 24,
+  },
+  dialog: {
+    width: '100%',
+    maxWidth: 360,
+    backgroundColor: colors.background,
+    borderRadius: 20,
+    padding: 24,
+    gap: 12,
+  },
+});

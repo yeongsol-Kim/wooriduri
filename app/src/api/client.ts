@@ -61,3 +61,17 @@ async function authFetch(input: Request): Promise<Response> {
 
 /** openapi.yaml에서 생성한 타입으로 서버를 부른다. 타입을 손으로 쓰지 않는다. */
 export const api = createClient<paths>({ baseUrl: API_URL, fetch: authFetch });
+
+type NoResponse = { data?: undefined; error?: undefined; response?: undefined };
+
+/**
+ * 인터넷이 끊기면 openapi-fetch는 { error }를 주지 않고 예외를 던진다.
+ * 화면이 서버 에러와 같은 길로 처리하도록 빈 결과로 바꾼다(코드가 없으니 "다시 시도" 문구가 나온다).
+ */
+export async function orNoResponse<T>(request: Promise<T>): Promise<T | NoResponse> {
+  try {
+    return await request;
+  } catch {
+    return {};
+  }
+}
