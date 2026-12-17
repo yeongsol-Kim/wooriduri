@@ -81,4 +81,4 @@
   - **사진 줄에서 버튼 안에 버튼이 들어 있었다**(사진 고르기 안의 빼기). 4일차 홈 카드와 같은 실수다. 둘을 나란히 두었다
   - 확인용 Expo를 파일 변경을 보지 않는 모드(CI)로 띄워서 처음엔 고친 코드가 반영되지 않았다. 다시 띄워 확인했다
 - 확인하지 못한 것: 폰(Expo Go)에서의 사진 고르기·압축·업로드와 iOS 두 손가락 확대, 키보드가 올라온 상태, 사진 20장 제한과 "더 고르기"
-- 사람에게 물을 것: Android에서도 사진을 확대하려면 `react-native-gesture-handler`, `react-native-reanimated`를 더해야 한다(Expo Go에 들어 있음)
+- 사람 결정: Android 사진 확대(`react-native-gesture-handler`, `react-native-reanimated`가 필요)는 지금은 하지 않는다. Android는 넘겨 보기만 한다
