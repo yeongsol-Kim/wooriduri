@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DdayCard } from '@/dday/DdayCard';
+import { NewMemoryCard } from '@/feed/NewMemoryCard';
 import { MeetCard } from '@/freetime/MeetCard';
 import { useSession } from '@/session/SessionProvider';
 import { longDate, monthOf, todayKey } from '@/schedule/dates';
@@ -11,7 +12,7 @@ import { ScheduleRow } from '@/schedule/ui';
 import { useCalendarMonth } from '@/schedule/useCalendarMonth';
 import { colors } from '@/ui/theme';
 
-/** T-01 홈. D-day(커플일 때), 오늘 일정, 이번 주 가장 가까운 만날 시간(커플일 때). */
+/** T-01 홈. D-day(커플일 때), 상대의 새 추억(커플일 때), 오늘 일정, 이번 주 가장 가까운 만날 시간(커플일 때). */
 export default function HomeScreen() {
   const { me, reloadMe } = useSession();
 
@@ -28,7 +29,10 @@ export default function HomeScreen() {
       <ScrollView contentContainerStyle={styles.screen}>
         <Text style={styles.brand}>우리두리</Text>
         {couple ? (
-          <DdayCard couple={couple} />
+          <>
+            <DdayCard couple={couple} />
+            {me ? <NewMemoryCard meId={me.id} /> : null}
+          </>
         ) : (
           <View style={[styles.card, { backgroundColor: colors.accentSoft }]}>
             <Text style={styles.cardTitle}>연인과 연결해 보세요</Text>

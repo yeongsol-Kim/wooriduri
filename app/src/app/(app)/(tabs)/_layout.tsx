@@ -20,7 +20,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="home" options={{ title: '홈', tabBarIcon: icon('home-outline') }} />
       <Tabs.Screen name="calendar" options={{ title: '캘린더', tabBarIcon: icon('calendar-outline') }} />
       <Tabs.Screen name="meet" options={{ title: '만날 시간', tabBarIcon: icon('time-outline') }} />
-      <Tabs.Screen name="feed" options={{ title: '피드', tabBarIcon: icon('images-outline') }} />
+      <Tabs.Screen name="feed" options={{ title: '추억', tabBarIcon: icon('images-outline') }} />
       <Tabs.Screen name="todo" options={{ title: '할 일', tabBarIcon: icon('checkbox-outline') }} />
     </Tabs>
   );
