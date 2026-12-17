@@ -33,6 +33,14 @@ wooriduri:
   jwt:
     # 액세스 토큰 서명 키. 32바이트 이상. 공개 레포라 값은 환경 변수로만 넣는다
     secret: ${JWT_SECRET:}
+  storage:
+    # 사진 저장소(ADR-0003). 비공개 S3 버킷. 키는 공개 레포라 환경 변수로만 넣는다
+    # endpoint는 S3 호환 저장소를 쓸 때만 넣는다(테스트의 SeaweedFS). 비어 있으면 AWS S3
+    endpoint: ${STORAGE_ENDPOINT:}
+    region: ${STORAGE_REGION:ap-northeast-2}
+    bucket: ${STORAGE_BUCKET:wooriduri-photos}
+    access-key: ${STORAGE_ACCESS_KEY:}
+    secret-key: ${STORAGE_SECRET_KEY:}
 
 server:
   # 운영에서는 Caddy 뒤에 있다(ADR-0007). 프록시가 넘긴 X-Forwarded-For로 실제 클라이언트 IP를 얻는다(게스트 생성 제한, 계정 AC-4).

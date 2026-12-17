@@ -38,3 +38,13 @@
 - openapi: `GET /posts`에 `order`(memory, uploaded), 게시물 올리기는 `photoIds` 대신 `photos`(사진과 설명), 제목·startDate·endDate·장소. 수정은 보낸 값으로 모두 바꾼다. Post에 새 칸. 앱 타입 다시 생성
 - 아키텍처 ERD: post에 title·start_date·end_date·place, photo에 caption. 설계 결정 9(추억 날짜는 date, 커서 순서)
 - 화면 목록: T-04·D-04·D-05 이름과 내용, T-01 새 추억 카드, E2E-5·6 문구. PRD 핵심 3 설명
+
+## 피드 서버 영향 분석 (/impact, 00:05)
+- 해당 AC: 피드 AC-1~28, 계정·커플 연결 AC-19~23, 27, 28
+- AI가 먼저 찾은 빈틈: DB 행은 외래 키로 함께 지워져도 S3의 사진 파일은 지워지지 않는다(탈퇴, 30일 정리). 또 CoupleAccessControlTest는 id가 있는 새 경로에 403 시나리오가 없으면 실패한다
+- 사람 결정(AI 제안을 받아들임)
+  1. 사진 행이 어떤 길로든 지워지면 DB 트리거가 파일 주소를 "지울 목록"에 적고, 10분마다 도는 작업이 S3에서 지운다. 탈퇴·정리 코드는 피드를 몰라도 된다
+  2. CoupleAccessControlTest에 피드 403 시나리오 5개를 더한다(기존 기대값은 그대로). PR에 test-change-approved 라벨이 필요하다
+  3. 업로드 URL 만료는 저장소가 실제 시계로 검사하므로, 저장소에 실제로 올리는 테스트만 테스트 시계를 실제 현재 시각에 맞춘다. 만료 테스트(AC-7)는 실제 시각 - 11분으로 서명한다. 날짜에 따라 결과가 달라지는 테스트는 시계를 고정하고 사진은 DB에 넣어 준비한다(CLAUDE.md 7장의 예외)
+  4. SeaweedFS 이미지와 AWS SDK S3를 받는다
+
