@@ -432,13 +432,16 @@ export interface paths {
         };
         /**
          * 피드 보기
-         * @description 피드 AC-11~13. 최신순 20개. 다음 페이지는 `nextCursor`로 부른다.
+         * @description 피드 AC-11~13, 28. 20개씩. 다음 페이지는 `nextCursor`로 부른다.
+         *     기본은 추억 날짜 최신순(기간이면 시작 날), 같은 날이면 올린 시각 최신순.
+         *     `order=uploaded`면 올린 시각 최신순(홈의 새 추억 카드가 쓴다).
          */
         get: operations["listPosts"];
         put?: never;
         /**
          * 게시물 올리기
-         * @description 피드 AC-1~6, 8, 9.
+         * @description 피드 AC-1~6, 8, 9, 23~27.
+         *     - 제목·장소·사진 설명·글 길이, 추억 날짜 규칙: 400 `VALIDATION_FAILED`
          *     - 올라오지 않은 사진: 400 `PHOTO_NOT_UPLOADED`
          *     - 2MB 초과: 400 `PHOTO_TOO_LARGE`
          *     - 다른 커플의 사진: 403
@@ -475,8 +478,10 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * 내 게시물 글 수정
-         * @description 피드 AC-15, 17. 사진은 바꿀 수 없다. 상대 게시물이면 403.
+         * 내 게시물 수정
+         * @description 피드 AC-15, 17. 제목, 추억 날짜, 장소, 사진 설명, 글을 보낸 값으로 모두 바꾼다.
+         *     사진(사진 자체, 장수, 순서)은 바꿀 수 없다. 상대 게시물이면 403.
+         *     길이와 날짜 규칙은 게시물 올리기와 같다(400 `VALIDATION_FAILED`).
          */
         patch: operations["updatePost"];
         trace?: never;
@@ -861,15 +866,55 @@ export interface components {
                 expiresAt: string;
             }[];
         };
+        PostPhotoInput: {
+            /**
+             * Format: int64
+             * @description 업로드 URL로 올린 사진
+             */
+            photoId: number;
+            /** @description 사진 설명. 앞뒤 공백을 뺀 최대 100자. 비었거나 공백뿐이면 없음 (피드 AC-23, 24) */
+            caption?: string | null;
+        };
         CreatePostRequest: {
-            /** @description 업로드 URL로 올린 사진들. 순서대로 보인다. 1~20장 */
-            photoIds: number[];
+            /** @description 올린 사진과 설명. 순서대로 보인다. 1~20장 */
+            photos: components["schemas"]["PostPhotoInput"][];
+            /** @description 앞뒤 공백을 뺀 최대 30자. 비었거나 공백뿐이면 없음 */
+            title?: string | null;
+            /**
+             * Format: date
+             * @description 추억 날짜(기간이면 시작 날). 없으면 커플 시간대의 오늘 (피드 AC-25)
+             * @example 2026-12-14
+             */
+            startDate?: string | null;
+            /**
+             * Format: date
+             * @description 기간의 끝 날. 없거나 startDate와 같으면 하루. 기간은 최대 30일, 커플 시간대의 오늘까지 (피드 AC-26, 27)
+             */
+            endDate?: string | null;
+            /** @description 앞뒤 공백을 뺀 최대 50자. 비었거나 공백뿐이면 없음 */
+            place?: string | null;
             /** @description 최대 300자 */
             content?: string | null;
         };
         UpdatePostRequest: {
+            /** @description 앞뒤 공백을 뺀 최대 30자 */
+            title: string | null;
+            /**
+             * Format: date
+             * @description 추억 날짜(기간이면 시작 날)
+             */
+            startDate: string;
+            /**
+             * Format: date
+             * @description 기간의 끝 날. null이거나 startDate와 같으면 하루
+             */
+            endDate: string | null;
+            /** @description 앞뒤 공백을 뺀 최대 50자 */
+            place: string | null;
+            /** @description 사진 순서대로의 사진 설명. 게시물의 사진 장수와 같아야 한다. 설명이 없는 사진은 null */
+            captions: (string | null)[];
             /** @description 최대 300자 */
-            content?: string | null;
+            content: string | null;
         };
         /** @enum {string} */
         ReactionEmoji: "❤️" | "😂" | "😮" | "😢" | "👍";
@@ -880,8 +925,23 @@ export interface components {
             /** Format: int64 */
             id: number;
             author: components["schemas"]["UserSummary"];
-            /** Format: date-time */
+            /**
+             * Format: date-time
+             * @description 올린 시각
+             */
             createdAt: string;
+            title: string | null;
+            /**
+             * Format: date
+             * @description 추억 날짜(기간이면 시작 날)
+             */
+            startDate: string;
+            /**
+             * Format: date
+             * @description 기간의 끝 날. 하루면 null
+             */
+            endDate: string | null;
+            place: string | null;
             photos: {
                 /** Format: int64 */
                 id: number;
@@ -889,6 +949,8 @@ export interface components {
                 viewUrl: string;
                 /** Format: date-time */
                 viewUrlExpiresAt: string;
+                /** @description 사진 설명 */
+                caption: string | null;
             }[];
             content: string | null;
             reactions: {
@@ -1641,8 +1703,10 @@ export interface operations {
     listPosts: {
         parameters: {
             query?: {
-                /** @description 이전 응답의 `nextCursor`. 없으면 맨 처음부터 */
+                /** @description 이전 응답의 `nextCursor`. 없으면 맨 처음부터. 같은 `order`로만 쓴다 */
                 cursor?: string;
+                /** @description memory: 추억 날짜순(기본), uploaded: 올린 순 */
+                order?: "memory" | "uploaded";
             };
             header?: never;
             path?: never;

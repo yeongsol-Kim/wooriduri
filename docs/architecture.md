@@ -152,8 +152,12 @@ erDiagram
         bigint id PK
         bigint couple_id FK
         bigint author_id FK
+        varchar title "최대 30자, null이면 없음"
+        date start_date "추억 날짜(기간이면 시작 날)"
+        date end_date "기간의 끝 날, 하루면 null"
+        varchar place "최대 50자, null이면 없음"
         varchar content "최대 300자"
-        timestamptz created_at
+        timestamptz created_at "올린 시각"
     }
     PHOTO {
         bigint id PK
@@ -161,6 +165,7 @@ erDiagram
         bigint uploader_id FK
         bigint post_id FK "게시물에 붙기 전에는 null"
         int position "게시물 안 순서"
+        varchar caption "사진 설명, 최대 100자"
         varchar object_key "couples/{coupleId}/..."
         int size_bytes "최대 2MB"
         timestamptz created_at "24시간 뒤 미사용이면 삭제"
@@ -182,6 +187,7 @@ erDiagram
 6. **시간 일정은 UTC 절대 시각, 종일 일정은 날짜로 저장한다.** 일정 명세의 정책 값 그대로다. 한 테이블에 두 형태를 두고, DB 제약으로 `all_day`에 맞는 칸만 채워지게 한다.
 7. **일정은 `version`으로 동시 수정을 감지한다.** 수정 요청에 불러올 때의 `version`을 담고, 서버 값과 다르면 409를 준다. 먼저 저장한 사람의 내용이 덮어써지지 않는다(일정 AC-18).
 8. **리프레시 토큰은 해시만 저장하고 한 번 쓰면 끝이다.** 갱신할 때마다 새 토큰을 주고 이전 토큰에 `used_at`을 기록한다. 이미 쓴 토큰이 다시 오면 401이다(AC-5, AC-6).
+9. **추억 날짜는 시각이 아니라 날짜(`date`)로 저장한다.** 종일 일정처럼 시간대와 상관없는 "그날"이다. 날짜를 보내지 않았을 때의 오늘과 미래 날짜 검사는 서버가 커플 시간대로 계산한다(피드 AC-25, 27). 피드는 `(start_date, created_at, id)` 내림차순, 올린 순은 `(created_at, id)` 내림차순 커서로 읽는다.
 
 ## 4. 권한 모델
 
