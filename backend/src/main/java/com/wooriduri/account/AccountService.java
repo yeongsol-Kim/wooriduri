@@ -83,6 +83,7 @@ public class AccountService {
      * 남은 액세스 토큰은 매 요청 DB에서 사용자를 찾으므로 401이 된다.
      *
      * <p>내 일정과 내가 만든 우리 일정도 DB에서 함께 지워진다(V4, ON DELETE CASCADE). 개인 할 일을 만들면 그것도 지운다.
+     * 내가 올린 게시물과 사진, 남긴 리액션도 같은 방식으로 지워지고, 사진 파일은 지울 목록에 오른다(V5, PhotoFileCleanup).
      */
     @Transactional
     public void withdraw(long userId) {

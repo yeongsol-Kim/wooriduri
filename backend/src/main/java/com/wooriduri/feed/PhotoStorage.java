@@ -20,6 +20,8 @@ import software.amazon.awssdk.http.auth.spi.signer.HttpSigner;
 import software.amazon.awssdk.regions.Region;
 import software.amazon.awssdk.services.s3.S3Client;
 import software.amazon.awssdk.services.s3.model.Delete;
+import software.amazon.awssdk.services.s3.model.DeleteObjectsResponse;
+import software.amazon.awssdk.services.s3.model.S3Error;
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException;
 import software.amazon.awssdk.services.s3.model.ObjectIdentifier;
 import software.amazon.awssdk.services.s3.model.S3Exception;
@@ -38,15 +40,24 @@ public class PhotoStorage {
 
     private final StorageProperties properties;
     private final Clock clock;
-    private final AwsBasicCredentials credentials;
     private final AwsV4HttpSigner signer = AwsV4HttpSigner.create();
     private volatile S3Client client;
 
     PhotoStorage(StorageProperties properties, Clock clock) {
         this.properties = properties;
         this.clock = clock;
-        this.credentials = AwsBasicCredentials.create(
-                nullToEmpty(properties.accessKey()), nullToEmpty(properties.secretKey()));
+    }
+
+    /**
+     * 저장소 키. 서버는 키 없이도 뜨고(API 계약 검사, 로컬 실행), 사진 URL이나 저장소가 필요할 때 키를 확인한다.
+     */
+    private AwsBasicCredentials credentials() {
+        String accessKey = nullToEmpty(properties.accessKey());
+        String secretKey = nullToEmpty(properties.secretKey());
+        if (accessKey.isBlank() || secretKey.isBlank()) {
+            throw new IllegalStateException("사진 저장소 키가 없습니다. STORAGE_ACCESS_KEY와 STORAGE_SECRET_KEY를 설정해야 합니다");
+        }
+        return AwsBasicCredentials.create(accessKey, secretKey);
     }
 
     /** 이 주소로 Content-Type: image/jpeg인 PUT을 보내면 사진이 올라간다. ttl이 지나면 저장소가 거부한다(피드 AC-7). */
@@ -74,14 +85,19 @@ public class PhotoStorage {
         }
     }
 
-    /** 사진 파일을 지운다. 없는 파일은 넘어간다. */
+    /** 사진 파일을 지운다. 없는 파일은 넘어간다. 하나라도 지우지 못하면 예외를 던진다(다음에 다시 지운다). */
     public void delete(Collection<String> keys) {
         if (keys.isEmpty()) {
             return;
         }
         List<ObjectIdentifier> objects = keys.stream().map(key -> ObjectIdentifier.builder().key(key).build()).toList();
-        client().deleteObjects(request -> request.bucket(properties.bucket())
+        DeleteObjectsResponse response = client().deleteObjects(request -> request.bucket(properties.bucket())
                 .delete(Delete.builder().objects(objects).quiet(true).build()));
+        List<S3Error> failed = response.errors().stream().filter(error -> !"NoSuchKey".equals(error.code())).toList();
+        if (!failed.isEmpty()) {
+            throw new IllegalStateException("사진 파일 " + failed.size() + "개를 지우지 못했다. 첫 오류: "
+                    + failed.get(0).code() + " " + failed.get(0).message());
+        }
     }
 
     private SignedUrl sign(SdkHttpMethod method, String key, Duration ttl, boolean jpeg) {
@@ -91,7 +107,7 @@ public class PhotoStorage {
             request.putHeader("Content-Type", CONTENT_TYPE);
         }
         SdkHttpRequest signed = signer.sign(r -> r
-                .identity(credentials)
+                .identity(credentials())
                 .request(request.build())
                 .putProperty(AwsV4HttpSigner.SERVICE_SIGNING_NAME, "s3")
                 .putProperty(AwsV4HttpSigner.REGION_NAME, properties.region())
@@ -121,7 +137,7 @@ public class PhotoStorage {
                 if (client == null) {
                     var builder = S3Client.builder()
                             .region(Region.of(properties.region()))
-                            .credentialsProvider(StaticCredentialsProvider.create(credentials));
+                            .credentialsProvider(StaticCredentialsProvider.create(credentials()));
                     if (properties.hasEndpoint()) {
                         builder.endpointOverride(URI.create(stripSlash(properties.endpoint()))).forcePathStyle(true);
                     }

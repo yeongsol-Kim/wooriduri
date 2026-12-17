@@ -172,6 +172,20 @@ public class CoupleService {
     }
 
     /**
+     * 현재 커플 행을 잠그고 시간대와 사귄 날을 돌려준다. 잠금은 부른 쪽 트랜잭션이 끝날 때 풀린다.
+     * 커플 단위 한도(피드 사진 1,000장)를 두 사람이 동시에 넘지 않게 할 때 쓴다(피드 AC-9). 커플이 아니면 409(COUPLE_REQUIRED).
+     */
+    @Transactional
+    public CoupleDates lockCurrentDates(long userId) {
+        UserView me = userDirectory.get(userId);
+        if (!me.inCouple()) {
+            throw coupleRequired();
+        }
+        Couple couple = couples.findByIdForUpdate(me.coupleId()).orElseThrow();
+        return new CoupleDates(couple.getId(), ZoneId.of(couple.getTimezone()), couple.getStartedOn());
+    }
+
+    /**
      * 사귄 날을 정하거나 바꾼다(D-day AC-1, 8, 9, 11). 범위는 1950-01-01부터 커플 시간대의 오늘까지다.
      * 커플이 아니면 409(COUPLE_REQUIRED), 범위 밖이면 400(OUT_OF_RANGE).
      */
