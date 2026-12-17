@@ -28,6 +28,9 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-data-redis")
     implementation("org.flywaydb:flyway-database-postgresql")
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-api:3.2.1")
+    // 사진 저장소(ADR-0003). 업로드·보기 URL 발급, 올라온 사진 확인, 삭제
+    implementation(platform("software.amazon.awssdk:bom:2.61.2"))
+    implementation("software.amazon.awssdk:s3")
     runtimeOnly("org.postgresql:postgresql")
 
     testImplementation("org.springframework.boot:spring-boot-starter-test")

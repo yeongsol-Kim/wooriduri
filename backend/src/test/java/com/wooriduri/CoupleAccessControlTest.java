@@ -2,6 +2,9 @@ package com.wooriduri;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -23,6 +26,7 @@ import com.wooriduri.support.ApiClient;
 import com.wooriduri.support.ApiClient.Response;
 import com.wooriduri.support.CoupleFixture;
 import com.wooriduri.support.CoupleFixture.Guest;
+import com.wooriduri.support.FeedFixture;
 import com.wooriduri.support.IntegrationTest;
 
 /**
@@ -53,7 +57,29 @@ class CoupleAccessControlTest extends IntegrationTest {
                             "version", 0), outsider.token()),
             "DELETE /schedules/{scheduleId}",
             (api, fixture, owner, ownerPartner, outsider) ->
-                    api.delete("/schedules/" + coupleSchedule(api, owner), outsider.token()));
+                    api.delete("/schedules/" + coupleSchedule(api, owner), outsider.token()),
+            // 피드 AC-14, 17: 다른 커플의 게시물을 조회, 수정, 삭제하고 리액션을 남기거나 취소
+            "GET /posts/{postId}",
+            (api, fixture, owner, ownerPartner, outsider) ->
+                    api.get("/posts/" + post(api, owner), outsider.token()),
+            "PATCH /posts/{postId}",
+            (api, fixture, owner, ownerPartner, outsider) ->
+                    api.patch("/posts/" + post(api, owner), Map.of(
+                            "startDate", "2026-12-14", "captions", List.of()), outsider.token()),
+            "DELETE /posts/{postId}",
+            (api, fixture, owner, ownerPartner, outsider) ->
+                    api.delete("/posts/" + post(api, owner), outsider.token()),
+            "PUT /posts/{postId}/reactions/me",
+            (api, fixture, owner, ownerPartner, outsider) ->
+                    api.put("/posts/" + post(api, owner) + "/reactions/me", Map.of("emoji", "❤️"), outsider.token()),
+            "DELETE /posts/{postId}/reactions/me",
+            (api, fixture, owner, ownerPartner, outsider) ->
+                    api.delete("/posts/" + post(api, owner) + "/reactions/me", outsider.token()));
+
+    /** owner 커플의 게시물을 사진을 실제로 올려 만들고 id를 돌려준다. */
+    private static long post(ApiClient api, Guest owner) {
+        return new FeedFixture(api).createPost(owner, 1);
+    }
 
     /** owner 커플의 우리 일정을 만들고 id를 돌려준다. */
     private static long coupleSchedule(ApiClient api, Guest owner) {
@@ -117,6 +143,9 @@ class CoupleAccessControlTest extends IntegrationTest {
                         connection.serverCommands().flushDb();
                         return null;
                     });
+                    // 피드 시나리오는 사진을 저장소에 실제로 올린다. 저장소는 업로드 URL의 만료를 실제 시계로 검사하므로
+                    // 서버 시계를 실제 현재 시각에 둔다(사람 결정, 2026-12-18). 토큰보다 먼저 맞춘다
+                    clock.setNow(Instant.now().truncatedTo(ChronoUnit.SECONDS));
                     Guest minji = fixture.guest("민지");
                     Guest junho = fixture.guest("준호");
                     Guest sujin = fixture.guest("수진");
