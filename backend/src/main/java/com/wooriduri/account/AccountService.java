@@ -2,6 +2,7 @@ package com.wooriduri.account;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -11,11 +12,12 @@ import org.springframework.transaction.support.TransactionTemplate;
 import com.wooriduri.account.dto.AuthResponse;
 import com.wooriduri.account.dto.MeResponse;
 import com.wooriduri.common.ApiException;
+import com.wooriduri.common.ErrorCode;
 import com.wooriduri.common.SlidingWindowLimiter;
 import com.wooriduri.couple.CoupleService;
 
 /**
- * 게스트 계정 만들기와 내 정보 (계정 AC-1~4, 7). 내 정보에는 현재 커플(AC-10)이 들어간다.
+ * 게스트 계정 만들기와 내 정보 (계정 AC-1~4, 7, 7-1, 7-2). 내 정보에는 현재 커플(AC-10)이 들어간다.
  */
 @Service
 public class AccountService {
@@ -24,6 +26,7 @@ public class AccountService {
     private static final int MAX_TAG_ATTEMPTS = 50;
 
     private final UserRepository users;
+    private final NicknameChangeRepository nicknameChanges;
     private final TagGenerator tagGenerator;
     private final TokenService tokenService;
     private final GuestCreationLimiter creationLimiter;
@@ -31,10 +34,11 @@ public class AccountService {
     private final TransactionTemplate transaction;
     private final Clock clock;
 
-    AccountService(UserRepository users, TagGenerator tagGenerator, TokenService tokenService,
+    AccountService(UserRepository users, NicknameChangeRepository nicknameChanges, TagGenerator tagGenerator, TokenService tokenService,
             GuestCreationLimiter creationLimiter, CoupleService coupleService,
             PlatformTransactionManager transactionManager, Clock clock) {
         this.users = users;
+        this.nicknameChanges = nicknameChanges;
         this.tagGenerator = tagGenerator;
         this.tokenService = tokenService;
         this.creationLimiter = creationLimiter;
@@ -54,7 +58,8 @@ public class AccountService {
             return transaction.execute(status -> {
                 Instant now = clock.instant();
                 User user = users.save(new User(nickname, freeTag(nickname, null), now));
-                return new AuthResponse(MeResponse.of(user), tokenService.issue(user.getId()));
+                return new AuthResponse(MeResponse.of(user, NicknameChangeAllowance.FULL, null),
+                        tokenService.issue(user.getId()));
             });
         } catch (RuntimeException e) {
             reservation.release();
@@ -67,12 +72,22 @@ public class AccountService {
         return toMe(findUser(userId));
     }
 
+    /**
+     * 닉네임을 바꾼다(AC-7). 최근 7일에 3번 바꿨으면 막는다(AC-7-1).
+     * 지금과 같은 닉네임이면 아무것도 바꾸지 않고 세지도 않는다.
+     */
     @Transactional
     public MeResponse rename(long userId, String rawNickname) {
         Nickname nickname = Nickname.of(rawNickname);
-        User user = findUser(userId);
+        User user = users.findByIdForUpdate(userId).orElseThrow(ApiException::unauthorized);
         if (!nickname.value().equals(user.getNickname())) {
+            Instant now = clock.instant();
+            if (allowance(userId, now).changesLeft() == 0) {
+                throw new ApiException(ErrorCode.NICKNAME_CHANGE_LIMIT_EXCEEDED, "닉네임은 7일에 3번까지 바꿀 수 있어요");
+            }
             user.rename(nickname, freeTag(nickname, user.getTag()));
+            nicknameChanges.deleteOlderThan(userId, NicknameChangeAllowance.windowStart(now));
+            nicknameChanges.save(new NicknameChange(userId, now));
         }
         return toMe(user);
     }
@@ -93,7 +108,16 @@ public class AccountService {
     }
 
     private MeResponse toMe(User user) {
-        return MeResponse.of(user, coupleService.findCurrentCouple(user.getId()).orElse(null));
+        return MeResponse.of(user, allowance(user.getId(), clock.instant()),
+                coupleService.findCurrentCouple(user.getId()).orElse(null));
+    }
+
+    /** 지금부터 거꾸로 7일 안의 변경으로 남은 횟수를 센다(AC-7-2). */
+    private NicknameChangeAllowance allowance(long userId, Instant now) {
+        List<Instant> recent = nicknameChanges
+                .findByUserIdAndChangedAtAfterOrderByChangedAtAsc(userId, NicknameChangeAllowance.windowStart(now))
+                .stream().map(NicknameChange::getChangedAt).toList();
+        return NicknameChangeAllowance.of(recent);
     }
 
     private User findUser(long userId) {
