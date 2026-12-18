@@ -118,7 +118,7 @@ paths:
       tags: [me]
       operationId: updateMe
       summary: 닉네임 바꾸기
-      description: 계정 AC-7. 같은 닉네임+태그가 이미 있으면 새 태그가 붙는다.
+      description: 계정 AC-7, 7-1. 같은 닉네임+태그가 이미 있으면 새 태그가 붙는다. 최근 7일에 3번까지 바꿀 수 있다.
       requestBody:
         required: true
         content:
@@ -132,6 +132,7 @@ paths:
               schema: { $ref: '#/components/schemas/Me' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '409': { $ref: '#/components/responses/Conflict' }
     delete:
       tags: [me]
       operationId: deleteMe
@@ -881,6 +882,7 @@ components:
         - SCHEDULE_CONFLICT        # 409 그 사이 일정이 바뀜
         - PHOTO_QUOTA_EXCEEDED     # 409 커플 사진 1,000장 초과
         - TODO_LIMIT_EXCEEDED      # 409 미완료 할 일 200개 초과
+        - NICKNAME_CHANGE_LIMIT_EXCEEDED # 409 최근 7일에 닉네임을 3번 바꿈
         - SOCIAL_ALREADY_LINKED    # 409 이미 다른 계정에 연결된 소셜 계정
         - INVITE_EXPIRED           # 410 만료된 초대
         - TOO_MANY_REQUESTS        # 429 요청 횟수 제한
@@ -941,11 +943,21 @@ components:
           description: 카카오 액세스 토큰 또는 Apple identity token
     Me:
       type: object
-      required: [id, nickname, tag, linkedProviders, couple]
+      required: [id, nickname, tag, linkedProviders, couple, nicknameChangesLeft, nicknameChangeAvailableAt]
       properties:
         id: { type: integer, format: int64 }
         nickname: { type: string }
         tag: { type: string, pattern: '^\d{4}$' }
+        nicknameChangesLeft:
+          type: integer
+          minimum: 0
+          maximum: 3
+          description: 계정 AC-7-2. 최근 7일 안에 더 바꿀 수 있는 횟수
+        nicknameChangeAvailableAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: 계정 AC-7-2. 남은 횟수가 0일 때 다시 바꿀 수 있는 시각. 남은 횟수가 있으면 null
         linkedProviders:
           type: array
           items: { type: string, enum: [KAKAO, APPLE] }

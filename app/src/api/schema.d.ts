@@ -84,7 +84,7 @@ export interface paths {
         head?: never;
         /**
          * 닉네임 바꾸기
-         * @description 계정 AC-7. 같은 닉네임+태그가 이미 있으면 새 태그가 붙는다.
+         * @description 계정 AC-7, 7-1. 같은 닉네임+태그가 이미 있으면 새 태그가 붙는다. 최근 7일에 3번까지 바꿀 수 있다.
          */
         patch: operations["updateMe"];
         trace?: never;
@@ -611,7 +611,7 @@ export interface components {
             reason: string;
         };
         /** @enum {string} */
-        ErrorCode: "VALIDATION_FAILED" | "OUT_OF_RANGE" | "INVITE_SELF" | "PHOTO_NOT_UPLOADED" | "PHOTO_TOO_LARGE" | "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "INVITE_INVALID" | "SOCIAL_NOT_LINKED" | "COUPLE_REQUIRED" | "ALREADY_IN_COUPLE" | "SCHEDULE_CONFLICT" | "PHOTO_QUOTA_EXCEEDED" | "TODO_LIMIT_EXCEEDED" | "SOCIAL_ALREADY_LINKED" | "INVITE_EXPIRED" | "TOO_MANY_REQUESTS";
+        ErrorCode: "VALIDATION_FAILED" | "OUT_OF_RANGE" | "INVITE_SELF" | "PHOTO_NOT_UPLOADED" | "PHOTO_TOO_LARGE" | "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "INVITE_INVALID" | "SOCIAL_NOT_LINKED" | "COUPLE_REQUIRED" | "ALREADY_IN_COUPLE" | "SCHEDULE_CONFLICT" | "PHOTO_QUOTA_EXCEEDED" | "TODO_LIMIT_EXCEEDED" | "NICKNAME_CHANGE_LIMIT_EXCEEDED" | "SOCIAL_ALREADY_LINKED" | "INVITE_EXPIRED" | "TOO_MANY_REQUESTS";
         /**
          * @description IANA 시간대 이름
          * @example Asia/Seoul
@@ -665,6 +665,13 @@ export interface components {
             id: number;
             nickname: string;
             tag: string;
+            /** @description 계정 AC-7-2. 최근 7일 안에 더 바꿀 수 있는 횟수 */
+            nicknameChangesLeft: number;
+            /**
+             * Format: date-time
+             * @description 계정 AC-7-2. 남은 횟수가 0일 때 다시 바꿀 수 있는 시각. 남은 횟수가 있으면 null
+             */
+            nicknameChangeAvailableAt: string | null;
             linkedProviders: ("KAKAO" | "APPLE")[];
             /** @description 현재 커플. 커플이 아니면 null */
             couple: components["schemas"]["Couple"] | null;
@@ -1224,6 +1231,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
+            409: components["responses"]["Conflict"];
         };
     };
     linkSocial: {

@@ -18,6 +18,14 @@ export function formatExpiry(expiresAt: string): string {
   });
 }
 
+/** 나를 알리는 이름(닉네임#태그). 둘만 보는 화면(홈 D-day 카드, 우리 정보, 연결 완료)에는 닉네임만 쓴다. */
 export function displayName(user: { nickname: string; tag: string }): string {
   return `${user.nickname}#${user.tag}`;
+}
+
+/** 이름 뒤 조사. 받침이 있으면 withFinal("과", "을"), 없으면 withoutFinal("와", "를"). 한글이 아니면 받침이 없는 쪽. */
+export function withParticle(name: string, withFinal: string, withoutFinal: string): string {
+  const last = name.charCodeAt(name.length - 1);
+  const hangul = last >= 0xac00 && last <= 0xd7a3;
+  return `${name}${hangul && (last - 0xac00) % 28 !== 0 ? withFinal : withoutFinal}`;
 }

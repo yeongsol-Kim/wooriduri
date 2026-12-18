@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -12,7 +13,10 @@ import { ScheduleRow } from '@/schedule/ui';
 import { useCalendarMonth } from '@/schedule/useCalendarMonth';
 import { colors } from '@/ui/theme';
 
-/** T-01 홈. D-day(커플일 때), 상대의 새 추억(커플일 때), 오늘 일정, 이번 주 가장 가까운 만날 시간(커플일 때). */
+/**
+ * T-01 홈. D-day(커플일 때), 상대의 새 추억(커플일 때), 오늘 일정, 이번 주 가장 가까운 만날 시간(커플일 때).
+ * 오른쪽 위 설정 버튼으로 설정(P-01)에 들어간다(설정 스토리보드 결정 1).
+ */
 export default function HomeScreen() {
   const { me, reloadMe } = useSession();
 
@@ -27,7 +31,17 @@ export default function HomeScreen() {
   return (
     <SafeAreaView edges={['top']} style={styles.safe}>
       <ScrollView contentContainerStyle={styles.screen}>
-        <Text style={styles.brand}>우리두리</Text>
+        <View style={styles.top}>
+          <Text style={styles.brand}>우리두리</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="설정"
+            onPress={() => router.push('/settings')}
+            style={styles.gear}
+          >
+            <Ionicons name="settings-outline" size={24} color={colors.text} />
+          </Pressable>
+        </View>
         {couple ? (
           <>
             <DdayCard couple={couple} />
@@ -113,7 +127,9 @@ function SmallButton({ label, filled, onPress }: { label: string; filled?: boole
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.backgroundMuted },
   screen: { flexGrow: 1, padding: 20, gap: 20 },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   brand: { fontSize: 20, fontWeight: '700', color: colors.accent, paddingVertical: 10 },
+  gear: { width: 44, height: 44, marginRight: -10, alignItems: 'center', justifyContent: 'center' },
   card: { gap: 12, padding: 22, borderRadius: 20 },
   cardTitle: { fontSize: 20, fontWeight: '700', color: colors.text },
   sectionTitle: { fontSize: 16, fontWeight: '700', color: colors.text },

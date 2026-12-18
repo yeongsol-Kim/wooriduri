@@ -33,11 +33,12 @@ class MeController {
         return accountService.getMe(CurrentUser.id(jwt));
     }
 
-    /** 계정 AC-7 */
+    /** 계정 AC-7, 7-1 */
     @PatchMapping(consumes = "application/json")
     @ResponseStatus(HttpStatus.OK)
     @ErrorResponses.BadRequest
     @ErrorResponses.Unauthorized
+    @ErrorResponses.Conflict
     MeResponse updateMe(@AuthenticationPrincipal Jwt jwt, @RequestBody UpdateMeRequest request) {
         return accountService.rename(CurrentUser.id(jwt), request.nickname());
     }

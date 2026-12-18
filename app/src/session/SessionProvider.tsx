@@ -18,6 +18,10 @@ type Session = {
   createGuest: (nickname: string) => Promise<{ error?: unknown }>;
   /** 서버에서 내 정보를 다시 읽는다. 커플이 됐는지 확인할 때 쓴다. */
   reloadMe: () => Promise<Me | null>;
+  /** 바뀐 내 정보를 서버 응답 그대로 넣는다(닉네임 바꾸기). */
+  setMe: (me: Me) => void;
+  /** 탈퇴한 뒤 이 기기의 로그인 정보를 지우고 닉네임 입력으로 보낸다(계정 AC-27, 설정 스토리보드 결정 8). */
+  forgetAccount: () => Promise<void>;
 };
 
 const SessionContext = createContext<Session | null>(null);
@@ -67,9 +71,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     return {};
   }, []);
 
+  const forgetAccount = useCallback(async () => {
+    await tokenStore.clear();
+    signOut();
+  }, [signOut]);
+
   const value = useMemo(
-    () => ({ status, me, pendingLinkToken, setPendingLinkToken, createGuest, reloadMe }),
-    [status, me, pendingLinkToken, createGuest, reloadMe],
+    () => ({ status, me, pendingLinkToken, setPendingLinkToken, createGuest, reloadMe, setMe, forgetAccount }),
+    [status, me, pendingLinkToken, createGuest, reloadMe, forgetAccount],
   );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
