@@ -29,7 +29,7 @@ export default function ConnectedScreen() {
           </View>
         ) : null}
         <Title center>연결됐어요</Title>
-        <Text style={styles.center}>이제 서로의 일정을 보고, 만날 시간을 찾고, 둘만의 피드를 쓸 수 있어요.</Text>
+        <Text style={styles.center}>이제 서로의 일정을 보고, 만날 시간을 찾고, 둘만의 추억을 남길 수 있어요.</Text>
       </View>
       <View style={{ gap: 12 }}>
         <StartedOnCard />

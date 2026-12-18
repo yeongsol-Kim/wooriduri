@@ -67,3 +67,25 @@ const STARTED_ON: Partial<Record<ErrorCode, string>> = {
 };
 
 export const startedOnError = (error: unknown) => messageFrom(STARTED_ON, error);
+
+// 추억 스토리보드(2026-12-17)의 문구. 칸 에러는 field로 고른다.
+const MEMORY_LENGTH = '글은 300자, 제목은 30자, 장소는 50자, 사진 설명은 100자까지 쓸 수 있어요';
+const MEMORY_DATE = '날짜를 확인해 주세요. 오늘 뒤의 날짜는 고를 수 없고, 기간은 30일까지예요';
+
+const MEMORY: Partial<Record<ErrorCode, string>> = {
+  VALIDATION_FAILED: MEMORY_LENGTH,
+  PHOTO_QUOTA_EXCEEDED: '사진을 더 올릴 수 없어요. 우리 사진은 1,000장까지예요. 예전 추억을 지우면 다시 올릴 수 있어요',
+  PHOTO_NOT_UPLOADED: '사진을 올리지 못했어요. 다시 올려 주세요',
+  PHOTO_TOO_LARGE: '사진이 너무 커요. 다른 사진을 골라 주세요',
+  COUPLE_REQUIRED: '연인과 연결하면 추억을 남길 수 있어요',
+};
+
+/** 추억 남기기·수정 에러 문구. 날짜 칸 에러면 날짜 문구를 준다. */
+export function memoryError(error: unknown): string {
+  const problem = error as Partial<Problem> | undefined;
+  const fields = (problem?.fieldErrors ?? []).map((fieldError) => fieldError.field);
+  if (problem?.code === 'VALIDATION_FAILED' && fields.some((field) => field === 'startDate' || field === 'endDate')) {
+    return MEMORY_DATE;
+  }
+  return messageFrom(MEMORY, error);
+}
