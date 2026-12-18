@@ -6,7 +6,6 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { StartedOnSheet } from '@/dday/StartedOnSheet';
 import { joinedNames, nextLine } from '@/dday/describe';
 import { useDday } from '@/dday/useDday';
-import { displayName } from '@/format';
 import type { Me } from '@/session/SessionProvider';
 import { colors } from '@/ui/theme';
 
@@ -15,6 +14,7 @@ type Couple = NonNullable<Me['couple']>;
 /**
  * 홈의 D-day 카드(D-day AC-2~4, 10, 스토리보드 Main·Home-Today·Home-NoDate). 숫자와 기념일은 서버가 준 그대로다.
  * 누르면 기념일 목록(D-01). 사귄 날이 없으면 "사귄 날을 알려주세요"로 바로 고른다.
+ * 둘만 보는 카드라 #태그 없이 닉네임만 보여 준다(5일차 사람 결정).
  */
 export function DdayCard({ couple }: { couple: Couple }) {
   const dday = useDday();
@@ -29,9 +29,9 @@ export function DdayCard({ couple }: { couple: Couple }) {
 
   const names = (
     <View style={styles.pair}>
-      <Text style={styles.name}>{displayName(couple.me)}</Text>
+      <Text style={styles.name}>{couple.me.nickname}</Text>
       <Ionicons name="heart" size={20} color={colors.accent} accessibilityLabel="연결됨" />
-      <Text style={styles.name}>{displayName(couple.partner)}</Text>
+      <Text style={styles.name}>{couple.partner.nickname}</Text>
     </View>
   );
 

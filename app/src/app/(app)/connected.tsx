@@ -6,14 +6,13 @@ import { StyleSheet, Text, View } from 'react-native';
 import { StartedOnSheet } from '@/dday/StartedOnSheet';
 import { fullDate } from '@/dday/describe';
 import { useDday } from '@/dday/useDday';
-import { displayName } from '@/format';
 import { useSession } from '@/session/SessionProvider';
 import { Body, PrimaryButton, Screen, SecondaryButton, Spacer, Title } from '@/ui/components';
 import { colors } from '@/ui/theme';
 
 /**
  * S-06 연결 완료 (D-day AC-1, 계정 AC-24). 여기서 사귄 날을 정할 수 있다(D-day 스토리보드 S06-Date).
- * 계정 연결은 서버가 아직 없어서 자리만 둔다(2026-12-14 결정).
+ * 계정 연결은 서버가 아직 없어서 자리만 둔다(2026-12-14 결정). 두 사람 이름은 #태그 없이 닉네임만(5일차 사람 결정).
  */
 export default function ConnectedScreen() {
   const { me } = useSession();
@@ -23,9 +22,9 @@ export default function ConnectedScreen() {
       <View style={{ alignItems: 'center', gap: 14 }}>
         {couple ? (
           <View style={styles.pair}>
-            <Text style={[styles.chip, { backgroundColor: colors.accentSoft }]}>{displayName(couple.me)}</Text>
+            <Text style={[styles.chip, { backgroundColor: colors.accentSoft }]}>{couple.me.nickname}</Text>
             <Ionicons name="heart" size={28} color={colors.accent} accessibilityLabel="연결됨" />
-            <Text style={[styles.chip, { backgroundColor: colors.partnerSoft }]}>{displayName(couple.partner)}</Text>
+            <Text style={[styles.chip, { backgroundColor: colors.partnerSoft }]}>{couple.partner.nickname}</Text>
           </View>
         ) : null}
         <Title center>연결됐어요</Title>

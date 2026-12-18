@@ -7,6 +7,8 @@ export type ErrorCode = Problem['code'];
 const NICKNAME: Partial<Record<ErrorCode, string>> = {
   VALIDATION_FAILED: '닉네임은 1~10자로 입력해 주세요',
   TOO_MANY_REQUESTS: '잠시 후 다시 시도해 주세요',
+  // 설정 스토리보드(2026-12-18). 그 사이 다른 기기에서 3번을 다 썼을 때
+  NICKNAME_CHANGE_LIMIT_EXCEEDED: '닉네임은 7일에 3번까지 바꿀 수 있어요',
 };
 
 const INVITE: Partial<Record<ErrorCode, string>> = {
@@ -89,3 +91,11 @@ export function memoryError(error: unknown): string {
   }
   return messageFrom(MEMORY, error);
 }
+
+// 설정 스토리보드(2026-12-18)의 문구. 이미 해제됐으면 커플 연결 화면으로 보낸다
+const UNLINK: Partial<Record<ErrorCode, string>> = {
+  COUPLE_REQUIRED: '이미 연결이 해제됐어요',
+};
+
+export const unlinkError = (error: unknown) => messageFrom(UNLINK, error);
+export const withdrawError = (error: unknown) => messageFrom({}, error);
