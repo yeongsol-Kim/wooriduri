@@ -17,6 +17,11 @@ services:
       INVITE_LINK_BASE_URL: ${INVITE_LINK_BASE_URL:?INVITE_LINK_BASE_URL을 .env에 적는다}
       STORE_URL_ANDROID: ${STORE_URL_ANDROID:-}
       STORE_URL_IOS: ${STORE_URL_IOS:-}
+      # 사진 저장소(ADR-0003). 비공개 S3 버킷과 그 버킷만 쓰는 IAM 키(deploy/README.md)
+      STORAGE_REGION: ${STORAGE_REGION:-ap-northeast-2}
+      STORAGE_BUCKET: ${STORAGE_BUCKET:?STORAGE_BUCKET을 .env에 적는다}
+      STORAGE_ACCESS_KEY: ${STORAGE_ACCESS_KEY:?STORAGE_ACCESS_KEY를 .env에 적는다}
+      STORAGE_SECRET_KEY: ${STORAGE_SECRET_KEY:?STORAGE_SECRET_KEY를 .env에 적는다}
     mem_limit: 768m
     depends_on:
       db:
