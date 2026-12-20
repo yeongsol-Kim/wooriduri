@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { displayName } from '@/format';
 import { useSession } from '@/session/SessionProvider';
 import { Body, Screen, Spacer, TextButton, Title } from '@/ui/components';
+import { goHome } from '@/ui/goHome';
 import { colors } from '@/ui/theme';
 
 /** S-03 커플 연결 (계정 AC-8~17): 초대하기, 코드 입력하기, 나중에 하기 */
@@ -34,7 +35,7 @@ export default function ConnectScreen() {
       </View>
       <Spacer />
       <View style={{ alignItems: 'center', gap: 4 }}>
-        <TextButton label="나중에 하기" onPress={() => router.replace('/home')} />
+        <TextButton label="나중에 하기" onPress={goHome} />
         <Text style={styles.later}>연결 없이 먼저 둘러볼 수 있어요</Text>
       </View>
     </Screen>

@@ -23,3 +23,9 @@ export const personColors = {
   INVITEE: { fill: '#C6DBFB', chip: '#E1ECFD', chipText: '#174EA6', dot: '#1A73E8' },
   COUPLE: { fill: '#FFE88A', chip: '#FFF3C2', chipText: '#6B5300' },
 } as const;
+
+// 캘린더 할 일 점의 색(할 일 AC-11-2, 2026-12-20 사람 결정). 우리 할 일은 분홍(앱 강조색), 내 할 일은 진회색.
+export const todoDotColors = {
+  COUPLE: '#C2334C',
+  PERSONAL: '#3C4043',
+} as const;

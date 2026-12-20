@@ -1,4 +1,6 @@
+import { File, UploadType } from 'expo-file-system';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
+import { Platform } from 'react-native';
 
 import { api, orNoResponse } from '@/api/client';
 import type { PickedPhoto } from '@/feed/picked';
@@ -6,6 +8,8 @@ import type { PickedPhoto } from '@/feed/picked';
 /** 긴 변 1600px의 JPEG로 압축한다(피드 정책 값, 사진 올리기 흐름 1). */
 const LONG_EDGE = 1600;
 const QUALITY = 0.8;
+/** 업로드 URL 서명에 들어간 형식. 다르면 저장소가 거부한다(ADR-0003). */
+const CONTENT_TYPE = 'image/jpeg';
 
 async function compress(photo: PickedPhoto): Promise<string> {
   const render = async (resize: boolean, width: number, height: number) => {
@@ -28,11 +32,24 @@ async function compress(photo: PickedPhoto): Promise<string> {
   return saved.uri;
 }
 
+/**
+ * 압축한 파일을 업로드 URL로 그대로 올린다. 폰은 expo-file-system이 파일 내용을 몸통으로 보낸다.
+ * Android에서 fetch에 blob을 몸통으로 주면 파일 내용이 아니라 14바이트만 올라갔다(5일차 폰 확인).
+ * expo-file-system은 웹을 지원하지 않아 웹은 fetch로 올린다.
+ */
 async function put(url: string, fileUri: string): Promise<boolean> {
   try {
-    const body = await (await fetch(fileUri)).blob();
-    const response = await fetch(url, { method: 'PUT', headers: { 'Content-Type': 'image/jpeg' }, body });
-    return response.ok;
+    if (Platform.OS === 'web') {
+      const body = await (await fetch(fileUri)).blob();
+      const response = await fetch(url, { method: 'PUT', headers: { 'Content-Type': CONTENT_TYPE }, body });
+      return response.ok;
+    }
+    const result = await new File(fileUri).upload(url, {
+      httpMethod: 'PUT',
+      uploadType: UploadType.BINARY_CONTENT,
+      headers: { 'Content-Type': CONTENT_TYPE },
+    });
+    return result.status >= 200 && result.status < 300;
   } catch {
     return false;
   }

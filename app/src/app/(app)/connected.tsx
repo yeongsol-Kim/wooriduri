@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -8,6 +7,7 @@ import { fullDate } from '@/dday/describe';
 import { useDday } from '@/dday/useDday';
 import { useSession } from '@/session/SessionProvider';
 import { Body, PrimaryButton, Screen, SecondaryButton, Spacer, Title } from '@/ui/components';
+import { goHome } from '@/ui/goHome';
 import { colors } from '@/ui/theme';
 
 /**
@@ -39,7 +39,7 @@ export default function ConnectedScreen() {
         />
       </View>
       <Spacer />
-      <PrimaryButton label="시작하기" onPress={() => router.replace('/home')} />
+      <PrimaryButton label="시작하기" onPress={goHome} />
     </Screen>
   );
 }

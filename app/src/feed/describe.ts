@@ -34,7 +34,7 @@ export function subject(name: string): string {
   return `${name}${hangul && (last - 0xac00) % 28 !== 0 ? '이' : '가'}`;
 }
 
-/** 상세 리액션 아래 문구. 예: "준호가 😂를 남겼어요", "내가 ❤️를 남겼어요 · 같은 걸 다시 누르면 취소돼요" */
+/** 상세 리액션 아래 문구. 예: "준호가 😂를 남겼어요", "내가 ❤️를 남겼어요" */
 export function reactionSummary(post: Post, meId: number, partnerName: string): string {
   const mine = post.reactions.find((reaction) => reaction.userId === meId);
   const theirs = post.reactions.find((reaction) => reaction.userId !== meId);
@@ -43,7 +43,7 @@ export function reactionSummary(post: Post, meId: number, partnerName: string): 
     parts.push(`${subject(partnerName)} ${theirs.emoji}를 남겼어요`);
   }
   if (mine) {
-    parts.push(`내가 ${mine.emoji}를 남겼어요`, '같은 걸 다시 누르면 취소돼요');
+    parts.push(`내가 ${mine.emoji}를 남겼어요`);
   }
   return parts.length > 0 ? parts.join(' · ') : '눌러서 리액션을 남겨 보세요';
 }

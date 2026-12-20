@@ -1,11 +1,10 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useSession } from '@/session/SessionProvider';
 import { clock24, localDateOf, monthCells, parseDate, todayKey, weekdayLabels } from '@/schedule/dates';
 import type { CalendarDay, Schedule } from '@/schedule/types';
-import { colors, personColors } from '@/ui/theme';
+import { colors, personColors, todoDotColors } from '@/ui/theme';
 
 /** 칩에 쓸 색과 글자. 우리 일정은 노랑, 내 일정은 만든 사람의 색이다. 색은 서버가 준 역할(owner.role)로 고른다. */
 export function chipStyle(schedule: Schedule) {
@@ -136,7 +135,7 @@ export function MonthGrid({
                 key={cell.key}
                 accessibilityRole="button"
                 accessibilityState={{ selected: isSelected }}
-                accessibilityLabel={`${cell.day}일${isToday ? ', 오늘' : ''}${info?.hasTodo ? ', 할 일 마감' : ''}`}
+                accessibilityLabel={`${cell.day}일${isToday ? ', 오늘' : ''}${todoLabel(info?.todoDots ?? [])}`}
                 onPress={() => onSelect(cell.key)}
                 style={[
                   styles.cell,
@@ -151,9 +150,12 @@ export function MonthGrid({
                     <View style={{ flex: 1, backgroundColor: personColors.INVITEE.fill }} />
                   </View>
                 ) : null}
-                <View style={styles.numberRow}>
-                  <Text style={[styles.dayNumber, isToday && styles.todayNumber]}>{cell.day}</Text>
-                  {info?.hasTodo ? <Ionicons name="checkmark" size={12} color={colors.accent} /> : null}
+                <Text style={[styles.dayNumber, isToday && styles.todayNumber]}>{cell.day}</Text>
+                {/* 할 일 점: 서버가 준 순서와 개수 그대로(우리 먼저, 최대 3개). 사람 점은 그 아래 */}
+                <View style={styles.todoDots}>
+                  {(info?.todoDots ?? []).map((kind, i) => (
+                    <View key={i} style={[styles.todoDot, { backgroundColor: todoDotColors[kind] }]} />
+                  ))}
                 </View>
                 <View style={styles.dots}>
                   {(info?.dots ?? []).map((role) => (
@@ -167,6 +169,11 @@ export function MonthGrid({
       ))}
     </View>
   );
+}
+
+/** 할 일 점의 읽기 문구. 점은 3개까지라 개수는 읽지 않는다. 예: ", 우리 할 일 마감, 내 할 일 마감" */
+function todoLabel(dots: readonly ('PERSONAL' | 'COUPLE')[]): string {
+  return `${dots.includes('COUPLE') ? ', 우리 할 일 마감' : ''}${dots.includes('PERSONAL') ? ', 내 할 일 마감' : ''}`;
 }
 
 /** 아래에서 올라오는 시트. 삭제 확인, 날짜·시각 고르기에 쓴다. */
@@ -228,7 +235,8 @@ const styles = StyleSheet.create({
   },
   halves: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, flexDirection: 'row' },
   outside: { fontSize: 14, color: '#80868B' },
-  numberRow: { flexDirection: 'row', alignItems: 'center', gap: 1 },
+  todoDots: { flexDirection: 'row', gap: 2, height: 4 },
+  todoDot: { width: 4, height: 4, borderRadius: 2 },
   dayNumber: { fontSize: 14, fontWeight: '500', color: colors.text },
   today: { borderWidth: 1.5, borderColor: colors.accent },
   todayNumber: { fontWeight: '700', textDecorationLine: 'underline' },

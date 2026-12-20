@@ -5,7 +5,8 @@ import { StyleSheet, Text, View } from 'react-native';
 import { api, orNoResponse } from '@/api/client';
 import { memoryError } from '@/api/errors';
 import { MemoryForm, type MemoryValues } from '@/feed/MemoryForm';
-import { MAX_PHOTOS, pendingPicks, type PickedPhoto, pickPhotos } from '@/feed/picked';
+import { MAX_PHOTOS, pendingPicks, type PickedPhoto, pickPhotos, TRIMMED_NOTE } from '@/feed/picked';
+import { PickingCover } from '@/feed/PickingCover';
 import { type UploadProgress, uploadPhotos } from '@/feed/upload';
 import { ErrorText, PrimaryButton } from '@/ui/components';
 import { colors } from '@/ui/theme';
@@ -14,7 +15,10 @@ const blank = (text: string) => (text.trim() === '' ? null : text);
 
 /** D-04 추억 남기기 (피드 AC-1~9, 23~27). 사진은 추억 탭에서 고른 뒤 들어온다. */
 export default function NewMemoryScreen() {
-  const [photos, setPhotos] = useState<PickedPhoto[]>(() => pendingPicks.take());
+  const [first] = useState(() => pendingPicks.take());
+  const [photos, setPhotos] = useState<PickedPhoto[]>(first.photos);
+  const [trimmed, setTrimmed] = useState(first.trimmed);
+  const [picking, setPicking] = useState(false);
   const [values, setValues] = useState<MemoryValues>({
     captions: {},
     title: '',
@@ -67,9 +71,20 @@ export default function NewMemoryScreen() {
       onChange={setValues}
       onRemove={(key) => setPhotos(photos.filter((photo) => photo.key !== key))}
       onAdd={async () => {
-        const more = await pickPhotos(MAX_PHOTOS - photos.length);
-        setPhotos([...photos, ...more]);
+        if (picking) {
+          return;
+        }
+        setPicking(true);
+        try {
+          const more = await pickPhotos(MAX_PHOTOS - photos.length);
+          setPhotos((current) => [...current, ...more.photos]);
+          setTrimmed(more.trimmed);
+        } finally {
+          setPicking(false);
+        }
       }}
+      note={trimmed ? TRIMMED_NOTE : undefined}
+      cover={<PickingCover visible={picking} />}
       dateRequired={false}
       locked={busy}
       bottom={
@@ -89,7 +104,7 @@ export default function NewMemoryScreen() {
         ) : (
           <>
             {error ? <ErrorText>{error}</ErrorText> : null}
-            <PrimaryButton label={error ? '다시 올리기' : '올리기'} disabled={photos.length === 0} onPress={submit} />
+            <PrimaryButton label={error ? '다시 올리기' : '올리기'} disabled={photos.length === 0} onPress={submit} compact />
           </>
         )
       }

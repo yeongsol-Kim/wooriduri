@@ -37,7 +37,7 @@ export default function NicknameScreen() {
       <View style={{ gap: 12 }}>
         <Text style={styles.brand}>우리두리</Text>
         <Title>닉네임을 정해 주세요</Title>
-        <Body>가입 절차 없이 바로 시작해요. 닉네임 뒤에는 #4821처럼 태그가 붙어서 같은 닉네임도 쓸 수 있어요.</Body>
+        <Body>가입 절차 없이 바로 시작해요.</Body>
       </View>
       <View style={{ gap: 8 }}>
         <Text nativeID="nicknameLabel" style={styles.label}>

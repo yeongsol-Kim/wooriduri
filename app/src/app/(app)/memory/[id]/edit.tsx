@@ -86,7 +86,7 @@ export default function EditMemoryScreen() {
       bottom={
         <>
           {error ? <ErrorText>{error}</ErrorText> : null}
-          <PrimaryButton label="저장" busy={saving} onPress={save} />
+          <PrimaryButton label="저장" busy={saving} onPress={save} compact />
         </>
       }
     />

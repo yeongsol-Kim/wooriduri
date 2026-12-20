@@ -9,6 +9,7 @@ import type { components } from '@/api/schema';
 import { displayName, formatExpiry } from '@/format';
 import { useSession } from '@/session/SessionProvider';
 import { ErrorText, PrimaryButton, Screen, Spacer, TextButton, Title } from '@/ui/components';
+import { goHome } from '@/ui/goHome';
 import { Splash } from '@/ui/Splash';
 import { colors } from '@/ui/theme';
 
@@ -88,7 +89,7 @@ function Accept({ linkToken }: { linkToken: string }) {
       <Spacer />
       <View style={{ gap: 10 }}>
         {preview ? <PrimaryButton label="연결하기" onPress={connect} busy={busy} /> : null}
-        <TextButton label="다음에 할게요" onPress={() => router.replace('/home')} />
+        <TextButton label="다음에 할게요" onPress={goHome} />
       </View>
     </Screen>
   );

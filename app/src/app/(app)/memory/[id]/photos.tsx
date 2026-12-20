@@ -28,7 +28,10 @@ export default function PhotoViewerScreen() {
   const { id, index } = useLocalSearchParams<{ id: string; index?: string }>();
   const { state } = usePost(Number(id), true);
   const { width, height } = useWindowDimensions();
-  const [current, setCurrent] = useState(Number(index ?? 0));
+  // 처음 연 사진. 넘길 때마다 바뀌는 current를 contentOffset에 주면, 아이폰에서 넘기는 도중에 위치를 다시 잡아
+  // 다음 사진에 걸친 채 멈췄다(5일차 폰 확인). 처음 위치는 고정한다.
+  const [first] = useState(() => Number(index ?? 0));
+  const [current, setCurrent] = useState(first);
 
   if (state.status === 'gone') {
     return <GoneMemory />;
@@ -57,7 +60,7 @@ export default function PhotoViewerScreen() {
           horizontal
           pagingEnabled
           showsHorizontalScrollIndicator={false}
-          contentOffset={{ x: width * current, y: 0 }}
+          contentOffset={{ x: width * first, y: 0 }}
           onScroll={onScroll}
           scrollEventThrottle={32}
           style={styles.fill}

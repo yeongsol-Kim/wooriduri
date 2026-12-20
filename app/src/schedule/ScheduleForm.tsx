@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { type ReactNode, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { components } from '@/api/schema';
@@ -151,7 +151,8 @@ export function ScheduleForm({
         </Text>
         <View style={styles.close} />
       </View>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {/* 두 플랫폼 모두 padding이어야 안드로이드(edge-to-edge)에서도 입력칸이 키보드 위로 온다(Expo 키보드 가이드) */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           {kindLocked ? (
             <View style={styles.lockedKind}>
@@ -274,10 +275,11 @@ export function ScheduleForm({
           </Field>
           {errors.general ? <ErrorText>{errors.general}</ErrorText> : null}
         </ScrollView>
-        <View style={styles.footer}>
-          <PrimaryButton label={submitLabel} busy={busy} onPress={() => onSubmit(values)} />
-        </View>
       </KeyboardAvoidingView>
+      {/* 저장 버튼은 키보드를 따라 올라오지 않는다. 글을 쓰다 누르게 됐다(5일차 폰 확인 뒤 사람 결정) */}
+      <View style={styles.footer}>
+        <PrimaryButton label={submitLabel} busy={busy} onPress={() => onSubmit(values)} compact />
+      </View>
 
       <DatePickerSheet
         visible={picker === 'startDate' || picker === 'endDate'}

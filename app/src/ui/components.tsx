@@ -43,18 +43,29 @@ export function ErrorText({ children }: { children: ReactNode }) {
   );
 }
 
-type ButtonProps = { label: string; onPress: () => void; disabled?: boolean; busy?: boolean };
+type ButtonProps = {
+  label: string;
+  onPress: () => void;
+  disabled?: boolean;
+  busy?: boolean;
+  /** 글을 여러 칸 쓰는 화면의 아래 버튼. 조금 낮다(5일차 폰 확인 뒤 사람 결정). */
+  compact?: boolean;
+};
 
-export function PrimaryButton({ label, onPress, disabled, busy }: ButtonProps) {
+export function PrimaryButton({ label, onPress, disabled, busy, compact }: ButtonProps) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled: disabled || busy }}
       disabled={disabled || busy}
       onPress={onPress}
-      style={[styles.primary, (disabled || busy) && styles.dimmed]}
+      style={[styles.primary, compact && styles.compact, (disabled || busy) && styles.dimmed]}
     >
-      {busy ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.primaryLabel}>{label}</Text>}
+      {busy ? (
+        <ActivityIndicator color="#FFFFFF" />
+      ) : (
+        <Text style={[styles.primaryLabel, compact && styles.compactLabel]}>{label}</Text>
+      )}
     </Pressable>
   );
 }
@@ -101,6 +112,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   primaryLabel: { color: '#FFFFFF', fontSize: 17, fontWeight: '700' },
+  compact: { height: 46, borderRadius: 12 },
+  compactLabel: { fontSize: 16 },
   secondary: {
     height: 52,
     borderRadius: 14,

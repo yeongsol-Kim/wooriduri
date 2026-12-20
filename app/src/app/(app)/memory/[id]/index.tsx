@@ -1,8 +1,10 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
   Image,
+  Modal,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
   Pressable,
@@ -12,7 +14,7 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { api, orNoResponse } from '@/api/client';
 import { errorCode } from '@/api/errors';
@@ -38,6 +40,7 @@ export default function MemoryDetailScreen() {
   const [deleting, setDeleting] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [reacting, setReacting] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   // 상세를 열면 본 것으로 기억한다(홈의 새 추억 카드)
   useEffect(() => {
@@ -105,14 +108,15 @@ export default function MemoryDetailScreen() {
       <View style={styles.top}>
         <BackButton />
         {post?.editable ? (
-          <View style={styles.actions}>
-            <Pressable accessibilityRole="button" onPress={() => router.push(`/memory/${postId}/edit`)} style={styles.action}>
-              <Text style={styles.edit}>수정</Text>
-            </Pressable>
-            <Pressable accessibilityRole="button" onPress={() => setConfirming(true)} style={styles.action}>
-              <Text style={styles.delete}>삭제</Text>
-            </Pressable>
-          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="더 보기"
+            hitSlop={6}
+            onPress={() => setMenuOpen(true)}
+            style={styles.more}
+          >
+            <Ionicons name="ellipsis-vertical" size={22} color={colors.text} />
+          </Pressable>
         ) : null}
       </View>
       {state.status === 'loading' ? (
@@ -164,6 +168,18 @@ export default function MemoryDetailScreen() {
           </View>
         </ScrollView>
       ) : null}
+      <MoreMenu
+        visible={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        onEdit={() => {
+          setMenuOpen(false);
+          router.push(`/memory/${postId}/edit`);
+        }}
+        onDelete={() => {
+          setMenuOpen(false);
+          setConfirming(true);
+        }}
+      />
       <CenterDialog visible={confirming}>
         <Text style={styles.dialogTitle}>이 추억을 지울까요?</Text>
         <Text style={styles.dialogBody}>
@@ -192,6 +208,41 @@ export default function MemoryDetailScreen() {
         </View>
       </CenterDialog>
     </SafeAreaView>
+  );
+}
+
+/**
+ * 오른쪽 위 ⋮ 버튼을 누르면 나오는 메뉴. 내 추억에서만 보인다(피드 AC-15~17).
+ * 글자 버튼 두 개 대신 메뉴로 모았다(5일차 폰 확인 뒤 사람 결정). 메뉴 밖을 누르면 닫힌다.
+ */
+function MoreMenu({
+  visible,
+  onClose,
+  onEdit,
+  onDelete,
+}: {
+  visible: boolean;
+  onClose: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  const insets = useSafeAreaInsets();
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable accessibilityLabel="메뉴 닫기" style={styles.menuBackdrop} onPress={onClose}>
+        <View accessibilityRole="menu" style={[styles.menu, { top: insets.top + 48 }]}>
+          <Pressable accessibilityRole="menuitem" onPress={onEdit} style={styles.menuItem}>
+            <Ionicons name="create-outline" size={20} color={colors.text} />
+            <Text style={styles.menuText}>수정</Text>
+          </Pressable>
+          <View style={styles.menuLine} />
+          <Pressable accessibilityRole="menuitem" onPress={onDelete} style={styles.menuItem}>
+            <Ionicons name="trash-outline" size={20} color={colors.error} />
+            <Text style={[styles.menuText, { color: colors.error }]}>삭제</Text>
+          </Pressable>
+        </View>
+      </Pressable>
+    </Modal>
   );
 }
 
@@ -242,10 +293,24 @@ function PhotoPager({ post }: { post: Post }) {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 4 },
-  actions: { flexDirection: 'row' },
-  action: { minHeight: 44, paddingHorizontal: 10, justifyContent: 'center' },
-  edit: { fontSize: 15, fontWeight: '700', color: colors.accent },
-  delete: { fontSize: 15, fontWeight: '700', color: colors.error },
+  more: { width: 44, height: 44, marginRight: -10, alignItems: 'center', justifyContent: 'center' },
+  menuBackdrop: { flex: 1 },
+  menu: {
+    position: 'absolute',
+    right: 16,
+    minWidth: 150,
+    paddingVertical: 4,
+    borderRadius: 14,
+    backgroundColor: colors.background,
+    shadowColor: '#000000',
+    shadowOpacity: 0.16,
+    shadowRadius: 16,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 8,
+  },
+  menuItem: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 16 },
+  menuText: { fontSize: 16, fontWeight: '500', color: colors.text },
+  menuLine: { height: StyleSheet.hairlineWidth, marginHorizontal: 12, backgroundColor: colors.border },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
   bigText: { fontSize: 17, fontWeight: '700', color: colors.text },
   scroll: { paddingBottom: 32 },
