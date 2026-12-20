@@ -99,3 +99,24 @@ const UNLINK: Partial<Record<ErrorCode, string>> = {
 
 export const unlinkError = (error: unknown) => messageFrom(UNLINK, error);
 export const withdrawError = (error: unknown) => messageFrom({}, error);
+
+// 할 일 스토리보드(2026-12-19)의 문구. 제목 칸 에러는 제목 칸 아래에, 나머지는 화면 아래에 보여 준다
+const TODO_TITLE = '제목은 1~50자로 입력해 주세요';
+
+const TODO: Partial<Record<ErrorCode, string>> = {
+  VALIDATION_FAILED: TODO_TITLE,
+  TODO_LIMIT_EXCEEDED: '끝내지 않은 할 일은 200개까지 만들 수 있어요. 다 한 일을 완료로 바꾸거나 지워 주세요',
+  // 그 사이 연결이 해제됐으면 우리 할 일을 만들거나(COUPLE_REQUIRED) 고칠 수 없다(FORBIDDEN, 할 일 AC-14)
+  COUPLE_REQUIRED: '이미 연결이 해제됐어요',
+  FORBIDDEN: '이미 연결이 해제됐어요',
+  NOT_FOUND: '이미 지워진 할 일이에요',
+};
+
+/** 할 일 저장·완료·지우기 에러. title은 제목 칸 아래에, general은 화면 아래에 보여 준다. */
+export function todoErrors(error: unknown): { title: string | null; general: string | null } {
+  const problem = error as Partial<Problem> | undefined;
+  if ((problem?.fieldErrors ?? []).some((fieldError) => fieldError.field === 'title')) {
+    return { title: TODO_TITLE, general: null };
+  }
+  return { title: null, general: messageFrom(TODO, error) };
+}

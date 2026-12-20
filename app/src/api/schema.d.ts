@@ -824,7 +824,7 @@ export interface components {
             fill: "NONE" | "INVITER" | "INVITEE" | "BOTH" | "COUPLE";
             /** @description fill이 COUPLE일 때, 그날 개인 일정이 있는 사람의 점 */
             dots: components["schemas"]["PersonRole"][];
-            /** @description 그날 마감인 할 일이 있는지 (할 일 AC-11). 색에는 영향이 없다 */
+            /** @description 그날 마감인 완료하지 않은 할 일이 있는지 (할 일 AC-11, 11-1). 색에는 영향이 없다 */
             hasTodo: boolean;
             /**
              * @description 그날에 속하는 일정의 id (`schedules`에 있는 것). 날짜를 누르면 보일 목록이다.
