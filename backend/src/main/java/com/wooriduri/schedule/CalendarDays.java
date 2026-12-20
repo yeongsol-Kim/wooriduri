@@ -58,10 +58,10 @@ final class CalendarDays {
 
     /**
      * 그달 1일부터 말일까지의 날짜칸. schedules는 ORDER로 정렬되어 있어야 한다.
-     * roleOf는 내 일정을 만든 사람의 색(역할)이다.
+     * roleOf는 내 일정을 만든 사람의 색(역할)이다. todoDays는 완료하지 않은 할 일이 마감인 날이다(할 일 AC-11, 11-1).
      */
     static List<CalendarDay> of(YearMonth month, List<Schedule> schedules, ZoneId zone,
-            Function<Schedule, PersonRole> roleOf) {
+            Function<Schedule, PersonRole> roleOf, Set<LocalDate> todoDays) {
         List<Span> spans = schedules.stream().map(s -> spanOf(s, zone)).toList();
         List<CalendarDay> days = new ArrayList<>();
         for (int day = 1; day <= month.lengthOfMonth(); day++) {
@@ -83,8 +83,7 @@ final class CalendarDays {
             }
             DayFill fill = fill(couple, personal);
             List<PersonRole> dots = fill == DayFill.COUPLE ? List.copyOf(personal) : List.of();
-            // 할 일(P1)을 만들면 그날 마감인 할 일이 있는지 채운다(할 일 AC-11)
-            days.add(new CalendarDay(date, fill, dots, false, ids));
+            days.add(new CalendarDay(date, fill, dots, todoDays.contains(date), ids));
         }
         return days;
     }

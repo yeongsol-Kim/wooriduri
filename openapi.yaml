@@ -1156,7 +1156,7 @@ components:
           items: { $ref: '#/components/schemas/PersonRole' }
         hasTodo:
           type: boolean
-          description: 그날 마감인 할 일이 있는지 (할 일 AC-11). 색에는 영향이 없다
+          description: 그날 마감인 완료하지 않은 할 일이 있는지 (할 일 AC-11, 11-1). 색에는 영향이 없다
         scheduleIds:
           type: array
           description: |

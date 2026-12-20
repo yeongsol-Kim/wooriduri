@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -90,7 +91,8 @@ const FILL: Record<CalendarDay['fill'], string> = {
 };
 
 /**
- * 달력. 그달 칸의 색, 점은 서버가 준 days 그대로 칠한다(일정 AC-9-1~9-5). days가 없으면(불러오는 중) 칠하지 않는다.
+ * 달력. 그달 칸의 색, 점, 할 일 체크는 서버가 준 days 그대로 그린다(일정 AC-9-1~9-5, 할 일 AC-11, 11-1).
+ * days가 없으면(불러오는 중) 칠하지 않는다.
  * 앞뒤 달 칸은 흐리게만 보여 주고 칠하지 않는다.
  */
 export function MonthGrid({
@@ -134,7 +136,7 @@ export function MonthGrid({
                 key={cell.key}
                 accessibilityRole="button"
                 accessibilityState={{ selected: isSelected }}
-                accessibilityLabel={`${cell.day}일${isToday ? ', 오늘' : ''}`}
+                accessibilityLabel={`${cell.day}일${isToday ? ', 오늘' : ''}${info?.hasTodo ? ', 할 일 마감' : ''}`}
                 onPress={() => onSelect(cell.key)}
                 style={[
                   styles.cell,
@@ -149,7 +151,10 @@ export function MonthGrid({
                     <View style={{ flex: 1, backgroundColor: personColors.INVITEE.fill }} />
                   </View>
                 ) : null}
-                <Text style={[styles.dayNumber, isToday && styles.todayNumber]}>{cell.day}</Text>
+                <View style={styles.numberRow}>
+                  <Text style={[styles.dayNumber, isToday && styles.todayNumber]}>{cell.day}</Text>
+                  {info?.hasTodo ? <Ionicons name="checkmark" size={12} color={colors.accent} /> : null}
+                </View>
                 <View style={styles.dots}>
                   {(info?.dots ?? []).map((role) => (
                     <View key={role} style={[styles.dot, { backgroundColor: personColors[role].dot }]} />
@@ -223,6 +228,7 @@ const styles = StyleSheet.create({
   },
   halves: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, flexDirection: 'row' },
   outside: { fontSize: 14, color: '#80868B' },
+  numberRow: { flexDirection: 'row', alignItems: 'center', gap: 1 },
   dayNumber: { fontSize: 14, fontWeight: '500', color: colors.text },
   today: { borderWidth: 1.5, borderColor: colors.accent },
   todayNumber: { fontWeight: '700', textDecorationLine: 'underline' },

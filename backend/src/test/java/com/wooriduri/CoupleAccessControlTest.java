@@ -45,7 +45,7 @@ class CoupleAccessControlTest extends IntegrationTest {
      * 다른 커플의 데이터를 부르는 시나리오. 키는 "메서드 경로"(서버의 매핑 그대로)다.
      * 시나리오는 owners 커플의 데이터를 만들고, outsider로 그 데이터를 부른 응답을 돌려준다.
      */
-    private static final Map<String, ForbiddenScenario> FORBIDDEN_SCENARIOS = Map.of(
+    private static final Map<String, ForbiddenScenario> FORBIDDEN_SCENARIOS = merge(Map.of(
             // 일정 AC-20: 다른 커플의 우리 일정을 조회, 수정, 삭제
             "GET /schedules/{scheduleId}",
             (api, fixture, owner, ownerPartner, outsider) ->
@@ -74,7 +74,42 @@ class CoupleAccessControlTest extends IntegrationTest {
                     api.put("/posts/" + post(api, owner) + "/reactions/me", Map.of("emoji", "❤️"), outsider.token()),
             "DELETE /posts/{postId}/reactions/me",
             (api, fixture, owner, ownerPartner, outsider) ->
-                    api.delete("/posts/" + post(api, owner) + "/reactions/me", outsider.token()));
+                    api.delete("/posts/" + post(api, owner) + "/reactions/me", outsider.token())),
+            // 할 일 AC-9, 10: 다른 커플의 우리 할 일을 수정, 삭제하고 완료하거나 완료를 취소
+            Map.of(
+                    "PATCH /todos/{todoId}",
+                    (api, fixture, owner, ownerPartner, outsider) ->
+                            api.patch("/todos/" + coupleTodo(api, owner), Map.of("title", "바꿈"), outsider.token()),
+                    "DELETE /todos/{todoId}",
+                    (api, fixture, owner, ownerPartner, outsider) ->
+                            api.delete("/todos/" + coupleTodo(api, owner), outsider.token()),
+                    "PUT /todos/{todoId}/completion",
+                    (api, fixture, owner, ownerPartner, outsider) ->
+                            api.put("/todos/" + coupleTodo(api, owner) + "/completion", null, outsider.token()),
+                    "DELETE /todos/{todoId}/completion",
+                    (api, fixture, owner, ownerPartner, outsider) ->
+                            api.delete("/todos/" + coupleTodo(api, owner) + "/completion", outsider.token())));
+
+    /** Map.of는 10쌍까지라 기능별 시나리오를 합친다. 같은 키가 두 번 나오면 실패한다. */
+    @SafeVarargs
+    private static Map<String, ForbiddenScenario> merge(Map<String, ForbiddenScenario>... parts) {
+        Map<String, ForbiddenScenario> merged = new java.util.HashMap<>();
+        for (Map<String, ForbiddenScenario> part : parts) {
+            part.forEach((key, scenario) -> {
+                if (merged.putIfAbsent(key, scenario) != null) {
+                    throw new IllegalStateException("시나리오가 두 번 있다: " + key);
+                }
+            });
+        }
+        return Map.copyOf(merged);
+    }
+
+    /** owner 커플의 우리 할 일을 만들고 id를 돌려준다. */
+    private static long coupleTodo(ApiClient api, Guest owner) {
+        Response created = api.post("/todos", Map.of("kind", "COUPLE", "title", "여행 숙소 예약"), owner.token());
+        assertThat(created.status()).as("우리 할 일 만들기").isEqualTo(201);
+        return created.node("id").asLong();
+    }
 
     /** owner 커플의 게시물을 사진을 실제로 올려 만들고 id를 돌려준다. */
     private static long post(ApiClient api, Guest owner) {

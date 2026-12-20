@@ -111,12 +111,13 @@ export default function CalendarScreen() {
   );
 }
 
-/** 색 설명. 커플이 아니면 내 일정(주황)만 있다(일정 명세 "캘린더 화면"). */
+/** 색 설명. 커플이 아니면 내 일정(주황)만 있다(일정 명세 "캘린더 화면"). 체크는 할 일 마감(할 일 AC-11). */
 function Legend({ couple }: { couple: Me['couple'] }) {
   if (!couple) {
     return (
       <View style={styles.legend}>
         <LegendItem color={personColors.INVITER.fill} label="내 일정" />
+        <TodoLegend />
       </View>
     );
   }
@@ -127,6 +128,16 @@ function Legend({ couple }: { couple: Me['couple'] }) {
       <LegendItem color={personColors.INVITER.fill} label={inviter.nickname} />
       <LegendItem color={personColors.INVITEE.fill} label={invitee.nickname} />
       <LegendItem color={personColors.COUPLE.fill} label="우리" />
+      <TodoLegend />
+    </View>
+  );
+}
+
+function TodoLegend() {
+  return (
+    <View style={styles.legendItem}>
+      <Ionicons name="checkmark" size={14} color={colors.accent} />
+      <Text style={styles.legendLabel}>할 일 마감</Text>
     </View>
   );
 }
