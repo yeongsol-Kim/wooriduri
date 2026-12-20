@@ -41,9 +41,9 @@ export default function MemoriesScreen() {
     }
     setPicking(true);
     try {
-      const picked = await pickPhotos(MAX_PHOTOS);
-      if (picked.photos.length > 0) {
-        pendingPicks.set(picked);
+      const photos = await pickPhotos(MAX_PHOTOS);
+      if (photos.length > 0) {
+        pendingPicks.set(photos);
         router.push('/memory/new');
       }
     } finally {

@@ -23,6 +23,7 @@ import { MemoryDateSheet, type MemoryDates } from '@/feed/MemoryDateSheet';
 import { MAX_PHOTOS } from '@/feed/picked';
 import { todayKey } from '@/schedule/dates';
 import { colors } from '@/ui/theme';
+import { useKeyboardShown } from '@/ui/useKeyboardShown';
 
 /** 작성 화면의 사진 한 장. uri는 고른 사진(작성) 또는 보기 URL(수정)이다. */
 export type FormPhoto = { key: string; uri: string };
@@ -70,6 +71,7 @@ export function MemoryForm({
   const { width } = useWindowDimensions();
   const [currentKey, setCurrentKey] = useState<string | null>(null);
   const [dateOpen, setDateOpen] = useState(false);
+  const keyboardShown = useKeyboardShown();
   const scroll = useRef<ScrollViewInstance>(null);
   const captionInput = useRef<TextInputInstance>(null);
   const captionBottom = useRef(0);
@@ -257,8 +259,9 @@ export function MemoryForm({
           />
         </ScrollView>
       </KeyboardAvoidingView>
-      {/* 아래 버튼은 키보드를 따라 올라오지 않는다. 글을 쓰다 큰 버튼을 누르게 됐다(5일차 폰 확인 뒤 사람 결정) */}
-      <View style={styles.bottom}>{bottom}</View>
+      {/* 아래 버튼은 키보드를 따라 올라오지 않는다. 글을 쓰다 큰 버튼을 누르게 됐다(5일차 폰 확인 뒤 사람 결정).
+          안드로이드는 키보드가 올라오면 화면이 줄어 버튼이 따라 올라오므로, 키보드가 있는 동안 숨긴다 */}
+      {keyboardShown ? null : <View style={styles.bottom}>{bottom}</View>}
       {cover}
       <MemoryDateSheet
         visible={dateOpen}

@@ -9,6 +9,7 @@ import { addMinutes, clockKorean, localDateOf, minutesOf, shortDate, toInstant }
 import { DatePickerSheet, TimePickerSheet } from '@/schedule/pickers';
 import type { Schedule, ScheduleKind } from '@/schedule/types';
 import { ErrorText, PrimaryButton } from '@/ui/components';
+import { useKeyboardShown } from '@/ui/useKeyboardShown';
 import { colors } from '@/ui/theme';
 
 type ScheduleFields = components['schemas']['ScheduleFields'];
@@ -118,6 +119,9 @@ export function ScheduleForm({
 }) {
   const [values, setValues] = useState(initial);
   const [picker, setPicker] = useState<Picker>(null);
+  const keyboardShown = useKeyboardShown();
+  // 마지막 칸인 메모를 쓸 때는 저장 버튼이 키보드 위로 따라온다. 다른 칸을 쓸 때는 숨긴다(5일차 폰 확인 뒤 사람 결정)
+  const [memoFocused, setMemoFocused] = useState(false);
   const set = (patch: Partial<FormValues>) => setValues((current) => ({ ...current, ...patch }));
 
   const toggleAllDay = (allDay: boolean) => {
@@ -139,6 +143,12 @@ export function ScheduleForm({
 
   const startError = errors.fields.startAt ?? errors.fields.startDate;
   const endError = errors.fields.endAt ?? errors.fields.endDate;
+
+  const footer = (
+    <View style={styles.footer}>
+      <PrimaryButton label={submitLabel} busy={busy} onPress={() => onSubmit(values)} compact />
+    </View>
+  );
 
   return (
     <SafeAreaView style={styles.safe}>
@@ -269,17 +279,18 @@ export function ScheduleForm({
               onChangeText={(memo) => set({ memo })}
               placeholder="메모를 남겨 보세요"
               placeholderTextColor="#80868B"
+              onFocus={() => setMemoFocused(true)}
+              onBlur={() => setMemoFocused(false)}
               multiline
               style={[styles.input, styles.memo, errors.fields.memo && styles.inputError]}
             />
           </Field>
           {errors.general ? <ErrorText>{errors.general}</ErrorText> : null}
         </ScrollView>
+        {memoFocused ? footer : null}
       </KeyboardAvoidingView>
-      {/* 저장 버튼은 키보드를 따라 올라오지 않는다. 글을 쓰다 누르게 됐다(5일차 폰 확인 뒤 사람 결정) */}
-      <View style={styles.footer}>
-        <PrimaryButton label={submitLabel} busy={busy} onPress={() => onSubmit(values)} compact />
-      </View>
+      {/* 다른 칸을 쓰는 동안 저장 버튼은 키보드를 따라오지 않는다. 글을 쓰다 누르게 됐다(5일차 폰 확인 뒤 사람 결정) */}
+      {!memoFocused && !keyboardShown ? footer : null}
 
       <DatePickerSheet
         visible={picker === 'startDate' || picker === 'endDate'}

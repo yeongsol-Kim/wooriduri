@@ -5,7 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { api, orNoResponse } from '@/api/client';
 import { memoryError } from '@/api/errors';
 import { MemoryForm, type MemoryValues } from '@/feed/MemoryForm';
-import { MAX_PHOTOS, pendingPicks, type PickedPhoto, pickPhotos, TRIMMED_NOTE } from '@/feed/picked';
+import { MAX_PHOTOS, pendingPicks, type PickedPhoto, pickPhotos } from '@/feed/picked';
 import { PickingCover } from '@/feed/PickingCover';
 import { type UploadProgress, uploadPhotos } from '@/feed/upload';
 import { ErrorText, PrimaryButton } from '@/ui/components';
@@ -15,9 +15,7 @@ const blank = (text: string) => (text.trim() === '' ? null : text);
 
 /** D-04 추억 남기기 (피드 AC-1~9, 23~27). 사진은 추억 탭에서 고른 뒤 들어온다. */
 export default function NewMemoryScreen() {
-  const [first] = useState(() => pendingPicks.take());
-  const [photos, setPhotos] = useState<PickedPhoto[]>(first.photos);
-  const [trimmed, setTrimmed] = useState(first.trimmed);
+  const [photos, setPhotos] = useState<PickedPhoto[]>(() => pendingPicks.take());
   const [picking, setPicking] = useState(false);
   const [values, setValues] = useState<MemoryValues>({
     captions: {},
@@ -77,13 +75,11 @@ export default function NewMemoryScreen() {
         setPicking(true);
         try {
           const more = await pickPhotos(MAX_PHOTOS - photos.length);
-          setPhotos((current) => [...current, ...more.photos]);
-          setTrimmed(more.trimmed);
+          setPhotos((current) => [...current, ...more]);
         } finally {
           setPicking(false);
         }
       }}
-      note={trimmed ? TRIMMED_NOTE : undefined}
       cover={<PickingCover visible={picking} />}
       dateRequired={false}
       locked={busy}
