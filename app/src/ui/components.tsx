@@ -113,8 +113,9 @@ const styles = StyleSheet.create({
   },
   primaryLabel: { color: '#FFFFFF', fontSize: 17, fontWeight: '700' },
   compact: { height: 46, borderRadius: 12 },
-  // 낮은 버튼에서 글자가 아래로 치우쳐 보였다(5일차 폰 확인). 글꼴 여백을 빼고 줄 높이를 정해 가운데에 둔다
-  compactLabel: { fontSize: 16, lineHeight: 20, includeFontPadding: false, textAlignVertical: 'center' },
+  // 낮은 버튼에서 글자가 아래로 치우쳐 보였다(5일차 폰 확인). 안드로이드 글꼴 위 여백을 빼고, 줄 높이는 주지 않는다.
+  // 줄 높이를 주면 아이폰에서 남는 공간이 글자 위에 붙어 글자가 내려갈 수 있다(두 번째 폰 확인에서도 어긋났다)
+  compactLabel: { fontSize: 16, includeFontPadding: false, textAlignVertical: 'center' },
   secondary: {
     height: 52,
     borderRadius: 14,
