@@ -100,7 +100,7 @@ export default function NewMemoryScreen() {
         ) : (
           <>
             {error ? <ErrorText>{error}</ErrorText> : null}
-            <PrimaryButton label={error ? '다시 올리기' : '올리기'} disabled={photos.length === 0} onPress={submit} compact />
+            <PrimaryButton label={error ? '다시 올리기' : '올리기'} disabled={photos.length === 0} onPress={submit} />
           </>
         )
       }

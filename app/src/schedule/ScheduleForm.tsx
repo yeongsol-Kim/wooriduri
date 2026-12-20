@@ -165,7 +165,7 @@ export function ScheduleForm({
 
   const footer = (
     <View style={styles.footer}>
-      <PrimaryButton label={submitLabel} busy={busy} onPress={() => onSubmit(values)} compact />
+      <PrimaryButton label={submitLabel} busy={busy} onPress={() => onSubmit(values)} />
     </View>
   );
 
