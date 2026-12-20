@@ -15,6 +15,7 @@ import com.wooriduri.schedule.dto.ScheduleKind;
 import com.wooriduri.schedule.dto.ScheduleResponse;
 import com.wooriduri.schedule.dto.UpdateScheduleRequest;
 import com.wooriduri.todo.TodoService;
+import com.wooriduri.todo.dto.TodoKind;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -23,7 +24,7 @@ import java.time.YearMonth;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 import java.util.regex.Pattern;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -140,14 +141,15 @@ public class ScheduleService {
             found.addAll(schedules.findCoupleInRange(viewer.coupleId(), firstDay, lastDay, from, to));
         }
         found.sort(CalendarDays.ORDER);
-        // 할 일은 체크 표시만 낸다. 날짜칸 색과 그날 일정 목록에는 영향이 없다(할 일 AC-11, 11-1)
-        Set<LocalDate> todoDays = todoService.openDueDates(viewer.me().id(), viewer.coupleId(), firstDay, lastDay);
+        // 할 일은 점만 낸다. 날짜칸 색과 그날 일정 목록에는 영향이 없다(할 일 AC-11, 11-1, 11-2)
+        Map<LocalDate, List<TodoKind>> todoDots =
+                todoService.openTodoDots(viewer.me().id(), viewer.coupleId(), firstDay, lastDay);
 
         return new CalendarMonth(
                 month,
                 timezone,
                 found.stream().map(schedule -> toResponse(schedule, viewer)).toList(),
-                CalendarDays.of(yearMonth, found, zone, schedule -> viewer.owner(schedule).role(), todoDays));
+                CalendarDays.of(yearMonth, found, zone, schedule -> viewer.owner(schedule).role(), todoDots));
     }
 
     /**
