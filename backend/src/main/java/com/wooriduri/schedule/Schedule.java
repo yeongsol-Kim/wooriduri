@@ -1,6 +1,7 @@
 package com.wooriduri.schedule;
 
 import com.wooriduri.schedule.dto.ScheduleKind;
+import com.wooriduri.schedule.dto.ScheduleVisibility;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -31,6 +32,11 @@ class Schedule {
 
     @Column(name = "owner_id", nullable = false)
     private Long ownerId;
+
+    /** 공개 범위(일정 AC-21~26). 나만 보기는 내 일정에만 있다(DB 규칙 ck_schedule_private_personal). */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 16)
+    private ScheduleVisibility visibility = ScheduleVisibility.SHARED;
 
     /** 우리 일정만 있다. */
     @Column(name = "couple_id")
@@ -72,8 +78,10 @@ class Schedule {
     protected Schedule() {
     }
 
-    Schedule(ScheduleKind kind, long ownerId, Long coupleId, ScheduleValues values, Instant now) {
+    Schedule(ScheduleKind kind, ScheduleVisibility visibility, long ownerId, Long coupleId, ScheduleValues values,
+            Instant now) {
         this.kind = kind;
+        this.visibility = visibility;
         this.ownerId = ownerId;
         this.coupleId = coupleId;
         this.createdAt = now;
@@ -91,6 +99,14 @@ class Schedule {
         this.memo = values.memo();
     }
 
+    void changeVisibility(ScheduleVisibility visibility) {
+        this.visibility = visibility;
+    }
+
+    boolean isPrivate() {
+        return visibility == ScheduleVisibility.PRIVATE;
+    }
+
     boolean isCouple() {
         return kind == ScheduleKind.COUPLE;
     }
@@ -101,6 +117,10 @@ class Schedule {
 
     ScheduleKind getKind() {
         return kind;
+    }
+
+    ScheduleVisibility getVisibility() {
+        return visibility;
     }
 
     long getOwnerId() {

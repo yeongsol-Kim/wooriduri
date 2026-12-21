@@ -339,7 +339,8 @@ export interface paths {
         put?: never;
         /**
          * 일정 등록
-         * @description 일정 AC-1~6. 우리 일정은 커플만 만들 수 있다(409 `COUPLE_REQUIRED`).
+         * @description 일정 AC-1~6, 21, 22, 26. 우리 일정은 커플만 만들 수 있다(409 `COUPLE_REQUIRED`).
+         *     `visibility`를 빼면 같이 보기(SHARED). 우리 일정을 나만 보기(PRIVATE)로 보내면 400.
          */
         post: operations["createSchedule"];
         delete?: never;
@@ -359,13 +360,15 @@ export interface paths {
         };
         /**
          * 일정 하나 보기
-         * @description 일정 AC-10, 19, 20. 현재 커플이 아닌 사람의 일정(다른 커플, 해제한 뒤의 예전 상대·우리 일정)은 403,
-         *     없는 일정은 404(2026-12-16 사람 결정).
+         * @description 일정 AC-10, 19, 20, 23. 현재 커플이 아닌 사람의 일정(다른 커플, 해제한 뒤의 예전 상대·우리 일정)은 403,
+         *     없는 일정은 404(2026-12-16 사람 결정). 상대의 나만 보기 일정은 403이 아니라 시간만 준다(`Schedule` 설명).
          */
         get: operations["getSchedule"];
         /**
          * 일정 수정
-         * @description 일정 AC-14, 16~18, 20. 종류(내 일정/우리 일정)는 바꿀 수 없다. 상대의 개인 일정은 403.
+         * @description 일정 AC-14, 16~18, 20, 25, 26. 종류(내 일정/우리 일정)는 바꿀 수 없다. 상대의 개인 일정은 403.
+         *     `visibility`를 빼면 원래 공개 범위를 그대로 둔다(예전 앱이 고쳐도 숨긴 일정이 드러나지 않게, 2026-12-21 사람 결정).
+         *     우리 일정을 나만 보기(PRIVATE)로 보내면 400.
          *     `version`이 서버와 다르면(그 사이 누가 고쳤으면) 409 `SCHEDULE_CONFLICT`.
          */
         put: operations["updateSchedule"];
@@ -767,6 +770,12 @@ export interface components {
          */
         ScheduleKind: "PERSONAL" | "COUPLE";
         /**
+         * @description 일정 공개 범위 (일정 AC-21~26). SHARED는 같이 보기, PRIVATE는 나만 보기(상대에게는 시간만).
+         *     나만 보기는 내 일정(PERSONAL)에만 쓸 수 있다
+         * @enum {string}
+         */
+        ScheduleVisibility: "SHARED" | "PRIVATE";
+        /**
          * @description 시간 일정(allDay=false)은 startAt 필수, endAt 선택(없으면 끝 미정).
          *     종일 일정(allDay=true)은 startDate, endDate 필수.
          *     맞지 않는 칸을 채우면 400 (일정 AC-3).
@@ -790,15 +799,22 @@ export interface components {
         };
         ScheduleInput: components["schemas"]["ScheduleFields"] & {
             kind: components["schemas"]["ScheduleKind"];
+            visibility?: components["schemas"]["ScheduleVisibility"];
         };
         UpdateScheduleRequest: components["schemas"]["ScheduleFields"] & {
             /** @description 불러올 때 받은 version. 서버와 다르면 409 (일정 AC-18) */
             version: number;
+            visibility?: components["schemas"]["ScheduleVisibility"];
         };
+        /**
+         * @description 상대의 나만 보기 일정이면(일정 AC-23) title은 서버가 넣은 "비공개 일정", location과 memo는 null이다.
+         *     시간과 날짜는 그대로 준다. 진짜 제목·장소·메모는 상대에게 보내지 않는다(2026-12-21 사람 결정)
+         */
         Schedule: components["schemas"]["ScheduleFields"] & {
             /** Format: int64 */
             id: number;
             kind: components["schemas"]["ScheduleKind"];
+            visibility: components["schemas"]["ScheduleVisibility"];
             /** @description 만든 사람 */
             owner: components["schemas"]["UserSummary"];
             /** @description 내가 수정·삭제할 수 있는지. 상대의 개인 일정이면 false */

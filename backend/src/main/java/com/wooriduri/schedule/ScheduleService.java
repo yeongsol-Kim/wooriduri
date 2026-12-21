@@ -13,6 +13,7 @@ import com.wooriduri.schedule.dto.CalendarMonth;
 import com.wooriduri.schedule.dto.ScheduleInput;
 import com.wooriduri.schedule.dto.ScheduleKind;
 import com.wooriduri.schedule.dto.ScheduleResponse;
+import com.wooriduri.schedule.dto.ScheduleVisibility;
 import com.wooriduri.schedule.dto.UpdateScheduleRequest;
 import com.wooriduri.todo.TodoService;
 import com.wooriduri.todo.dto.TodoKind;
@@ -55,13 +56,18 @@ public class ScheduleService {
         this.clock = clock;
     }
 
-    /** 일정 AC-1~6. 우리 일정은 커플만 만든다(409 COUPLE_REQUIRED). */
+    /** 상대의 나만 보기 일정에서 제목 자리에 넣는 값(일정 AC-23). 예전 앱도 그대로 보여 주게 서버가 넣는다. */
+    static final String HIDDEN_TITLE = "비공개 일정";
+
+    /** 일정 AC-1~6, 21, 22, 26. 우리 일정은 커플만 만든다(409 COUPLE_REQUIRED). 공개 범위를 빼면 같이 보기다. */
     @Transactional
     public ScheduleResponse create(long userId, ScheduleInput input) {
         if (input.kind() == null) {
             throw ApiException.invalidField("kind", "PERSONAL 또는 COUPLE이어야 합니다");
         }
         ScheduleValues values = ScheduleRules.check(input);
+        ScheduleVisibility visibility = input.visibility() == null ? ScheduleVisibility.SHARED : input.visibility();
+        ScheduleRules.checkVisibility(input.kind(), visibility);
         Viewer viewer = viewer(userId);
         Long coupleId = null;
         if (input.kind() == ScheduleKind.COUPLE) {
@@ -71,11 +77,11 @@ public class ScheduleService {
             coupleId = viewer.coupleId();
         }
         Schedule schedule = schedules.saveAndFlush(
-                new Schedule(input.kind(), userId, coupleId, values, clock.instant()));
+                new Schedule(input.kind(), visibility, userId, coupleId, values, clock.instant()));
         return toResponse(schedule, viewer);
     }
 
-    /** 일정 AC-10, 19, 20. 볼 수 없는 일정은 403, 없는 일정은 404. */
+    /** 일정 AC-10, 19, 20, 23. 볼 수 없는 일정은 403, 없는 일정은 404. 상대의 나만 보기 일정은 시간만 준다. */
     @Transactional(readOnly = true)
     public ScheduleResponse get(long userId, long scheduleId) {
         Schedule schedule = schedules.findById(scheduleId).orElseThrow(ApiException::notFound);
@@ -86,7 +92,10 @@ public class ScheduleService {
         return toResponse(schedule, viewer);
     }
 
-    /** 일정 AC-14, 16~18. 상대의 일정은 403, 그 사이 누가 고쳤으면 409 SCHEDULE_CONFLICT. */
+    /**
+     * 일정 AC-14, 16~18, 25, 26. 상대의 일정은 403, 그 사이 누가 고쳤으면 409 SCHEDULE_CONFLICT.
+     * 공개 범위를 빼면 원래 값을 그대로 둔다.
+     */
     @Transactional
     public ScheduleResponse update(long userId, long scheduleId, UpdateScheduleRequest request) {
         Viewer viewer = viewer(userId);
@@ -95,6 +104,9 @@ public class ScheduleService {
             throw ApiException.forbidden();
         }
         ScheduleValues values = ScheduleRules.check(request);
+        if (request.visibility() != null) {
+            ScheduleRules.checkVisibility(schedule.getKind(), request.visibility());
+        }
         if (request.version() == null) {
             throw ApiException.invalidField("version", "불러올 때 받은 version이 필요합니다");
         }
@@ -102,6 +114,9 @@ public class ScheduleService {
             throw new ApiException(ErrorCode.SCHEDULE_CONFLICT, "그 사이 일정이 바뀌었습니다. 다시 불러와 주세요");
         }
         schedule.change(values);
+        if (request.visibility() != null) {
+            schedule.changeVisibility(request.visibility());
+        }
         schedules.flush();
         return toResponse(schedule, viewer);
     }
@@ -199,18 +214,24 @@ public class ScheduleService {
                 });
     }
 
+    /**
+     * 일정 응답. 상대의 나만 보기 일정이면 제목·장소·메모를 보내지 않고 시간만 준다(일정 AC-23).
+     * 캘린더 날짜칸과 만날 시간 찾기는 이 응답이 아니라 일정 자체로 계산하므로 그대로다(AC-23, 24).
+     */
     private static ScheduleResponse toResponse(Schedule schedule, Viewer viewer) {
+        boolean hidden = schedule.isPrivate() && !viewer.isOwner(schedule);
         return new ScheduleResponse(
-                schedule.getTitle(),
+                hidden ? HIDDEN_TITLE : schedule.getTitle(),
                 schedule.isAllDay(),
                 schedule.getStartAt(),
                 schedule.getEndAt(),
                 schedule.getStartDate(),
                 schedule.getEndDate(),
-                schedule.getLocation(),
-                schedule.getMemo(),
+                hidden ? null : schedule.getLocation(),
+                hidden ? null : schedule.getMemo(),
                 schedule.getId(),
                 schedule.getKind(),
+                schedule.getVisibility(),
                 viewer.owner(schedule),
                 viewer.canEdit(schedule),
                 schedule.getVersion());

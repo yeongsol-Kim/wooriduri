@@ -4,6 +4,8 @@ import com.wooriduri.common.ApiException;
 import com.wooriduri.common.ErrorCode;
 import com.wooriduri.common.FieldError;
 import com.wooriduri.schedule.dto.ScheduleFields;
+import com.wooriduri.schedule.dto.ScheduleKind;
+import com.wooriduri.schedule.dto.ScheduleVisibility;
 import java.time.Duration;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
@@ -19,6 +21,13 @@ final class ScheduleRules {
     static final int MAX_DAYS = 30;
 
     private ScheduleRules() {
+    }
+
+    /** 나만 보기는 내 일정에만 쓴다(일정 AC-26). 어기면 400(VALIDATION_FAILED, 칸 visibility). */
+    static void checkVisibility(ScheduleKind kind, ScheduleVisibility visibility) {
+        if (kind == ScheduleKind.COUPLE && visibility == ScheduleVisibility.PRIVATE) {
+            throw ApiException.invalidField("visibility", "우리 일정은 나만 보기로 할 수 없습니다");
+        }
     }
 
     /** 규칙에 맞으면 저장할 값을, 아니면 어긴 항목을 모두 담아 400(VALIDATION_FAILED)을 던진다. */
