@@ -3,6 +3,7 @@ package com.wooriduri.schedule;
 import com.wooriduri.account.dto.PersonRole;
 import com.wooriduri.schedule.dto.CalendarDay;
 import com.wooriduri.schedule.dto.DayFill;
+import com.wooriduri.todo.dto.TodoKind;
 import java.time.LocalDate;
 import java.time.YearMonth;
 import java.time.ZoneId;
@@ -10,6 +11,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 
@@ -61,7 +63,7 @@ final class CalendarDays {
      * roleOf는 내 일정을 만든 사람의 색(역할)이다. todoDays는 완료하지 않은 할 일이 마감인 날이다(할 일 AC-11, 11-1).
      */
     static List<CalendarDay> of(YearMonth month, List<Schedule> schedules, ZoneId zone,
-            Function<Schedule, PersonRole> roleOf, Set<LocalDate> todoDays) {
+            Function<Schedule, PersonRole> roleOf, Map<LocalDate, List<TodoKind>> todoDots) {
         List<Span> spans = schedules.stream().map(s -> spanOf(s, zone)).toList();
         List<CalendarDay> days = new ArrayList<>();
         for (int day = 1; day <= month.lengthOfMonth(); day++) {
@@ -83,7 +85,8 @@ final class CalendarDays {
             }
             DayFill fill = fill(couple, personal);
             List<PersonRole> dots = fill == DayFill.COUPLE ? List.copyOf(personal) : List.of();
-            days.add(new CalendarDay(date, fill, dots, todoDays.contains(date), ids));
+            List<TodoKind> todos = todoDots.getOrDefault(date, List.of());
+            days.add(new CalendarDay(date, fill, dots, !todos.isEmpty(), List.copyOf(todos), ids));
         }
         return days;
     }

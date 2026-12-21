@@ -1,14 +1,18 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { type ReactNode, useState } from 'react';
+import { type ReactNode, type Ref, useEffect, useRef, useState } from 'react';
 import {
   Image,
+  Keyboard,
   KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
+  type ScrollViewInstance,
   StyleSheet,
   Text,
   TextInput,
+  type TextInputInstance,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -19,6 +23,7 @@ import { MemoryDateSheet, type MemoryDates } from '@/feed/MemoryDateSheet';
 import { MAX_PHOTOS } from '@/feed/picked';
 import { todayKey } from '@/schedule/dates';
 import { colors } from '@/ui/theme';
+import { useKeyboardShown } from '@/ui/useKeyboardShown';
 
 /** 작성 화면의 사진 한 장. uri는 고른 사진(작성) 또는 보기 URL(수정)이다. */
 export type FormPhoto = { key: string; uri: string };
@@ -46,6 +51,7 @@ export function MemoryForm({
   dateRequired,
   locked,
   bottom,
+  cover,
 }: {
   heading: string;
   photos: FormPhoto[];
@@ -59,10 +65,46 @@ export function MemoryForm({
   /** 올리는 중에는 고칠 수 없다. */
   locked: boolean;
   bottom: ReactNode;
+  /** 화면 전체를 덮는 것(고른 사진을 불러오는 중). */
+  cover?: ReactNode;
 }) {
   const { width } = useWindowDimensions();
   const [currentKey, setCurrentKey] = useState<string | null>(null);
   const [dateOpen, setDateOpen] = useState(false);
+  const keyboardShown = useKeyboardShown();
+  const scroll = useRef<ScrollViewInstance>(null);
+  const captionInput = useRef<TextInputInstance>(null);
+  const captionBottom = useRef(0);
+  const scrollHeight = useRef(0);
+  const captionFocused = useRef(false);
+
+  /**
+   * 안드로이드: 사진 설명칸을 누르면 스크롤이 확 내려가 사진이 안 보였다(5일차 폰 확인). 설명칸이 키보드에
+   * 가리지 않을 만큼만 내린다. 키보드가 올라온 뒤 스크롤 영역 높이가 줄어들 때 다시 맞춘다. 아이폰은 괜찮아서 두지 않는다.
+   */
+  const keepCaptionVisible = () => {
+    if (Platform.OS !== 'android' || !captionFocused.current || scrollHeight.current === 0) {
+      return;
+    }
+    const margin = 12;
+    const target = Math.max(0, captionBottom.current + margin - scrollHeight.current);
+    scroll.current?.scrollTo({ y: target, animated: false });
+  };
+  useEffect(() => {
+    if (Platform.OS !== 'android') {
+      return undefined;
+    }
+    const shown = Keyboard.addListener('keyboardDidShow', () => setTimeout(keepCaptionVisible, 0));
+    return () => shown.remove();
+  });
+
+  /** 사진 줄에서 사진을 누른다. 키보드가 올라와 있으면 내리지 않고, 그 사진 설명을 바로 쓰게 한다(5일차 폰 확인). */
+  const choose = (key: string) => {
+    setCurrentKey(key);
+    if (Keyboard.isVisible() && !locked) {
+      captionInput.current?.focus();
+    }
+  };
   const current = photos.find((photo) => photo.key === currentKey) ?? photos[0];
   const index = current ? photos.indexOf(current) : -1;
   const previewSize = Math.min(width, 520);
@@ -83,7 +125,15 @@ export function MemoryForm({
             {heading}
           </Text>
         </View>
-        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={styles.scroll}>
+        <ScrollView
+          ref={scroll}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={styles.scroll}
+          onLayout={(event) => {
+            scrollHeight.current = event.nativeEvent.layout.height;
+            keepCaptionVisible();
+          }}
+        >
           {current ? (
             <View style={[styles.preview, locked && styles.dim, { width: previewSize, height: previewSize }]}>
               <Image
@@ -102,16 +152,34 @@ export function MemoryForm({
             </View>
           )}
           {current ? (
-            <Field
-              label="이 사진 설명 (선택)"
-              value={values.captions[current.key] ?? ''}
-              limit={100}
-              placeholder="이 사진에 대해 적어 보세요"
-              editable={!locked}
-              onChangeText={(text) => set({ captions: { ...values.captions, [current.key]: text } })}
-            />
+            <View
+              onLayout={(event) => {
+                captionBottom.current = event.nativeEvent.layout.y + event.nativeEvent.layout.height;
+              }}
+            >
+              <Field
+                inputRef={captionInput}
+                label="이 사진 설명 (선택)"
+                value={values.captions[current.key] ?? ''}
+                limit={100}
+                placeholder="이 사진에 대해 적어 보세요"
+                editable={!locked}
+                onFocusChange={(focused) => {
+                  captionFocused.current = focused;
+                  if (focused) {
+                    setTimeout(keepCaptionVisible, 0);
+                  }
+                }}
+                onChangeText={(text) => set({ captions: { ...values.captions, [current.key]: text } })}
+              />
+            </View>
           ) : null}
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
+          <ScrollView
+            horizontal
+            keyboardShouldPersistTaps="handled"
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.strip}
+          >
             {photos.map((photo, i) => (
               // 고르기 버튼과 빼기 버튼은 형제로 둔다. 버튼 안에 버튼을 넣지 않는다(4일차 홈 카드에서 겪은 것)
               <View key={photo.key} style={[styles.thumb, locked && styles.dim]}>
@@ -119,7 +187,7 @@ export function MemoryForm({
                   accessibilityRole="button"
                   accessibilityLabel={`고른 사진 ${i + 1}`}
                   accessibilityState={{ selected: photo === current }}
-                  onPress={() => setCurrentKey(photo.key)}
+                  onPress={() => choose(photo.key)}
                   style={styles.fill}
                 >
                   <Image source={{ uri: photo.uri }} style={styles.fill} resizeMode="cover" />
@@ -190,8 +258,11 @@ export function MemoryForm({
             onChangeText={(content) => set({ content })}
           />
         </ScrollView>
-        <View style={styles.bottom}>{bottom}</View>
       </KeyboardAvoidingView>
+      {/* 아래 버튼은 키보드를 따라 올라오지 않는다. 글을 쓰다 큰 버튼을 누르게 됐다(5일차 폰 확인 뒤 사람 결정).
+          안드로이드는 키보드가 올라오면 화면이 줄어 버튼이 따라 올라오므로, 키보드가 있는 동안 숨긴다 */}
+      {keyboardShown ? null : <View style={styles.bottom}>{bottom}</View>}
+      {cover}
       <MemoryDateSheet
         visible={dateOpen}
         value={values.dates}
@@ -207,20 +278,24 @@ export function MemoryForm({
 }
 
 function Field({
+  inputRef,
   label,
   value,
   limit,
   placeholder,
   editable,
   multiline,
+  onFocusChange,
   onChangeText,
 }: {
+  inputRef?: Ref<TextInputInstance>;
   label: string;
   value: string;
   limit: number;
   placeholder: string;
   editable: boolean;
   multiline?: boolean;
+  onFocusChange?: (focused: boolean) => void;
   onChangeText: (text: string) => void;
 }) {
   const [focused, setFocused] = useState(false);
@@ -233,6 +308,7 @@ function Field({
         </Text>
       </View>
       <TextInput
+        ref={inputRef}
         accessibilityLabel={label}
         value={value}
         maxLength={limit}
@@ -240,8 +316,14 @@ function Field({
         placeholderTextColor={colors.disabled}
         editable={editable}
         multiline={multiline}
-        onFocus={() => setFocused(true)}
-        onBlur={() => setFocused(false)}
+        onFocus={() => {
+          setFocused(true);
+          onFocusChange?.(true);
+        }}
+        onBlur={() => {
+          setFocused(false);
+          onFocusChange?.(false);
+        }}
         onChangeText={onChangeText}
         style={[styles.input, styles.inputText, multiline && styles.tall, focused && styles.focused, !editable && styles.lockedText]}
       />

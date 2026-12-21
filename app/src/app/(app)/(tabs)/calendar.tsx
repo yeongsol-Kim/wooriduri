@@ -9,7 +9,7 @@ import { takeCalendarFocus } from '@/schedule/calendarFocus';
 import { longDate, monthOf, monthTitle, shiftMonth, todayKey } from '@/schedule/dates';
 import { MonthGrid, ScheduleRow } from '@/schedule/ui';
 import { useCalendarMonth } from '@/schedule/useCalendarMonth';
-import { colors, personColors } from '@/ui/theme';
+import { colors, personColors, todoDotColors } from '@/ui/theme';
 
 /** T-02 캘린더 (일정 AC-7~13, 19) */
 export default function CalendarScreen() {
@@ -111,13 +111,13 @@ export default function CalendarScreen() {
   );
 }
 
-/** 색 설명. 커플이 아니면 내 일정(주황)만 있다(일정 명세 "캘린더 화면"). 체크는 할 일 마감(할 일 AC-11). */
+/** 색 설명. 커플이 아니면 내 일정(주황)만 있다(일정 명세 "캘린더 화면"). 작은 점은 할 일 마감(할 일 AC-11-2). */
 function Legend({ couple }: { couple: Me['couple'] }) {
   if (!couple) {
     return (
       <View style={styles.legend}>
         <LegendItem color={personColors.INVITER.fill} label="내 일정" />
-        <TodoLegend />
+        <TodoLegend color={todoDotColors.PERSONAL} label="내 할 일" />
       </View>
     );
   }
@@ -128,16 +128,17 @@ function Legend({ couple }: { couple: Me['couple'] }) {
       <LegendItem color={personColors.INVITER.fill} label={inviter.nickname} />
       <LegendItem color={personColors.INVITEE.fill} label={invitee.nickname} />
       <LegendItem color={personColors.COUPLE.fill} label="우리" />
-      <TodoLegend />
+      <TodoLegend color={todoDotColors.COUPLE} label="우리 할 일" />
+      <TodoLegend color={todoDotColors.PERSONAL} label="내 할 일" />
     </View>
   );
 }
 
-function TodoLegend() {
+function TodoLegend({ color, label }: { color: string; label: string }) {
   return (
     <View style={styles.legendItem}>
-      <Ionicons name="checkmark" size={14} color={colors.accent} />
-      <Text style={styles.legendLabel}>할 일 마감</Text>
+      <View style={[styles.todoDot, { backgroundColor: color }]} />
+      <Text style={styles.legendLabel}>{label}</Text>
     </View>
   );
 }
@@ -160,6 +161,7 @@ const styles = StyleSheet.create({
   legend: { flexDirection: 'row', justifyContent: 'center', gap: 16 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   swatch: { width: 12, height: 12, borderRadius: 4 },
+  todoDot: { width: 6, height: 6, borderRadius: 3 },
   legendLabel: { fontSize: 13, color: colors.subtext },
   state: { alignItems: 'center', gap: 8, paddingTop: 28 },
   stateTitle: { fontSize: 16, fontWeight: '700', color: colors.text },

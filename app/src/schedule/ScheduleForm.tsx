@@ -1,7 +1,17 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { type ReactNode, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { type ReactNode, useRef, useState } from 'react';
+import {
+  KeyboardAvoidingView,
+  Pressable,
+  ScrollView,
+  type ScrollViewInstance,
+  StyleSheet,
+  Switch,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import type { components } from '@/api/schema';
@@ -9,6 +19,7 @@ import { addMinutes, clockKorean, localDateOf, minutesOf, shortDate, toInstant }
 import { DatePickerSheet, TimePickerSheet } from '@/schedule/pickers';
 import type { Schedule, ScheduleKind } from '@/schedule/types';
 import { ErrorText, PrimaryButton } from '@/ui/components';
+import { useKeyboardShown } from '@/ui/useKeyboardShown';
 import { colors } from '@/ui/theme';
 
 type ScheduleFields = components['schemas']['ScheduleFields'];
@@ -118,6 +129,18 @@ export function ScheduleForm({
 }) {
   const [values, setValues] = useState(initial);
   const [picker, setPicker] = useState<Picker>(null);
+  const keyboardShown = useKeyboardShown();
+  // 마지막 칸인 메모를 쓸 때는 저장 버튼이 키보드 위로 따라온다. 다른 칸을 쓸 때는 숨긴다(5일차 폰 확인 뒤 사람 결정)
+  const [memoFocused, setMemoFocused] = useState(false);
+  // 메모는 마지막 칸이라, 메모를 쓸 때는 화면도 맨 아래로 따라가 키보드 위 저장 버튼에 메모 칸이 가리지 않게 한다.
+  // 키보드가 올라오거나 버튼이 들어와 스크롤 영역이 줄어들 때마다 다시 맞춘다(5일차 폰 확인 뒤 사람 결정)
+  const scroll = useRef<ScrollViewInstance>(null);
+  const followMemo = useRef(false);
+  const showMemo = () => {
+    if (followMemo.current) {
+      scroll.current?.scrollToEnd({ animated: true });
+    }
+  };
   const set = (patch: Partial<FormValues>) => setValues((current) => ({ ...current, ...patch }));
 
   const toggleAllDay = (allDay: boolean) => {
@@ -140,6 +163,12 @@ export function ScheduleForm({
   const startError = errors.fields.startAt ?? errors.fields.startDate;
   const endError = errors.fields.endAt ?? errors.fields.endDate;
 
+  const footer = (
+    <View style={styles.footer}>
+      <PrimaryButton label={submitLabel} busy={busy} onPress={() => onSubmit(values)} />
+    </View>
+  );
+
   return (
     <SafeAreaView style={styles.safe}>
       <View style={styles.bar}>
@@ -151,8 +180,14 @@ export function ScheduleForm({
         </Text>
         <View style={styles.close} />
       </View>
-      <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+      {/* 두 플랫폼 모두 padding이어야 안드로이드(edge-to-edge)에서도 입력칸이 키보드 위로 온다(Expo 키보드 가이드) */}
+      <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
+        <ScrollView
+          ref={scroll}
+          contentContainerStyle={styles.body}
+          keyboardShouldPersistTaps="handled"
+          onLayout={showMemo}
+        >
           {kindLocked ? (
             <View style={styles.lockedKind}>
               <View style={styles.segment}>
@@ -268,16 +303,25 @@ export function ScheduleForm({
               onChangeText={(memo) => set({ memo })}
               placeholder="메모를 남겨 보세요"
               placeholderTextColor="#80868B"
+              onFocus={() => {
+                followMemo.current = true;
+                setMemoFocused(true);
+                setTimeout(showMemo, 0);
+              }}
+              onBlur={() => {
+                followMemo.current = false;
+                setMemoFocused(false);
+              }}
               multiline
               style={[styles.input, styles.memo, errors.fields.memo && styles.inputError]}
             />
           </Field>
           {errors.general ? <ErrorText>{errors.general}</ErrorText> : null}
         </ScrollView>
-        <View style={styles.footer}>
-          <PrimaryButton label={submitLabel} busy={busy} onPress={() => onSubmit(values)} />
-        </View>
+        {memoFocused ? footer : null}
       </KeyboardAvoidingView>
+      {/* 다른 칸을 쓰는 동안 저장 버튼은 키보드를 따라오지 않는다. 글을 쓰다 누르게 됐다(5일차 폰 확인 뒤 사람 결정) */}
+      {!memoFocused && !keyboardShown ? footer : null}
 
       <DatePickerSheet
         visible={picker === 'startDate' || picker === 'endDate'}

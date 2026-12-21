@@ -23,6 +23,43 @@ Lightsail 서울 리전 한 대에 API 서버, PostgreSQL, Redis, Caddy(HTTPS)�
 5. 서버에 Docker Engine과 Compose 플러그인을 설치한다. Docker 공식 문서의 "Install Docker Engine on Ubuntu"(apt 저장소 방식)를 따르고, `sudo usermod -aG docker ubuntu` 후 다시 접속한다.
 6. 서버에 `~/wooriduri/.env`를 만든다(`.env.example` 참고). 비밀 값은 서버에서 `openssl rand -hex 32`로 만들고 어디에도 커밋하지 않는다.
 
+## 처음 한 번: 사진 저장소(S3) 만들기 (사람이 한다)
+
+추억 사진은 앱이 S3에 직접 올리고, 서버는 짧은 URL만 발급한다(ADR-0003). 서버에는 그 버킷만 쓰는 키를 준다.
+
+1. S3 콘솔에서 버킷을 만든다.
+   - 리전: 서울(ap-northeast-2)
+   - 이름: S3 전체에서 하나뿐인 이름. 예: `wooriduri-photos-<임의 문자열>`
+   - 객체 소유권: ACL 비활성화(기본값)
+   - **퍼블릭 액세스 차단: 네 가지 모두 켠다(기본값).** 사진은 서버가 발급한 URL로만 본다
+   - 버전 관리: 끈다(기본값). 켜면 지운 사진이 이전 버전으로 남는다
+   - 암호화: SSE-S3(기본값)
+2. IAM 콘솔에서 사용자를 만든다. 예: `wooriduri-api`. 콘솔 접근은 주지 않는다.
+3. 그 사용자에게 인라인 정책을 붙인다. `<버킷 이름>`을 바꾼다.
+
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [
+       {
+         "Effect": "Allow",
+         "Action": ["s3:PutObject", "s3:GetObject", "s3:DeleteObject"],
+         "Resource": "arn:aws:s3:::<버킷 이름>/couples/*"
+       },
+       {
+         "Effect": "Allow",
+         "Action": "s3:ListBucket",
+         "Resource": "arn:aws:s3:::<버킷 이름>"
+       }
+     ]
+   }
+   ```
+
+   - `PutObject`: 앱이 업로드 URL로 올린다. `GetObject`: 보기 URL과 서버의 크기 확인(HEAD). `DeleteObject`: 게시물 삭제와 정리 작업
+   - `ListBucket`이 없으면 아직 안 올라온 사진을 확인할 때 S3가 404 대신 403을 준다. 서버는 403을 "없음"으로 보지 않아 게시물 만들기가 에러가 된다
+4. 그 사용자의 보안 자격 증명에서 액세스 키를 만든다(사용 사례: AWS 외부에서 실행되는 애플리케이션).
+5. 서버의 `~/wooriduri/.env`에 `STORAGE_BUCKET`, `STORAGE_ACCESS_KEY`, `STORAGE_SECRET_KEY`를 적는다. 키는 서버 `.env` 말고 어디에도 적거나 커밋하지 않는다.
+
 ## 올리기
 
 ```bash

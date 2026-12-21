@@ -34,18 +34,18 @@ interface TodoRepository extends JpaRepository<Todo, Long> {
             """)
     long countOpenCouple(@Param("coupleId") long coupleId);
 
-    /** 사람의 미완료 개인 할 일 중 기간 안에 마감인 것의 마감일(할 일 AC-11, 11-1). */
+    /** 사람의 미완료 개인 할 일 중 기간 안에 마감인 것의 마감일. 할 일 하나에 하나(할 일 AC-11, 11-1, 11-2). */
     @Query("""
-            select distinct t.dueDate from Todo t
+            select t.dueDate from Todo t
             where t.kind = com.wooriduri.todo.dto.TodoKind.PERSONAL and t.ownerId = :ownerId and t.doneAt is null
               and t.dueDate between :firstDay and :lastDay
             """)
     List<LocalDate> findOpenPersonalDueDates(@Param("ownerId") long ownerId,
             @Param("firstDay") LocalDate firstDay, @Param("lastDay") LocalDate lastDay);
 
-    /** 커플의 미완료 우리 할 일 중 기간 안에 마감인 것의 마감일. */
+    /** 커플의 미완료 우리 할 일 중 기간 안에 마감인 것의 마감일. 할 일 하나에 하나. */
     @Query("""
-            select distinct t.dueDate from Todo t
+            select t.dueDate from Todo t
             where t.kind = com.wooriduri.todo.dto.TodoKind.COUPLE and t.coupleId = :coupleId and t.doneAt is null
               and t.dueDate between :firstDay and :lastDay
             """)

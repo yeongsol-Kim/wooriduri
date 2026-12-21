@@ -17,9 +17,9 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,6 +35,8 @@ public class TodoService {
     static final int TITLE_MAX = 50;
     /** 사람마다 미완료 개인 할 일, 커플마다 미완료 우리 할 일의 최대 개수(할 일 정책 값). */
     static final int OPEN_LIMIT = 200;
+    /** 캘린더 날짜칸 하나에 찍는 할 일 점의 최대 개수(할 일 AC-11-2). */
+    static final int CALENDAR_DOTS_MAX = 3;
 
     /** 개수를 세고 만드는 동안 같은 사람(커플)의 만들기를 줄 세우는 잠금의 이름표(pg_advisory_xact_lock 첫 값). */
     private static final int LOCK_PERSONAL = 7001;
@@ -153,16 +155,25 @@ public class TodoService {
     }
 
     /**
-     * 캘린더 체크 표시(할 일 AC-11, 11-1). 기간 안에 마감인 완료하지 않은 할 일의 마감일:
-     * 그 사람의 개인 할 일과, coupleId가 있으면 그 커플의 우리 할 일. 상대의 개인 할 일은 넣지 않는다.
+     * 캘린더 할 일 점(할 일 AC-11, 11-1, 11-2). 기간 안에 마감인 완료하지 않은 할 일을 날짜별로 하나에 점 하나씩:
+     * coupleId가 있으면 그 커플의 우리 할 일 먼저, 그다음 그 사람의 개인 할 일. 합쳐 {@value #CALENDAR_DOTS_MAX}개까지.
+     * 상대의 개인 할 일은 넣지 않는다. 점이 없는 날은 맵에 없다.
      */
     @Transactional(readOnly = true)
-    public Set<LocalDate> openDueDates(long userId, Long coupleId, LocalDate firstDay, LocalDate lastDay) {
-        Set<LocalDate> dates = new HashSet<>(todos.findOpenPersonalDueDates(userId, firstDay, lastDay));
+    public Map<LocalDate, List<TodoKind>> openTodoDots(long userId, Long coupleId, LocalDate firstDay, LocalDate lastDay) {
+        Map<LocalDate, List<TodoKind>> dots = new HashMap<>();
         if (coupleId != null) {
-            dates.addAll(todos.findOpenCoupleDueDates(coupleId, firstDay, lastDay));
+            todos.findOpenCoupleDueDates(coupleId, firstDay, lastDay).forEach(date -> addDot(dots, date, TodoKind.COUPLE));
         }
-        return dates;
+        todos.findOpenPersonalDueDates(userId, firstDay, lastDay).forEach(date -> addDot(dots, date, TodoKind.PERSONAL));
+        return dots;
+    }
+
+    private static void addDot(Map<LocalDate, List<TodoKind>> dots, LocalDate date, TodoKind kind) {
+        List<TodoKind> day = dots.computeIfAbsent(date, ignored -> new ArrayList<>());
+        if (day.size() < CALENDAR_DOTS_MAX) {
+            day.add(kind);
+        }
     }
 
     private Todo editable(Viewer viewer, long todoId) {

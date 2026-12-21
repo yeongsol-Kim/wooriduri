@@ -5,6 +5,7 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from '
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { MAX_PHOTOS, pendingPicks, pickPhotos } from '@/feed/picked';
+import { PickingCover } from '@/feed/PickingCover';
 import { type NameOf, PostCard } from '@/feed/ui';
 import { useFeed } from '@/feed/useFeed';
 import { useSession } from '@/session/SessionProvider';
@@ -32,12 +33,21 @@ export default function MemoriesScreen() {
     }
   }, [feed.status, hasCouple, reloadMe]);
 
-  /** 사진 고르기 창은 버튼을 누른 순간에 연다(웹). 고르면 작성 화면으로. */
+  const [picking, setPicking] = useState(false);
+  /** 사진 고르기 창은 버튼을 누른 순간에 연다(웹). 고른 사진을 받는 동안 덮개를 보이고, 고르면 작성 화면으로. */
   const write = async () => {
-    const photos = await pickPhotos(MAX_PHOTOS);
-    if (photos.length > 0) {
-      pendingPicks.set(photos);
-      router.push('/memory/new');
+    if (picking) {
+      return;
+    }
+    setPicking(true);
+    try {
+      const photos = await pickPhotos(MAX_PHOTOS);
+      if (photos.length > 0) {
+        pendingPicks.set(photos);
+        router.push('/memory/new');
+      }
+    } finally {
+      setPicking(false);
     }
   };
 
@@ -126,6 +136,7 @@ export default function MemoriesScreen() {
           }
         />
       ) : null}
+      <PickingCover visible={picking} />
     </SafeAreaView>
   );
 }

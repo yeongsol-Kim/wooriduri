@@ -6,6 +6,7 @@ import { api, orNoResponse } from '@/api/client';
 import { memoryError } from '@/api/errors';
 import { MemoryForm, type MemoryValues } from '@/feed/MemoryForm';
 import { MAX_PHOTOS, pendingPicks, type PickedPhoto, pickPhotos } from '@/feed/picked';
+import { PickingCover } from '@/feed/PickingCover';
 import { type UploadProgress, uploadPhotos } from '@/feed/upload';
 import { ErrorText, PrimaryButton } from '@/ui/components';
 import { colors } from '@/ui/theme';
@@ -15,6 +16,7 @@ const blank = (text: string) => (text.trim() === '' ? null : text);
 /** D-04 추억 남기기 (피드 AC-1~9, 23~27). 사진은 추억 탭에서 고른 뒤 들어온다. */
 export default function NewMemoryScreen() {
   const [photos, setPhotos] = useState<PickedPhoto[]>(() => pendingPicks.take());
+  const [picking, setPicking] = useState(false);
   const [values, setValues] = useState<MemoryValues>({
     captions: {},
     title: '',
@@ -67,9 +69,18 @@ export default function NewMemoryScreen() {
       onChange={setValues}
       onRemove={(key) => setPhotos(photos.filter((photo) => photo.key !== key))}
       onAdd={async () => {
-        const more = await pickPhotos(MAX_PHOTOS - photos.length);
-        setPhotos([...photos, ...more]);
+        if (picking) {
+          return;
+        }
+        setPicking(true);
+        try {
+          const more = await pickPhotos(MAX_PHOTOS - photos.length);
+          setPhotos((current) => [...current, ...more]);
+        } finally {
+          setPicking(false);
+        }
       }}
+      cover={<PickingCover visible={picking} />}
       dateRequired={false}
       locked={busy}
       bottom={

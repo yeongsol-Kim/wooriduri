@@ -8,7 +8,7 @@ import { PrimaryButton, SecondaryButton } from '@/ui/components';
 import { colors } from '@/ui/theme';
 
 /**
- * 마감일 고르기(스토리보드 D06-Due, 결정 6). 날짜를 누르고 저장하거나, "마감일 없음"으로 뺀다.
+ * 마감일 고르기(스토리보드 D06-Due, 결정 6). 날짜를 누르고 확인을 누르거나, "마감일 없음"으로 뺀다(확인 문구는 5일차 폰 확인 뒤 사람 결정).
  * 지난 날짜도 고를 수 있다(명세에 제한이 없다).
  */
 export function DueDateSheet({
@@ -81,7 +81,7 @@ export function DueDateSheet({
           <SecondaryButton label="마감일 없음" onPress={() => onPick(null)} />
         </View>
         <View style={styles.flex}>
-          <PrimaryButton label="저장" disabled={!picked} onPress={() => onPick(picked)} />
+          <PrimaryButton label="확인" disabled={!picked} onPress={() => onPick(picked)} />
         </View>
       </View>
     </BottomSheet>

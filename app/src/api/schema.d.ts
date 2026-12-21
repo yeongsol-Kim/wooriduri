@@ -827,6 +827,11 @@ export interface components {
             /** @description 그날 마감인 완료하지 않은 할 일이 있는지 (할 일 AC-11, 11-1). 색에는 영향이 없다 */
             hasTodo: boolean;
             /**
+             * @description 날짜 숫자 아래 찍을 할 일 점 (할 일 AC-11-2). 그날 마감인 완료하지 않은 할 일 하나에 하나,
+             *     우리 할 일(COUPLE) 먼저 그다음 내 개인 할 일(PERSONAL), 합쳐 최대 3개. 상대의 개인 할 일은 넣지 않는다
+             */
+            todoDots: components["schemas"]["TodoKind"][];
+            /**
              * @description 그날에 속하는 일정의 id (`schedules`에 있는 것). 날짜를 누르면 보일 목록이다.
              *     어느 날에 속하는지는 날짜칸 색과 같은 규칙으로 서버가 정한다(일정 명세 "캘린더 화면").
              *     순서는 종일 일정 먼저, 그다음 시작 시각 순. 앱은 날짜 계산을 하지 않는다(2026-12-16 사람 결정)
