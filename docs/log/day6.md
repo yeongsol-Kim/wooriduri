@@ -146,5 +146,5 @@
 - AI가 확인한 것
   - 남은 디스크가 54GB에서 37GB로 줄었다. 내역은 iOS 런타임 이미지 7.8GB, 시뮬레이터 캐시 3.8GB(실행하면서 만들어진다), Xcode 첫 실행 구성 요소다. 받기만 하고 남은 파일은 없었다
   - 메모리 때문에 Android 에뮬레이터를 끄고 iPhone 17 시뮬레이터를 켰다. Maestro의 iOS 드라이버는 처음 설치할 때 기본 대기 시간 안에 뜨지 않았다. `MAESTRO_DRIVER_STARTUP_TIMEOUT=240000`으로 늘리자 홈 화면을 읽었다
-- 남은 것: **Command Line Tools 지우기(사람)**. 이제 git과 컴파일러가 Xcode에서 돌므로 `/Library/Developer/CommandLineTools`(1.8GB)는 쓰지 않는다
+- 사람이 `/Library/Developer/CommandLineTools`(1.8GB)를 지웠다. 그 뒤에도 git 2.50.1, clang(Xcode), Homebrew가 그대로 도는 것을 AI가 확인했다
 - 브랜치: PR #27이 머지되어 기록은 새 브랜치 `day6/e2e-setup`에 이어 적는다
