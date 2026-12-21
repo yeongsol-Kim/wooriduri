@@ -26,6 +26,11 @@ record Viewer(UserSummary me, UserSummary partner, Long coupleId) {
         return isMe(schedule.getOwnerId());
     }
 
+    /** 내가 만든 일정인지. */
+    boolean isOwner(Schedule schedule) {
+        return isMe(schedule.getOwnerId());
+    }
+
     /** 보이는 일정을 만든 사람. 보이는 일정은 나 아니면 현재 상대가 만든 것이다. */
     UserSummary owner(Schedule schedule) {
         if (isMe(schedule.getOwnerId())) {

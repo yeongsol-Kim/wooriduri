@@ -63,7 +63,7 @@ export default function EditScheduleScreen() {
     const { data, error } = await orNoResponse(
       api.PUT('/schedules/{scheduleId}', {
         params: { path: { scheduleId: schedule.id } },
-        body: { ...fieldsOf(values), version: schedule.version },
+        body: { ...fieldsOf(values), visibility: values.visibility, version: schedule.version },
       }),
     );
     setBusy(false);
@@ -97,6 +97,7 @@ export default function EditScheduleScreen() {
         initial={valuesOf(schedule)}
         kindLocked
         coupleAvailable={Boolean(me?.couple)}
+        partnerName={me?.couple?.partner.nickname}
         errors={errors}
         busy={busy}
         onSubmit={submit}

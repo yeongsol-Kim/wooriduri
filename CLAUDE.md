@@ -70,7 +70,7 @@ openapi.yaml API 계약
 
 | 장치 | 동작 |
 | --- | --- |
-| `hooks/guard-tests.mjs` | 기존 테스트 파일을 고치거나 지우려 하면 사람에게 승인을 요청한다 |
+| `hooks/guard-tests.mjs` | 기존 테스트 파일을 고치거나 지우려 하면 막는다. 권한 모드가 default·plan일 때만 사람에게 승인을 요청한다 |
 | `hooks/run-tests-on-stop.mjs` | 작업을 끝내려 할 때 바뀐 쪽(백엔드, 앱)의 테스트를 돌린다. 실패하면 끝낼 수 없다 |
 | `settings.json`의 `permissions.deny` | main 직접 push, force push를 막는다 |
 | `/impact` | 코드를 바꾸기 전 영향 분석 (5장 2번) |
