@@ -135,3 +135,16 @@
 - 메모리: 이 맥은 8GB다. 에뮬레이터, 시뮬레이터, Docker, 서버를 한꺼번에 켜지 않고 하나씩 쓴다
 - 훅 오탐 한 번 더: `.maestro`가 들어간 명령이 막혔다(2번). 훅이 `.maestro`를 E2E 테스트 경로로 보기 때문이다. Maestro 프로그램을 `~/.maestro`가 아닌 `~/.local/maestro`에 둔 데는 이 이유도 있다
 - 디스크: 68GB → 59GB(Android SDK 5.7GB, 에뮬레이터 1.2GB, Maestro 0.4GB 등)
+
+## E2E 환경: iOS 시뮬레이터 (12/22 00:28)
+
+- 사람이 한 일
+  - App Store에서 Xcode 26.3을 설치했다(4.7GB)
+  - `sudo xcodebuild -license`와 `-runFirstLaunch`를 실행했다
+  - Xcode에서 iOS 26.3 시뮬레이터를 받았다
+- AI가 찾은 것: Xcode가 설치되자 개발 도구 경로(`xcode-select`)가 Xcode로 바뀌었다. 그런데 라이선스에 동의하기 전까지는 git도 "라이선스에 동의하지 않았다"며 멈췄다. 동의한 뒤 git 2.50.1과 clang이 Xcode에서 도는 것을 확인했다
+- AI가 확인한 것
+  - 남은 디스크가 54GB에서 37GB로 줄었다. 내역은 iOS 런타임 이미지 7.8GB, 시뮬레이터 캐시 3.8GB(실행하면서 만들어진다), Xcode 첫 실행 구성 요소다. 받기만 하고 남은 파일은 없었다
+  - 메모리 때문에 Android 에뮬레이터를 끄고 iPhone 17 시뮬레이터를 켰다. Maestro의 iOS 드라이버는 처음 설치할 때 기본 대기 시간 안에 뜨지 않았다. `MAESTRO_DRIVER_STARTUP_TIMEOUT=240000`으로 늘리자 홈 화면을 읽었다
+- 남은 것: **Command Line Tools 지우기(사람)**. 이제 git과 컴파일러가 Xcode에서 돌므로 `/Library/Developer/CommandLineTools`(1.8GB)는 쓰지 않는다
+- 브랜치: PR #27이 머지되어 기록은 새 브랜치 `day6/e2e-setup`에 이어 적는다
