@@ -131,7 +131,7 @@
 - 남은 것
   - **Xcode(사람)**: App Store에서 설치하고, 라이선스 동의와 iOS 시뮬레이터 받기까지 한다
   - **Command Line Tools 지우기(사람)**: `/Library/Developer/CommandLineTools`(1.8GB)는 지금 git과 Homebrew가 쓰고 있다. Xcode를 설치해서 git이 되는 것을 확인한 뒤에 지운다. 관리자 비밀번호가 필요하다
-  - 터미널에서 `maestro`를 바로 쓰려면 `~/.zshrc`에 PATH와 `MAESTRO_CLI_NO_ANALYTICS=1`(익명 통계 끄기)을 넣어야 한다. AI는 셸 설정을 고치지 않았다
+  - 사람 결정: `~/.zshrc`에 Maestro PATH와 `MAESTRO_CLI_NO_ANALYTICS=1`(익명 통계 끄기)을 넣는다. AI가 넣고 새 셸에서 `maestro --version` 2.14.0을 확인했다
 - 메모리: 이 맥은 8GB다. 에뮬레이터, 시뮬레이터, Docker, 서버를 한꺼번에 켜지 않고 하나씩 쓴다
 - 훅 오탐 한 번 더: `.maestro`가 들어간 명령이 막혔다(2번). 훅이 `.maestro`를 E2E 테스트 경로로 보기 때문이다. Maestro 프로그램을 `~/.maestro`가 아닌 `~/.local/maestro`에 둔 데는 이 이유도 있다
 - 디스크: 68GB → 59GB(Android SDK 5.7GB, 에뮬레이터 1.2GB, Maestro 0.4GB 등)
