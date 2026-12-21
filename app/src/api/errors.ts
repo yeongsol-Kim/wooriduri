@@ -37,6 +37,8 @@ const SCHEDULE_FIELDS: Record<string, string> = {
   endDate: '끝 날짜는 시작 날짜와 같거나 뒤, 30일 안이어야 해요',
   location: '장소는 50자까지 쓸 수 있어요',
   memo: '메모는 500자까지 쓸 수 있어요',
+  // 나만 보기 스토리보드(2026-12-21). 화면은 우리 일정에서 스위치를 숨기므로 보통은 나오지 않는다(일정 AC-26)
+  visibility: '우리 일정은 나만 보기로 할 수 없어요',
 };
 
 const SCHEDULE: Partial<Record<ErrorCode, string>> = {

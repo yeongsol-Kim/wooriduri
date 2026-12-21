@@ -17,7 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { components } from '@/api/schema';
 import { addMinutes, clockKorean, localDateOf, minutesOf, shortDate, toInstant } from '@/schedule/dates';
 import { DatePickerSheet, TimePickerSheet } from '@/schedule/pickers';
-import type { Schedule, ScheduleKind } from '@/schedule/types';
+import type { Schedule, ScheduleKind, ScheduleVisibility } from '@/schedule/types';
 import { ErrorText, PrimaryButton } from '@/ui/components';
 import { useKeyboardShown } from '@/ui/useKeyboardShown';
 import { colors } from '@/ui/theme';
@@ -27,6 +27,8 @@ type ScheduleFields = components['schemas']['ScheduleFields'];
 /** 입력 화면의 값. 시각은 기기 시간대의 날짜와 0시부터 센 분으로 들고 있다가 보낼 때 UTC 시각으로 바꾼다. */
 export type FormValues = {
   kind: ScheduleKind;
+  /** 공개 범위. 나만 보기는 내 일정에만 쓴다(일정 AC-21, 26). */
+  visibility: ScheduleVisibility;
   title: string;
   allDay: boolean;
   startDate: string;
@@ -45,6 +47,8 @@ export const noErrors: FormErrors = { fields: {}, general: null };
 export function newValues(date: string, startMinutes: number): FormValues {
   return {
     kind: 'PERSONAL',
+    // 기본은 같이 보기(일정 AC-22)
+    visibility: 'SHARED',
     title: '',
     allDay: false,
     startDate: date,
@@ -63,6 +67,7 @@ export function valuesOf(schedule: Schedule): FormValues {
     return {
       ...newValues(schedule.startDate, 19 * 60),
       kind: schedule.kind,
+      visibility: schedule.visibility,
       title: schedule.title,
       allDay: true,
       endDate: schedule.endDate,
@@ -75,6 +80,7 @@ export function valuesOf(schedule: Schedule): FormValues {
   const startMinutes = minutesOf(start);
   return {
     kind: schedule.kind,
+    visibility: schedule.visibility,
     title: schedule.title,
     allDay: false,
     startDate,
@@ -113,6 +119,7 @@ export function ScheduleForm({
   initial,
   kindLocked,
   coupleAvailable,
+  partnerName,
   errors,
   busy,
   onSubmit,
@@ -123,6 +130,8 @@ export function ScheduleForm({
   /** 수정 화면. 종류는 바꿀 수 없다(계약). */
   kindLocked: boolean;
   coupleAvailable: boolean;
+  /** 나만 보기 설명에 쓰는 상대 닉네임. 커플이 아니면 없다. */
+  partnerName?: string;
   errors: FormErrors;
   busy: boolean;
   onSubmit: (values: FormValues) => void;
@@ -207,12 +216,39 @@ export function ScheduleForm({
                   label="우리 일정"
                   on={values.kind === 'COUPLE'}
                   disabled={!coupleAvailable}
-                  onPress={() => set({ kind: 'COUPLE' })}
+                  // 우리 일정은 나만 보기를 쓸 수 없어 같이 보기로 되돌린다(나만 보기 스토리보드 결정 2, 일정 AC-26)
+                  onPress={() => set({ kind: 'COUPLE', visibility: 'SHARED' })}
                 />
               </View>
               {!coupleAvailable ? <Text style={styles.note}>연인과 연결하면 우리 일정을 만들 수 있어요</Text> : null}
             </View>
           )}
+
+          {values.kind === 'PERSONAL' ? (
+            <View style={{ gap: 6 }}>
+              <View style={styles.privateRow}>
+                <View style={styles.privateText}>
+                  <View style={styles.privateLabel}>
+                    <Ionicons name="lock-closed-outline" size={16} color={colors.text} />
+                    <Text style={styles.switchLabel}>나만 보기</Text>
+                  </View>
+                  <Text style={styles.note}>
+                    {values.visibility === 'PRIVATE'
+                      ? `${partnerName ?? '상대'}에게는 시간만 보여요. 제목, 장소, 메모는 나만 봐요`
+                      : `켜면 ${partnerName ?? '상대'}에게는 시간만 보여요`}
+                  </Text>
+                </View>
+                <Switch
+                  accessibilityLabel="나만 보기"
+                  value={values.visibility === 'PRIVATE'}
+                  onValueChange={(on) => set({ visibility: on ? 'PRIVATE' : 'SHARED' })}
+                  trackColor={{ true: colors.accent, false: colors.border }}
+                  thumbColor="#FFFFFF"
+                />
+              </View>
+              {errors.fields.visibility ? <ErrorText>{errors.fields.visibility}</ErrorText> : null}
+            </View>
+          ) : null}
 
           <Field label="제목" error={errors.fields.title}>
             <TextInput
@@ -431,6 +467,9 @@ const styles = StyleSheet.create({
   memo: { height: 72, paddingTop: 12, textAlignVertical: 'top' },
   switchRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   switchLabel: { fontSize: 15, color: colors.text },
+  privateRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  privateText: { flex: 1, gap: 2 },
+  privateLabel: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   pair: { flexDirection: 'row', gap: 10 },
   pickerButton: { justifyContent: 'center' },
   pickerText: { fontSize: 15, color: colors.text },

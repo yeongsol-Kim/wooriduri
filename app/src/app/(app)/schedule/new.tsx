@@ -21,7 +21,7 @@ export default function NewScheduleScreen() {
     setBusy(true);
     setErrors(noErrors);
     const { data, error } = await orNoResponse(
-      api.POST('/schedules', { body: { ...fieldsOf(values), kind: values.kind } }),
+      api.POST('/schedules', { body: { ...fieldsOf(values), kind: values.kind, visibility: values.visibility } }),
     );
     setBusy(false);
     if (!data) {
@@ -40,6 +40,7 @@ export default function NewScheduleScreen() {
       initial={initial}
       kindLocked={false}
       coupleAvailable={Boolean(me?.couple)}
+      partnerName={me?.couple?.partner.nickname}
       errors={errors}
       busy={busy}
       onSubmit={submit}

@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api, orNoResponse } from '@/api/client';
 import { errorCode } from '@/api/errors';
+import { withParticle } from '@/format';
 import { useSession } from '@/session/SessionProvider';
 import { whenLines } from '@/schedule/describe';
 import { Gone } from '@/schedule/Gone';
@@ -16,7 +17,7 @@ import { colors } from '@/ui/theme';
 
 type State = { status: 'loading' } | { status: 'gone' } | { status: 'error' } | { status: 'ready'; schedule: Schedule };
 
-/** D-03 일정 상세 (일정 AC-10, 15~17, 19, 20) */
+/** D-03 일정 상세 (일정 AC-10, 15~17, 19~21, 23) */
 export default function ScheduleDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { me } = useSession();
@@ -99,7 +100,15 @@ export default function ScheduleDetailScreen() {
         <>
           <ScrollView contentContainerStyle={styles.body}>
             <View style={styles.heading}>
-              <Chip label={chipLabel} schedule={schedule} large />
+              <View style={styles.chips}>
+                <Chip label={chipLabel} schedule={schedule} large />
+                {schedule.visibility === 'PRIVATE' ? (
+                  <View style={styles.privateBadge}>
+                    <Ionicons name="lock-closed-outline" size={14} color="#3C4043" />
+                    <Text style={styles.privateBadgeText}>나만 보기</Text>
+                  </View>
+                ) : null}
+              </View>
               <Text accessibilityRole="header" style={styles.title}>
                 {schedule.title}
               </Text>
@@ -138,7 +147,12 @@ export default function ScheduleDetailScreen() {
               </Pressable>
             </View>
           ) : (
-            <Text style={styles.readOnly}>{schedule.owner.nickname}의 일정은 볼 수만 있어요</Text>
+            <Text style={styles.readOnly}>
+              {/* 상대의 나만 보기 일정은 서버가 제목을 "비공개 일정"으로, 장소·메모를 비워 보낸다(일정 AC-23) */}
+              {schedule.visibility === 'PRIVATE'
+                ? `${withParticle(schedule.owner.nickname, '이', '가')} 나만 보기로 둔 일정이에요\n시간만 볼 수 있어요`
+                : `${schedule.owner.nickname}의 일정은 볼 수만 있어요`}
+            </Text>
           )}
 
           <BottomSheet visible={confirming} onClose={() => setConfirming(false)}>
@@ -192,6 +206,17 @@ const styles = StyleSheet.create({
   stateText: { fontSize: 15, color: colors.subtext },
   body: { paddingHorizontal: 24, paddingTop: 8, gap: 24 },
   heading: { gap: 12 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+  privateBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: '#F1F3F4',
+  },
+  privateBadgeText: { fontSize: 13, fontWeight: '700', color: '#3C4043' },
   title: { fontSize: 26, lineHeight: 35, fontWeight: '700', color: colors.text },
   facts: { gap: 18 },
   fact: { flexDirection: 'row', gap: 14, alignItems: 'flex-start' },
@@ -202,7 +227,7 @@ const styles = StyleSheet.create({
   deleteLabel: { color: colors.error, fontSize: 16, fontWeight: '700' },
   edit: { backgroundColor: colors.accent },
   editLabel: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
-  readOnly: { paddingHorizontal: 24, paddingTop: 12, paddingBottom: 24, fontSize: 14, color: colors.subtext, textAlign: 'center' },
+  readOnly: { paddingHorizontal: 24, paddingTop: 12, paddingBottom: 24, fontSize: 14, color: colors.subtext, textAlign: 'center', lineHeight: 21 },
   sheetTitle: { fontSize: 19, fontWeight: '700', color: colors.text },
   sheetBody: { fontSize: 15, lineHeight: 24, color: colors.subtext },
   sheetActions: { flexDirection: 'row', gap: 10, marginTop: 8 },

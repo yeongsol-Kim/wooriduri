@@ -1,3 +1,4 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -58,7 +59,7 @@ export function ScheduleRow({ schedule, day, onPress }: { schedule: Schedule; da
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${top} ${schedule.title}`}
+      accessibilityLabel={`${top} ${schedule.visibility === 'PRIVATE' ? '나만 보기 ' : ''}${schedule.title}`}
       onPress={onPress}
       style={({ pressed }) => [styles.row, pressed && { opacity: 0.7 }]}
     >
@@ -67,9 +68,15 @@ export function ScheduleRow({ schedule, day, onPress }: { schedule: Schedule; da
         {bottom ? <Text style={styles.rowTimeBottom}>{bottom}</Text> : null}
       </View>
       <View style={styles.rowBody}>
-        <Text style={styles.rowTitle} numberOfLines={1}>
-          {schedule.title}
-        </Text>
+        <View style={styles.rowTitleLine}>
+          {/* 나만 보기 일정은 제목 앞에 자물쇠. 서버가 준 visibility로만 그린다(나만 보기 스토리보드 결정 3) */}
+          {schedule.visibility === 'PRIVATE' ? (
+            <Ionicons name="lock-closed-outline" size={14} color={colors.text} accessibilityLabel="나만 보기" />
+          ) : null}
+          <Text style={styles.rowTitle} numberOfLines={1}>
+            {schedule.title}
+          </Text>
+        </View>
         {schedule.location ? (
           <Text style={styles.rowSub} numberOfLines={1}>
             {schedule.location}
@@ -219,7 +226,8 @@ const styles = StyleSheet.create({
   rowTimeTop: { fontSize: 14, fontWeight: '700', color: colors.text },
   rowTimeBottom: { fontSize: 12, color: colors.subtext },
   rowBody: { flex: 1, gap: 2 },
-  rowTitle: { fontSize: 15, fontWeight: '500', color: colors.text },
+  rowTitleLine: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  rowTitle: { flexShrink: 1, fontSize: 15, fontWeight: '500', color: colors.text },
   rowSub: { fontSize: 13, color: colors.subtext },
   grid: { gap: 6 },
   week: { flexDirection: 'row', gap: 6 },
