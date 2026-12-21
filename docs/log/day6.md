@@ -118,3 +118,20 @@
     - 기존 테스트 파일을 고친 지난 PR 6개(#5, #7, #13, #16, #21, #25, 모두 라벨로 승인): #13, #16, #21, #25는 새 검사에서도 라벨이 필요하고, 이유가 테스트 하나, 공통 코드 단위로 나온다. #5(테스트 설정에 Redis 추가), #7(`ApiClient`에 `delete` 추가)은 줄을 더하기만 해서 라벨 없이 통과한다
   - 지금 테스트 파일 48개를 나눠 봤다. `@Test`·`@TestFactory` 수와 나눈 테스트 수가 모든 파일에서 맞았다
 - AI가 찾은 것: 훅을 막기(deny)로 바꾼 뒤, 테스트 경로와 `2>/dev/null`·`sed -i`·`cat >`가 한 명령에 함께 있으면 읽기만 하는 명령도 막혔다(3번). 예전에는 "묻기"여서 드러나지 않던 오탐이다. 명령을 나눠서 진행했다
+
+## E2E 환경: Android 에뮬레이터와 Maestro (22:51)
+
+- 사람 결정: Maestro E2E를 iOS 시뮬레이터와 Android 에뮬레이터 **둘 다**에서 돌린다. 3일차 결정 "실제 Android 폰에서 돌린다"(디스크가 모자라서)를 바꿨다. 사람이 디스크를 비워서 남은 공간이 68GB가 됐다
+- 한 일
+  - Homebrew로 Android SDK 명령줄 도구를 설치했다
+  - 사람이 SDK 라이선스에 동의했다. 그 뒤 AI가 platform-tools(adb), 에뮬레이터, Android 16(API 36) Google APIs arm64 시스템 이미지를 받았다. SDK 폴더는 `/opt/homebrew/share/android-commandlinetools`이고 5.7GB다
+  - 에뮬레이터 `wooriduri`(Pixel 7, RAM 2GB)를 만들었다. 15초 안에 켜졌고, Maestro가 홈 화면을 읽었다
+  - Maestro 2.14.0은 GitHub 공식 릴리스 zip을 받아 `~/.local/maestro`에 풀었다(378MB). 체크섬은 GitHub와 Homebrew formula의 값과 같았다
+- AI 결정: Maestro를 Homebrew로 설치하다가 멈췄다. 의존성 때문에 Java 27을 새로 깔고, 이미 있는 패키지 21개를 업그레이드해야 했다. 또 Homebrew의 `pkgconf`가 Intel용이라 설치가 거부됐다. 사람의 다른 패키지를 바꾸지 않으려고 사람에게 물었고, 사람이 zip 설치를 골랐다. 바뀐 패키지는 없다
+- 남은 것
+  - **Xcode(사람)**: App Store에서 설치하고, 라이선스 동의와 iOS 시뮬레이터 받기까지 한다
+  - **Command Line Tools 지우기(사람)**: `/Library/Developer/CommandLineTools`(1.8GB)는 지금 git과 Homebrew가 쓰고 있다. Xcode를 설치해서 git이 되는 것을 확인한 뒤에 지운다. 관리자 비밀번호가 필요하다
+  - 터미널에서 `maestro`를 바로 쓰려면 `~/.zshrc`에 PATH와 `MAESTRO_CLI_NO_ANALYTICS=1`(익명 통계 끄기)을 넣어야 한다. AI는 셸 설정을 고치지 않았다
+- 메모리: 이 맥은 8GB다. 에뮬레이터, 시뮬레이터, Docker, 서버를 한꺼번에 켜지 않고 하나씩 쓴다
+- 훅 오탐 한 번 더: `.maestro`가 들어간 명령이 막혔다(2번). 훅이 `.maestro`를 E2E 테스트 경로로 보기 때문이다. Maestro 프로그램을 `~/.maestro`가 아닌 `~/.local/maestro`에 둔 데는 이 이유도 있다
+- 디스크: 68GB → 59GB(Android SDK 5.7GB, 에뮬레이터 1.2GB, Maestro 0.4GB 등)
