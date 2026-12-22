@@ -106,11 +106,14 @@ export function MonthGrid({
   days,
   selected,
   onSelect,
+  fillNames = { INVITER: '내', INVITEE: '상대' },
 }: {
   month: string;
   days: CalendarDay[] | null;
   selected: string;
   onSelect: (key: string) => void;
+  /** 칸 색을 화면 읽기 이름표로도 알려 줄 때 쓰는 이름. 캘린더 범례와 같다 */
+  fillNames?: FillNames;
 }) {
   const today = todayKey();
   const byDate = new Map((days ?? []).map((day) => [day.date, day]));
@@ -142,7 +145,7 @@ export function MonthGrid({
                 key={cell.key}
                 accessibilityRole="button"
                 accessibilityState={{ selected: isSelected }}
-                accessibilityLabel={`${cell.day}일${isToday ? ', 오늘' : ''}${todoLabel(info?.todoDots ?? [])}`}
+                accessibilityLabel={`${cell.day}일${isToday ? ', 오늘' : ''}${fillLabel(info?.fill ?? 'NONE', fillNames)}${todoLabel(info?.todoDots ?? [])}`}
                 onPress={() => onSelect(cell.key)}
                 style={[
                   styles.cell,
@@ -179,6 +182,24 @@ export function MonthGrid({
 }
 
 /** 할 일 점의 읽기 문구. 점은 3개까지라 개수는 읽지 않는다. 예: ", 우리 할 일 마감, 내 할 일 마감" */
+export type FillNames = { INVITER: string; INVITEE: string };
+
+/** 칸 색(서버 값)을 범례와 같은 말로 옮긴다. 색을 볼 수 없는 화면 읽기에서도 누구 일정인지 알 수 있게 한다 */
+function fillLabel(fill: CalendarDay['fill'], names: FillNames): string {
+  switch (fill) {
+    case 'INVITER':
+      return `, ${names.INVITER} 일정`;
+    case 'INVITEE':
+      return `, ${names.INVITEE} 일정`;
+    case 'BOTH':
+      return `, ${names.INVITER}·${names.INVITEE} 일정`;
+    case 'COUPLE':
+      return ', 우리 일정';
+    default:
+      return '';
+  }
+}
+
 function todoLabel(dots: readonly ('PERSONAL' | 'COUPLE')[]): string {
   return `${dots.includes('COUPLE') ? ', 우리 할 일 마감' : ''}${dots.includes('PERSONAL') ? ', 내 할 일 마감' : ''}`;
 }
