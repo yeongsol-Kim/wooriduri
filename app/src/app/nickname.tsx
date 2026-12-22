@@ -21,7 +21,7 @@ export default function NicknameScreen() {
     setError(null);
     const result = await createGuest(nickname);
     setBusy(false);
-    if (result.error) {
+    if (!result.ok) {
       setError(nicknameError(result.error));
       return;
     }
