@@ -1,0 +1,39 @@
+# Maestro E2E
+
+앱 화면 흐름을 시뮬레이터에서 자동으로 확인한다. yaml 파일 하나가 테스트 하나다(`count-tests.mjs`).
+흐름 이름과 첫 줄 주석에 해당 AC를 `[명세파일 AC-번호]`로 적는다.
+
+| 파일 | AC | 확인하는 것 |
+| --- | --- | --- |
+| `schedule-private-badge.yaml` | schedule AC-21 | 나만 보기 일정에만 캘린더 목록·상세에 "나만 보기"가 보인다 |
+| `schedule-couple-not-private.yaml` | schedule AC-26 | 나만 보기를 켠 뒤 우리 일정을 고르면 나만 보기가 꺼진다 |
+
+## 준비
+
+- Maestro CLI (`~/.local/maestro/bin/maestro`), iOS 시뮬레이터에 Expo Go(앱 SDK와 같은 버전)
+- 백엔드: PostgreSQL, Redis를 띄우고 `backend/`에서 `./gradlew bootRun` (기본 `http://localhost:8080`)
+- 앱: `app/`에서 서버 주소를 넣어 Expo를 띄운다
+
+```bash
+EXPO_PUBLIC_API_URL=http://localhost:8080 CI=1 npx expo start --port 8083
+```
+
+`CI=1`이면 Metro가 파일 변경을 감시하지 않는다. 앱 코드를 바꿨으면 Expo를 다시 띄운다.
+
+## 실행
+
+`app/`에서:
+
+```bash
+MAESTRO_CLI_NO_ANALYTICS=1 maestro test -e APP_URL=exp://127.0.0.1:8083 .maestro/
+```
+
+- `APP_URL`을 빼면 `exp://127.0.0.1:8081`을 연다. 서버 주소가 다르면 `-e API_URL=...`도 넘긴다(상대 게스트를 만드는 `scripts/partner-invite.js`가 쓴다).
+- iOS 시뮬레이터에서 처음 돌릴 때 드라이버 설치가 오래 걸리면 `MAESTRO_DRIVER_STARTUP_TIMEOUT=240000`을 붙인다.
+- 흐름마다 새 게스트를 만든다(A1 흐름은 상대까지 둘). 같은 IP에서 1시간에 게스트 10개를 넘으면 서버가 429를 준다(계정 AC). 로컬에서 여러 번 돌리면 Redis의 `guest-creation:*` 키를 지운다.
+
+## 지금 확인한 범위
+
+- iOS 시뮬레이터(iPhone 17, iOS 26.3), Expo Go 58.0.9에서 두 흐름 모두 통과했다.
+- 앱 코드를 일부러 망가뜨려 보고(우리 일정을 골라도 나만 보기를 그대로 두기, 상세 배지 조건 뒤집기) 각 흐름이 실패하는 것을 확인했다.
+- Android 에뮬레이터에서는 아직 돌리지 않았다.

@@ -1,0 +1,86 @@
+# [schedule AC-21] 나만 보기로 저장한 내 일정은 목록과 상세에 "나만 보기"가 보이고, 같이 보기 일정에는 없다.
+# 실행 방법은 app/.maestro/README.md
+appId: host.exp.Exponent
+name: "[schedule AC-21] 나만 보기 일정에만 나만 보기 표시가 보인다"
+---
+# 매번 새 게스트로 시작한다(토큰은 키체인에 있다)
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    stopApp: true
+- openLink: "${APP_URL || 'exp://127.0.0.1:8081'}"
+- extendedWaitUntil:
+    visible: "열기"
+    timeout: 5000
+    optional: true
+- runFlow:
+    when:
+      visible: "열기"
+    commands:
+      - tapOn: "열기"
+# 번들을 처음 받으면 오래 걸린다. Expo Go 개발 메뉴 안내가 닉네임 화면을 덮을 수 있다
+- extendedWaitUntil:
+    visible: "Continue|닉네임을 정해 주세요"
+    timeout: 180000
+- runFlow:
+    when:
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- runFlow:
+    when:
+      visible: "Close"
+    commands:
+      - tapOn: "Close"
+# iOS 키보드 첫 안내
+- runFlow:
+    when:
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- assertVisible: "닉네임을 정해 주세요"
+
+- inputText: "e2e-a4"
+# 키보드가 시작하기 버튼을 가려서 키보드의 완료로 넘어간다
+- pressKey: Enter
+- tapOn: "나중에 하기"
+- tapOn: "캘린더, tab.*"
+
+# 나만 보기 일정
+# 등록 화면에는 "제목", "나만 보기"가 라벨 글자와 입력칸·스위치에 같이 있다. 스위치는 라벨 오른쪽, 입력칸은 라벨 아래로 고른다
+# 키보드가 뜨면 화면이 밀리므로 스위치를 먼저 켠다
+- tapOn: "일정 등록"
+- tapOn:
+    text: "나만 보기"
+    rightOf: "나만 보기"
+- assertVisible: ".*에게는 시간만 보여요. 제목, 장소, 메모는 나만 봐요"
+- tapOn:
+    text: "제목"
+    below: "제목"
+- inputText: "A4 private"
+# 키보드가 떠 있는 동안 저장 버튼은 숨는다(5일차 결정). 완료로 키보드를 닫는다
+- pressKey: Enter
+- tapOn: "저장"
+# 캘린더 목록: 나만 보기 일정은 제목 앞에 나만 보기(자물쇠)가 붙는다
+- assertVisible: ".*나만 보기 A4 private"
+- tapOn: ".*나만 보기 A4 private"
+# 상세: 나만 보기 배지
+- assertVisible: "A4 private"
+- assertVisible: "나만 보기"
+- tapOn: "뒤로"
+
+# 같이 보기 일정
+- tapOn: "일정 등록"
+- tapOn:
+    text: "제목"
+    below: "제목"
+- inputText: "A4 shared"
+# 키보드가 떠 있는 동안 저장 버튼은 숨는다(5일차 결정). 완료로 키보드를 닫는다
+- pressKey: Enter
+- assertVisible: "켜면 .*에게는 시간만 보여요"
+- tapOn: "저장"
+- assertVisible: ".*A4 shared"
+- assertNotVisible: ".*나만 보기 A4 shared"
+- tapOn: ".*A4 shared"
+- assertVisible: "A4 shared"
+- assertNotVisible: "나만 보기"
