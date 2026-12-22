@@ -1,0 +1,61 @@
+# E2E-6 (docs/screens.md) [account-couple AC-19]
+# 커플 연결 해제 → 추억과 상대 일정이 사라진다. 상대 쪽도 바로 커플이 아닌지 서버 API로 확인한다.
+# 실행 방법은 README.md
+appId: host.exp.Exponent
+name: "E2E-6 연결을 해제하면 추억과 상대 일정이 사라진다 [account-couple AC-19]"
+---
+- runFlow:
+    file: ../../e2e/flows/connect-with-partner.yaml
+    env:
+      NICKNAME: "e2e-나"
+- tapOn: "시작하기"
+
+# 해제 전: 상대 일정과 추억이 보인다
+- runScript:
+    file: scripts/partner-schedule-today.js
+    env:
+      TITLE: "E2E-6 상대 약속"
+- tapOn: "캘린더, tab.*"
+- extendedWaitUntil:
+    visible: ".*E2E-6 상대 약속.*"
+    timeout: 10000
+
+- addMedia:
+    - "../../e2e/media/photo-1.jpg"
+    - "../../e2e/media/photo-2.jpg"
+- tapOn: "추억, tab.*"
+- tapOn: "첫 추억 남기기"
+- runFlow:
+    file: ../../e2e/flows/pick-two-latest-photos.yaml
+- extendedWaitUntil:
+    visible: "고른 사진 2"
+    timeout: 20000
+- tapOn:
+    text: "제목 \\(선택\\)"
+    below: "제목 \\(선택\\)"
+- inputText: "E2E-6 추억"
+- pressKey: Enter
+- tapOn: "올리기"
+- extendedWaitUntil:
+    visible: ".*E2E-6 추억.*"
+    timeout: 30000
+
+# 설정에서 연결을 해제한다
+- tapOn: "홈, tab.*"
+- tapOn: "설정"
+# 설정 줄 이름표는 "커플 연결 해제, "처럼 값 자리가 붙는다
+- tapOn: "커플 연결 해제,.*"
+- tapOn: "연결 해제하기"
+- tapOn: "해제하기"
+- extendedWaitUntil:
+    visible: "연인과 연결해 볼까요\\?"
+    timeout: 15000
+- runScript: scripts/partner-has-no-couple.js
+
+# 해제 뒤: 상대 일정과 추억이 보이지 않는다
+- tapOn: "나중에 하기"
+- tapOn: "캘린더, tab.*"
+- assertNotVisible: ".*E2E-6 상대 약속.*"
+- tapOn: "추억, tab.*"
+- assertVisible: "초대하기"
+- assertNotVisible: ".*E2E-6 추억.*"

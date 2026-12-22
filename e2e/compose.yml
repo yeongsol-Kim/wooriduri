@@ -1,0 +1,38 @@
+# Maestro E2E용 서버 의존성: PostgreSQL, Redis, 사진 저장소(SeaweedFS, S3 호환).
+# 로컬과 CI가 같은 것을 쓴다. 실행 방법은 app/.maestro/README.md
+# - Redis는 6380으로 연다. 6379는 개발자 맥의 다른 Redis가 쓸 수 있다
+# - 사진 저장소의 접근 키는 백엔드 테스트와 같은 테스트 값이다(backend/src/test/resources/seaweedfs/s3.json)
+name: wooriduri-e2e
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: wooriduri
+      POSTGRES_USER: wooriduri
+      POSTGRES_PASSWORD: wooriduri
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "wooriduri"]
+      interval: 2s
+      retries: 30
+    tmpfs:
+      - /var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    # 게스트 만들기 제한(같은 IP 1시간 10개) 기록이 재시작 뒤에 남지 않게 저장하지 않는다
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    ports:
+      - "6380:6379"
+
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.58
+    command: >
+      server -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json
+      -dir=/data -master.volumeSizeLimitMB=64 -volume.max=20
+    volumes:
+      - ../backend/src/test/resources/seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
+    ports:
+      - "8333:8333"

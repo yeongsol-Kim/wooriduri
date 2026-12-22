@@ -1,0 +1,34 @@
+# E2E-2 (docs/screens.md) [schedule AC-1] [schedule AC-9-5] [schedule AC-7]
+# 일정 등록(끝 미정) → 캘린더 날짜칸이 내 색으로 칠해짐 → 상대에게도 보인다.
+# 색은 날짜칸 이름표("…, e2e-나 일정")로 확인한다. 상대 쪽은 서버 API로 읽는다. 실행 방법은 README.md
+appId: host.exp.Exponent
+name: "E2E-2 끝 미정 일정이 내 색으로 칠해지고 상대에게도 보인다 [schedule AC-1, AC-7, AC-9-5]"
+---
+- runFlow:
+    file: ../../e2e/flows/connect-with-partner.yaml
+    env:
+      NICKNAME: "e2e-나"
+- tapOn: "시작하기"
+- tapOn: "캘린더, tab.*"
+
+# 오늘, 끝 시각 없이 저장한다(등록 화면 기본값)
+- tapOn: "일정 등록"
+- tapOn:
+    text: "제목"
+    below: "제목"
+- inputText: "E2E-2 데이트"
+# 키보드가 떠 있는 동안 저장 버튼은 숨는다(5일차 결정). 완료로 키보드를 닫는다
+- pressKey: Enter
+- tapOn: "저장"
+
+# 캘린더: 목록에 일정이 있고, 오늘 칸이 내 색(초대한 사람 e2e-나)이다
+- extendedWaitUntil:
+    visible: ".*E2E-2 데이트"
+    timeout: 10000
+- assertVisible: "\\d+일, 오늘, e2e-나 일정.*"
+
+# 상대 캘린더에도 같은 일정이 있고 그날 칸이 내 색이다
+- runScript:
+    file: scripts/partner-sees-schedule.js
+    env:
+      TITLE: "E2E-2 데이트"

@@ -7,6 +7,16 @@
 | --- | --- | --- |
 | `schedule-private-badge.yaml` | schedule AC-21 | 나만 보기 일정에만 캘린더 목록·상세에 "나만 보기"가 보인다 |
 | `schedule-couple-not-private.yaml` | schedule AC-26 | 나만 보기를 켠 뒤 우리 일정을 고르면 나만 보기가 꺼진다 |
+| `e2e-1-connect.yaml` | account-couple AC-8, 10 | E2E-1 초대 코드로 커플 연결 |
+| `e2e-2-schedule-color.yaml` | schedule AC-1, 7, 9-5 | E2E-2 끝 미정 일정이 내 색으로 칠해지고 상대에게도 보인다 |
+| `e2e-3-dday.yaml` | dday AC-1, 2 | E2E-3 사귄 날을 정하면 홈에 며칠째가 보인다 |
+| `e2e-4-meet.yaml` | free-time AC-1, 2 | E2E-4 두 사람이 일정을 넣으면 만날 시간이 바뀐다 |
+| `e2e-5-memory.yaml` | feed AC-1, 11, 18 | E2E-5 사진 2장으로 추억을 남기면 맨 위에 보이고 상대가 리액션한다 |
+| `e2e-6-unlink.yaml` | account-couple AC-19 | E2E-6 연결을 해제하면 추억과 상대 일정이 사라진다 |
+
+E2E-1~6은 `docs/screens.md`의 E2E 시나리오다. 기기가 하나라 상대 쪽은 `scripts/`의 JS가 서버 API로 한다.
+여러 흐름이 같이 쓰는 조각(새 게스트로 시작, 상대와 연결, 사진 두 장 고르기)은 테스트로 세지 않도록 `e2e/flows/`에 둔다.
+서버 의존성 띄우기와 한꺼번에 돌리기(`e2e/run.sh`), CI는 `e2e/README.md`를 본다.
 
 ## 준비
 

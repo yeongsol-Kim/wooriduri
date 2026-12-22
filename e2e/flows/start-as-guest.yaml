@@ -1,0 +1,63 @@
+# 공통 흐름: 앱을 새로 열고 새 게스트로 닉네임 화면을 지나간다. 커플 연결 화면에서 끝난다.
+# 테스트가 아니라 app/.maestro/의 흐름이 runFlow로 부르는 조각이라 .maestro/ 밖에 둔다(yaml 하나가 테스트 하나로 세어진다).
+# 받는 값: NICKNAME
+appId: host.exp.Exponent
+---
+# 토큰은 키체인(iOS)·앱 데이터(Android)에 있다. 매번 지운다
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    stopApp: true
+- openLink: "${APP_URL || 'exp://127.0.0.1:8081'}"
+# iOS는 "Expo Go에서 열겠습니까?"를 묻는다
+- extendedWaitUntil:
+    visible: "열기|Open"
+    timeout: 5000
+    optional: true
+- runFlow:
+    when:
+      visible: "열기|Open"
+    commands:
+      - tapOn: "열기|Open"
+# 번들을 처음 받으면 오래 걸린다. Expo Go 개발 메뉴 안내가 닉네임 화면을 덮을 수 있다
+- extendedWaitUntil:
+    visible: "Continue|닉네임을 정해 주세요"
+    timeout: 240000
+- runFlow:
+    when:
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+# 개발 메뉴가 열린 김에 오른쪽 위에 떠 있는 톱니(Tools button)를 끈다. 켜 두면 앱의 + 버튼·설정 버튼을 덮는다
+- runFlow:
+    when:
+      visible: "Close"
+    commands:
+      - scrollUntilVisible:
+          element: "Tools button"
+          direction: DOWN
+          timeout: 10000
+      # 스위치는 이름표가 없고 켜짐 "1"·꺼짐 "0"으로 읽힌다. 바로 위 줄이 Fast refresh다
+      - tapOn:
+          text: "1"
+          below: "Fast refresh"
+          rightOf: "Tools button"
+      # 스위치 값이 바로 바뀌지 않을 때가 있다
+      - extendedWaitUntil:
+          visible:
+            text: "0"
+            below: "Fast refresh"
+          timeout: 5000
+      - tapOn: "Close"
+# iOS 키보드 첫 안내
+- runFlow:
+    when:
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- assertVisible: "닉네임을 정해 주세요"
+- inputText: ${NICKNAME}
+- tapOn: "시작하기"
+- extendedWaitUntil:
+    visible: "연인과 연결해 볼까요\\?"
+    timeout: 15000

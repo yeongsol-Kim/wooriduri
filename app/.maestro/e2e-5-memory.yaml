@@ -1,0 +1,47 @@
+# E2E-5 (docs/screens.md) [feed AC-1] [feed AC-11] [feed AC-18]
+# 사진 2장으로 추억 남기기(날짜는 오늘) → 추억 맨 위에 보임 → 상대가 리액션.
+# 사진은 e2e/media의 두 장을 기기 사진첩에 넣고 고른다. 상대는 서버 API로 읽고 리액션한다. 실행 방법은 README.md
+appId: host.exp.Exponent
+name: "E2E-5 사진 2장으로 추억을 남기면 맨 위에 보이고 상대가 리액션한다 [feed AC-1, AC-11, AC-18]"
+---
+- runFlow:
+    file: ../../e2e/flows/connect-with-partner.yaml
+    env:
+      NICKNAME: "e2e-나"
+- tapOn: "시작하기"
+- addMedia:
+    - "../../e2e/media/photo-1.jpg"
+    - "../../e2e/media/photo-2.jpg"
+- tapOn: "추억, tab.*"
+- tapOn: "첫 추억 남기기"
+
+# 사진 고르기: 방금 넣은 두 장이 맨 앞에 있다
+- runFlow:
+    file: ../../e2e/flows/pick-two-latest-photos.yaml
+- extendedWaitUntil:
+    visible: "고른 사진 2"
+    timeout: 20000
+- assertVisible: ".*오늘 · .*"
+- tapOn:
+    text: "제목 \\(선택\\)"
+    below: "제목 \\(선택\\)"
+- inputText: "E2E-5 첫 추억"
+- pressKey: Enter
+- tapOn: "올리기"
+
+# 추억 맨 위에 보인다. 카드 이름표가 "E2E-5 첫 추억, , 12월 22일, …"처럼 합쳐질 때가 있어 앞뒤를 연다
+- extendedWaitUntil:
+    visible: ".*E2E-5 첫 추억.*"
+    timeout: 30000
+
+# 상대가 맨 위 게시물(사진 2장)에 ❤️를 남기면, 다시 들어왔을 때 보인다
+- runScript:
+    file: scripts/partner-reacts-to-latest.js
+    env:
+      TITLE: "E2E-5 첫 추억"
+- tapOn: "홈, tab.*"
+- tapOn: "추억, tab.*"
+# 카드 이름표에 합쳐져 "…, ❤ e2e-상대"로 읽힌다(하트 뒤 변형 문자는 빠질 수 있다)
+- extendedWaitUntil:
+    visible: ".*❤.* e2e-상대.*"
+    timeout: 10000

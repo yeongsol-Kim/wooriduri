@@ -1,0 +1,42 @@
+# E2E-4 (docs/screens.md) [free-time AC-1] [free-time AC-2]
+# 두 사람이 일정을 넣으면 만날 시간 화면의 빈 시간이 바뀐다. 날짜는 다음 주 수요일(언제 돌려도 미래).
+# 상대: 12:00~14:00(서버 API). 나: 앱에서 그날 기본값으로 등록(오후 7:00, 끝 미정 = 계산상 4시간).
+# 둘 다 비는 시간은 09:00~12:00, 14:00~19:00이 된다(19:00~23:00은 내 일정, 23:00~24:00은 2시간보다 짧다). 실행 방법은 README.md
+appId: host.exp.Exponent
+name: "E2E-4 두 사람이 일정을 넣으면 만날 시간이 바뀐다 [free-time AC-1, AC-2]"
+---
+- runFlow:
+    file: ../../e2e/flows/connect-with-partner.yaml
+    env:
+      NICKNAME: "e2e-나"
+- tapOn: "시작하기"
+
+# 처음에는 다음 주 수요일이 하루 종일 비어 있다. 상대가 그날 12:00~14:00 일정을 넣는다
+- runScript: scripts/partner-busy-next-wednesday.js
+
+# 나는 캘린더에서 그날을 골라 기본값으로 일정을 넣는다
+- tapOn: "캘린더, tab.*"
+- runFlow:
+    when:
+      true: ${output.targetNextMonth}
+    commands:
+      - tapOn: "다음 달"
+- tapOn: "${output.targetDay}일(, .*)?"
+- tapOn: "일정 등록"
+- tapOn:
+    text: "제목"
+    below: "제목"
+- inputText: "E2E-4 저녁"
+- pressKey: Enter
+- assertVisible: "시작 시각 오후 7:00"
+- tapOn: "저장"
+- extendedWaitUntil:
+    visible: ".*E2E-4 저녁"
+    timeout: 10000
+
+# 만날 시간: 다음 주 수요일의 빈 시간이 두 사람 일정을 뺀 값으로 보인다
+- tapOn: "만날 시간, tab.*"
+- tapOn: "다음 주"
+- extendedWaitUntil:
+    visible: ".*${output.targetDay}.*09:00~12:00.*14:00~19:00.*"
+    timeout: 10000
