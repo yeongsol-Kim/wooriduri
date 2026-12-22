@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Keyboard, KeyboardAvoidingView, StyleSheet, Text, TextInput, type TextInputInstance, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { api, orNoResponse } from '@/api/client';
 import { inviteError } from '@/api/errors';
@@ -17,6 +18,7 @@ const CODE_LENGTH = 6;
 export default function CodeScreen() {
   const { reloadMe } = useSession();
   const input = useRef<TextInputInstance>(null);
+  const insets = useSafeAreaInsets();
   const [code, setCode] = useState('');
   const [focused, setFocused] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -60,8 +62,9 @@ export default function CodeScreen() {
 
   return (
     <Screen>
-      {/* 버튼이 키보드 바로 위에 오도록 한다. Android도 edge-to-edge라 behavior가 있어야 한다(Expo 키보드 가이드) */}
-      <KeyboardAvoidingView behavior="padding" style={styles.fill}>
+      {/* 버튼이 키보드 바로 위에 오도록 한다. Android도 edge-to-edge라 behavior가 있어야 한다(Expo 키보드 가이드).
+          KeyboardAvoidingView는 부모 안에서의 위치로 계산해서, 부모 위의 안전 영역만큼 키보드 높이를 덜 잡는다 */}
+      <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={insets.top} style={styles.fill}>
         <BackButton />
         <View style={{ gap: 12 }}>
           <Title>초대 코드를 입력하세요</Title>
