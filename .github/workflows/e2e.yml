@@ -1,0 +1,111 @@
+# 앱 E2E: Maestro 흐름(app/.maestro/)을 iOS 시뮬레이터의 Expo Go에서 돌린다 (ADR-0001, 6일차 결정)
+# 흐름은 iOS에서 확인했다. macOS 러너에는 Docker가 없어 서버 의존성은 e2e/up-macos.sh로 띄운다.
+name: E2E
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  MAESTRO_VERSION: 2.14.0
+  EXPO_PORT: 8083
+
+jobs:
+  maestro-ios:
+    name: 앱 E2E (Maestro, iOS)
+    runs-on: macos-15
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+
+      - name: 서버 의존성 띄우기(PostgreSQL, Redis, SeaweedFS)
+        run: e2e/up-macos.sh
+
+      - name: 백엔드 띄우기
+        working-directory: backend
+        env:
+          REDIS_PORT: 6380
+          STORAGE_ENDPOINT: http://localhost:8333
+          # 테스트용 SeaweedFS 설정(backend/src/test/resources/seaweedfs/s3.json)의 가짜 키다. 실제 비밀 값이 아니다
+          STORAGE_ACCESS_KEY: test-access-key
+          STORAGE_SECRET_KEY: test-secret-key
+        run: |
+          nohup ./gradlew bootRun --console=plain > "$RUNNER_TEMP/backend.log" 2>&1 &
+          for _ in $(seq 1 90); do
+            curl -sf http://localhost:8080/actuator/health >/dev/null && exit 0
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/backend.log"
+          exit 1
+
+      - name: 앱 번들 서버(Expo) 띄우기
+        working-directory: app
+        env:
+          CI: 1
+          EXPO_PUBLIC_API_URL: http://localhost:8080
+        run: |
+          npm ci
+          nohup npx expo start --port "$EXPO_PORT" > "$RUNNER_TEMP/expo.log" 2>&1 &
+          for _ in $(seq 1 60); do
+            curl -sf "http://127.0.0.1:$EXPO_PORT/status" >/dev/null && exit 0
+            sleep 2
+          done
+          cat "$RUNNER_TEMP/expo.log"
+          exit 1
+
+      - name: 시뮬레이터 켜고 Expo Go 설치
+        run: |
+          udid=$(xcrun simctl list devices available -j \
+            | jq -r '[.devices | to_entries[] | select(.key | test("iOS")) | .value[] | select(.name | test("^iPhone"))][0].udid')
+          echo "DEVICE=$udid" >> "$GITHUB_ENV"
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          # 앱의 Expo SDK와 맞는 Expo Go(시뮬레이터용)를 Expo 버전 API에서 찾는다
+          sdk=$(node -p "require('./app/node_modules/expo/package.json').version.split('.')[0] + '.0.0'")
+          url=$(curl -sf https://api.expo.dev/v2/versions | jq -r --arg v "$sdk" '(.data // .).sdkVersions[$v].iosClientUrl')
+          # 압축 안은 앱 묶음의 내용물이라 .app 폴더에 푼다(Expo CLI와 같은 방식)
+          app="$RUNNER_TEMP/Exponent.app"
+          mkdir -p "$app"
+          curl -sfL "$url" | tar -xz -C "$app"
+          xcrun simctl install "$udid" "$app"
+          xcrun simctl listapps "$udid" | grep -q host.exp.Exponent
+
+      - name: Maestro 설치
+        run: |
+          curl -Ls https://get.maestro.mobile.dev | MAESTRO_VERSION="$MAESTRO_VERSION" bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Maestro 흐름 돌리기
+        env:
+          APP_URL: exp://127.0.0.1:${{ env.EXPO_PORT }}
+          E2E_REDIS_PORT: 6380
+          MAESTRO_CLI_NO_ANALYTICS: 1
+        run: e2e/run.sh
+
+      - name: 실패하면 기록 올리기
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-debug
+          path: |
+            ~/.maestro/tests
+            ${{ runner.temp }}/*.log
