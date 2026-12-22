@@ -1,0 +1,67 @@
+# [schedule AC-26] 우리 일정은 나만 보기로 둘 수 없다. 등록 화면에서 나만 보기를 켠 뒤 우리 일정을 고르면
+# 나만 보기 칸이 사라지고, 다시 내 일정으로 돌아오면 나만 보기는 꺼져 있다(나만 보기 스토리보드 결정 2).
+# 실행 방법은 app/.maestro/README.md
+appId: host.exp.Exponent
+name: "[schedule AC-26] 우리 일정을 고르면 나만 보기가 꺼진다"
+---
+# 매번 새 게스트로 시작한다(토큰은 키체인에 있다)
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    stopApp: true
+- openLink: "${APP_URL || 'exp://127.0.0.1:8081'}"
+- extendedWaitUntil:
+    visible: "열기"
+    timeout: 5000
+    optional: true
+- runFlow:
+    when:
+      visible: "열기"
+    commands:
+      - tapOn: "열기"
+# 번들을 처음 받으면 오래 걸린다. Expo Go 개발 메뉴 안내가 닉네임 화면을 덮을 수 있다
+- extendedWaitUntil:
+    visible: "Continue|닉네임을 정해 주세요"
+    timeout: 180000
+- runFlow:
+    when:
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- runFlow:
+    when:
+      visible: "Close"
+    commands:
+      - tapOn: "Close"
+# iOS 키보드 첫 안내
+- runFlow:
+    when:
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- assertVisible: "닉네임을 정해 주세요"
+
+# 우리 일정은 커플이어야 고를 수 있다. 상대는 서버 API로 만들고 초대 코드를 받는다
+- runScript: scripts/partner-invite.js
+- inputText: "e2e-a1"
+# 키보드가 시작하기 버튼을 가려서 키보드의 완료로 넘어간다
+- pressKey: Enter
+- tapOn: ".*코드 입력하기.*"
+- inputText: ${output.inviteCode}
+- tapOn: "시작하기"
+- tapOn: "캘린더, tab.*"
+- tapOn: "일정 등록"
+
+# 내 일정에서 나만 보기를 켠다
+- tapOn:
+    text: "나만 보기"
+    rightOf: "나만 보기"
+- assertVisible: ".*에게는 시간만 보여요. 제목, 장소, 메모는 나만 봐요"
+
+# 우리 일정을 고르면 나만 보기 칸이 없다
+- tapOn: "우리 일정"
+- assertNotVisible: "나만 보기"
+
+# 내 일정으로 돌아오면 나만 보기는 꺼져 있다
+- tapOn: "내 일정"
+- assertVisible: "켜면 .*에게는 시간만 보여요"

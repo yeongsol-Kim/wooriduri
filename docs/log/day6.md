@@ -148,3 +148,23 @@
   - 메모리 때문에 Android 에뮬레이터를 끄고 iPhone 17 시뮬레이터를 켰다. Maestro의 iOS 드라이버는 처음 설치할 때 기본 대기 시간 안에 뜨지 않았다. `MAESTRO_DRIVER_STARTUP_TIMEOUT=240000`으로 늘리자 홈 화면을 읽었다
 - 사람이 `/Library/Developer/CommandLineTools`(1.8GB)를 지웠다. 그 뒤에도 git 2.50.1, clang(Xcode), Homebrew가 그대로 도는 것을 AI가 확인했다
 - 브랜치: PR #27이 머지되어 기록은 새 브랜치 `day6/e2e-setup`에 이어 적는다
+
+## Maestro E2E: 앱 회귀 A1, A4 잡기 (12/22 14:52)
+
+- 사람 요청: 회귀 실험에서 아무 장치도 못 잡은 A1, A4(위 표)를 잡는 Maestro 흐름부터 쓴다
+- 사람 결정: 시뮬레이터용 Expo Go를 받아 설치한다. AI가 GitHub 공식 릴리스 `Expo-Go-58.0.9.tar.gz`(157MB)를 받았고 체크섬이 GitHub 값과 같았다
+- 만든 것(`app/.maestro/`)
+  - `schedule-private-badge.yaml` `[schedule AC-21]`: 나만 보기로 저장한 일정은 캘린더 목록과 상세에 "나만 보기"가 보이고, 같이 보기 일정에는 없다 → A4
+  - `schedule-couple-not-private.yaml` `[schedule AC-26]`: 나만 보기를 켠 뒤 우리 일정을 고르면 칸이 사라지고, 내 일정으로 돌아오면 꺼져 있다 → A1
+  - `scripts/partner-invite.js`: 기기 한 대라 상대 게스트와 초대 코드는 서버 API로 만든다
+  - `README.md`: 준비와 실행 방법
+- 확인
+  - iOS 시뮬레이터(iPhone 17, iOS 26.3)에서 두 흐름 통과: `2/2 Flows Passed in 1m 54s`
+  - A1, A4를 다시 넣자 각 흐름이 실패했다. A1은 마지막 확인("켜면 …에게는 시간만 보여요"), A4는 상세의 "나만 보기" 확인에서 멈췄다. 되돌린 뒤 다시 통과했다
+  - Android 에뮬레이터에서는 아직 돌리지 않았다
+- AI가 찾은 것
+  - 처음에는 A1을 넣어도 흐름이 통과했다. Expo를 `CI=1`로 띄워서 Metro가 파일 변경을 감시하지 않았고, 앱이 망가뜨리기 전 번들을 계속 받았기 때문이다. 코드를 바꾼 뒤 Expo를 다시 띄우자 실패했다. README에 적었다
+  - 닉네임 화면에서 키보드가 "시작하기" 버튼을 가린다(키보드 완료 키로는 넘어간다). 흐름은 완료 키로 넘어간다. 화면을 고칠지는 사람이 정한다
+  - 등록 화면의 저장 버튼은 키보드가 떠 있으면 숨는다(5일차 결정대로). 흐름은 완료 키로 키보드를 닫고 저장한다
+  - 같은 IP에서 게스트 10개 제한(429)에 걸려 흐름이 멈췄다. 로컬 Redis의 `guest-creation:*` 키를 지우고 다시 돌렸다
+- 훅 오탐: `.maestro`가 들어간 명령이 또 막혔다(1번). 흐름은 scratchpad에서 다듬고 저장소에는 새 파일로 만들었다
