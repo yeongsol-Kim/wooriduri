@@ -50,8 +50,9 @@ jobs:
           STORAGE_SECRET_KEY: test-secret-key
         run: |
           nohup ./gradlew bootRun --console=plain > "$RUNNER_TEMP/backend.log" 2>&1 &
+          # 8080에 다른 프로그램이 떠 있어도 속지 않게, Spring의 상태 응답("UP")인지 본다
           for _ in $(seq 1 90); do
-            curl -sf http://localhost:8080/actuator/health >/dev/null && exit 0
+            curl -sf http://localhost:8080/actuator/health | grep -q '"UP"' && exit 0
             sleep 2
           done
           cat "$RUNNER_TEMP/backend.log"

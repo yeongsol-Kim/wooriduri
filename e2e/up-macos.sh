@@ -19,10 +19,11 @@ pg="$(brew --prefix postgresql@17)/bin"
 # Redis: 저장하지 않는다(게스트 생성 횟수가 남지 않게)
 redis-server --port 6380 --save "" --appendonly no --daemonize yes --logfile "$data/redis.log"
 
-# SeaweedFS: 테스트와 같은 S3 설정(가짜 키)으로 띄운다
+# SeaweedFS: 테스트와 같은 S3 설정(가짜 키)으로 띄운다.
+# 저장소(volume)는 기본 포트가 8080이라 백엔드와 겹친다. 18080으로 옮긴다(Docker에서는 8080을 밖에 열지 않아 겹치지 않았다)
 mkdir -p "$data/weed"
 nohup weed server -s3 -s3.port=8333 -s3.config="$root/backend/src/test/resources/seaweedfs/s3.json" \
-  -dir="$data/weed" -master.volumeSizeLimitMB=64 -volume.max=20 >"$data/weed.log" 2>&1 &
+  -volume.port=18080 -dir="$data/weed" -master.volumeSizeLimitMB=64 -volume.max=20 >"$data/weed.log" 2>&1 &
 
 for _ in $(seq 1 60); do
   if echo "s3.bucket.list" | weed shell >/dev/null 2>&1; then
