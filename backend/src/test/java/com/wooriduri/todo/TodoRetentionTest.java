@@ -58,7 +58,7 @@ class TodoRetentionTest extends IntegrationTest {
 
         assertThat(ids(todos.listOk(minji))).containsExactly(mine);
         assertThat(ids(todos.listOk(junho))).isEmpty();
-        assertThat(exists(ours)).as("우리 할 일은 30일 보관").isTrue();
+        assertThat(exists(ours)).as("우리 할 일은 7일 보관").isTrue();
     }
 
     @Test
@@ -75,7 +75,7 @@ class TodoRetentionTest extends IntegrationTest {
     }
 
     @Test
-    @DisplayName("[account-couple AC-20] 해제한 지 30일이 안 돼 같은 두 사람이 다시 연결하면 우리 할 일이 그대로 돌아온다")
+    @DisplayName("[account-couple AC-20] 해제한 지 7일이 안 돼 같은 두 사람이 다시 연결하면 우리 할 일이 그대로 돌아온다")
     void reconnectRestoresCoupleTodos() {
         long ours = todos.created(junho, "COUPLE", "여행 숙소 예약", "2026-12-24");
         todos.complete(minji, ours);
@@ -89,24 +89,24 @@ class TodoRetentionTest extends IntegrationTest {
     }
 
     @Test
-    @DisplayName("[account-couple AC-21] 해제한 지 30일이 지나면 정리 작업이 우리 할 일을 지우고 개인 할 일은 남긴다")
+    @DisplayName("[account-couple AC-21] 해제한 지 7일이 지나면 정리 작업이 우리 할 일을 지우고 개인 할 일은 남긴다")
     void archiveCleanupDeletesCoupleTodos() {
         long mine = todos.created(minji, "PERSONAL", "준호 생일 선물 사기", null);
         long ours = todos.created(junho, "COUPLE", "여행 숙소 예약", null);
         assertThat(api.delete("/couple", minji.token()).status()).isEqualTo(204);
 
-        clock.advance(Duration.ofDays(30).minusSeconds(1));
+        clock.advance(Duration.ofDays(7).minusSeconds(1));
         archiveCleanup.run();
-        assertThat(exists(ours)).as("30일이 안 됐으면 보관").isTrue();
+        assertThat(exists(ours)).as("7일이 안 됐으면 보관").isTrue();
 
         clock.advance(Duration.ofSeconds(2));
         archiveCleanup.run();
-        assertThat(exists(ours)).as("30일이 지나면 삭제").isFalse();
+        assertThat(exists(ours)).as("7일이 지나면 삭제").isFalse();
         assertThat(exists(mine)).as("개인 할 일은 남는다").isTrue();
     }
 
     @Test
-    @DisplayName("[account-couple AC-27] 탈퇴하면 개인 할 일과 내가 만든 우리 할 일은 즉시 지워지고, 상대가 만든 우리 할 일은 30일 보관한다")
+    @DisplayName("[account-couple AC-27] 탈퇴하면 개인 할 일과 내가 만든 우리 할 일은 즉시 지워지고, 상대가 만든 우리 할 일은 7일 보관한다")
     void withdrawalDeletesOwnTodos() {
         long minjiPersonal = todos.created(minji, "PERSONAL", "준호 생일 선물 사기", null);
         long minjiCouple = todos.created(minji, "COUPLE", "케이크 예약", null);
@@ -121,10 +121,10 @@ class TodoRetentionTest extends IntegrationTest {
         assertThat(exists(junhoCouple)).as("준호가 만든 우리 할 일은 보관").isTrue();
         assertThat(ids(todos.listOk(junho))).as("준호에게는 개인 할 일만 보인다").containsExactly(junhoPersonal);
 
-        clock.advance(Duration.ofDays(30).plusSeconds(1));
+        clock.advance(Duration.ofDays(7).plusSeconds(1));
         archiveCleanup.run();
 
-        assertThat(exists(junhoCouple)).as("30일 뒤 정리").isFalse();
+        assertThat(exists(junhoCouple)).as("7일 뒤 정리").isFalse();
         assertThat(exists(junhoPersonal)).as("준호 개인 할 일은 남는다").isTrue();
     }
 

@@ -287,7 +287,7 @@ class DdayTest extends IntegrationTest {
     }
 
     @Test
-    @DisplayName("[dday AC-1] 해제 뒤 30일 안에 다시 연결하면 사귄 날이 돌아온다")
+    @DisplayName("[dday AC-1] 해제 뒤 7일 안에 다시 연결하면 사귄 날이 돌아온다")
     void startedOnSurvivesReconnect() {
         today("2026-12-16");
         setStartedOnOk(minji, "2026-09-10");

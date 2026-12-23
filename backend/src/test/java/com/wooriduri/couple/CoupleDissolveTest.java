@@ -88,14 +88,14 @@ class CoupleDissolveTest extends IntegrationTest {
     }
 
     @Test
-    @DisplayName("[account-couple AC-19] 해제한 커플 데이터는 30일 안에는 지우지 않는다")
-    void archiveIsKeptWithinThirtyDays() {
+    @DisplayName("[account-couple AC-19] 해제한 커플 데이터는 7일 안에는 지우지 않는다")
+    void archiveIsKeptWithinSevenDays() {
         Guest minji = fixture.guest("민지");
         Guest junho = fixture.guest("준호");
         fixture.couple(minji, junho);
         long coupleId = coupleIdOf(minji);
         dissolve(minji);
-        clock.advance(Duration.ofDays(30).minusSeconds(1));
+        clock.advance(Duration.ofDays(7).minusSeconds(1));
 
         archiveCleanup.run();
 
@@ -103,14 +103,14 @@ class CoupleDissolveTest extends IntegrationTest {
     }
 
     @Test
-    @DisplayName("[account-couple AC-20] 해제한 지 30일이 안 된 두 사람이 다시 연결하면 보관 중이던 커플 데이터가 그대로 돌아온다")
-    void reconnectingWithinThirtyDaysRestoresArchive() {
+    @DisplayName("[account-couple AC-20] 해제한 지 7일이 안 된 두 사람이 다시 연결하면 보관 중이던 커플 데이터가 그대로 돌아온다")
+    void reconnectingWithinSevenDaysRestoresArchive() {
         Guest minji = fixture.guest("민지");
         Guest junho = fixture.guest("준호");
         fixture.couple(minji, junho);
         setStartedOn(minji);
         dissolve(minji);
-        clock.advance(Duration.ofDays(29));
+        clock.advance(Duration.ofDays(6));
         minji = fixture.refresh(minji);
         junho = fixture.refresh(junho);
 
@@ -143,14 +143,14 @@ class CoupleDissolveTest extends IntegrationTest {
     }
 
     @Test
-    @DisplayName("[account-couple AC-21] 해제한 지 30일이 지나면 정리 작업이 그 커플 데이터를 영구 삭제한다")
-    void cleanupDeletesArchiveAfterThirtyDays() {
+    @DisplayName("[account-couple AC-21] 해제한 지 7일이 지나면 정리 작업이 그 커플 데이터를 영구 삭제한다")
+    void cleanupDeletesArchiveAfterSevenDays() {
         Guest minji = fixture.guest("민지");
         Guest junho = fixture.guest("준호");
         fixture.couple(minji, junho);
         long coupleId = coupleIdOf(minji);
         dissolve(minji);
-        clock.advance(Duration.ofDays(30).plusSeconds(1));
+        clock.advance(Duration.ofDays(7).plusSeconds(1));
 
         archiveCleanup.run();
 
@@ -172,14 +172,14 @@ class CoupleDissolveTest extends IntegrationTest {
     }
 
     @Test
-    @DisplayName("[account-couple AC-21] 30일이 지나 다시 연결하면 정리 작업이 돌기 전이라도 빈 상태로 시작한다")
-    void reconnectingAfterThirtyDaysStartsEmpty() {
+    @DisplayName("[account-couple AC-21] 7일이 지나 다시 연결하면 정리 작업이 돌기 전이라도 빈 상태로 시작한다")
+    void reconnectingAfterSevenDaysStartsEmpty() {
         Guest minji = fixture.guest("민지");
         Guest junho = fixture.guest("준호");
         fixture.couple(minji, junho);
         setStartedOn(minji);
         dissolve(minji);
-        clock.advance(Duration.ofDays(30).plusSeconds(1));
+        clock.advance(Duration.ofDays(7).plusSeconds(1));
         minji = fixture.refresh(minji);
         junho = fixture.refresh(junho);
 

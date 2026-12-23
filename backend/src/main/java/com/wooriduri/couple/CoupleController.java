@@ -35,7 +35,7 @@ class CoupleController {
         return coupleService.getCouple(CurrentUser.id(jwt));
     }
 
-    /** 계정 AC-19: 둘 다 즉시 커플이 아니게 되고, 커플 데이터는 30일 보관 */
+    /** 계정 AC-19: 둘 다 즉시 커플이 아니게 되고, 커플 데이터는 7일 보관 */
     @DeleteMapping
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @ErrorResponses.Unauthorized
