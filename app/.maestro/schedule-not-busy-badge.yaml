@@ -1,0 +1,50 @@
+# [schedule AC-27] [schedule AC-31] 바쁘지 않음을 켜고 저장한 일정은 상세에 "바쁘지 않음"이 보이고, 수정에서 끄면 사라진다.
+# 앱이 notBusy를 보내지 않거나 상세에 표시를 빠뜨리면 여기서 걸린다. 실행 방법은 README.md
+appId: host.exp.Exponent
+name: "[schedule AC-27, AC-31] 바쁘지 않음 일정에 바쁘지 않음 표시가 보이고 끄면 사라진다"
+---
+- runFlow:
+    file: ../../e2e/flows/start-as-guest.yaml
+    env:
+      NICKNAME: "e2e-nb"
+- tapOn: "나중에 하기"
+- tapOn: "캘린더, tab.*"
+
+# 등록: 스위치는 라벨 오른쪽, 제목 입력칸은 라벨 아래로 고른다. 키보드가 뜨면 화면이 밀리므로 스위치를 먼저 켠다
+- tapOn: "일정 등록"
+- assertVisible: "켜면 만날 시간 찾기에서 이 일정을 빼요"
+- tapOn:
+    text: "바쁘지 않음"
+    rightOf: "바쁘지 않음"
+- assertVisible: "만날 시간 찾기에서 이 시간을 비어 있는 시간으로 봐요. 캘린더에는 그대로 보여요"
+- tapOn:
+    text: "제목"
+    below: "제목"
+- inputText: "NB 엄마 생일"
+# 키보드가 떠 있는 동안 저장 버튼은 숨는다(5일차 결정). 완료로 키보드를 닫는다
+- pressKey: Enter
+- tapOn: "저장"
+
+# 상세: 서버가 돌려준 notBusy로 배지와 안내 문구를 그린다(일정 AC-27)
+- extendedWaitUntil:
+    visible: ".*NB 엄마 생일"
+    timeout: 10000
+- tapOn: ".*NB 엄마 생일"
+- assertVisible: "바쁘지 않음"
+- assertVisible: "만날 시간 찾기에서는 이 일정을 빼고 계산해요"
+
+# 수정: 켜진 채로 열리고, 끄고 저장하면 표시가 사라진다(일정 AC-31)
+- tapOn: "수정"
+- assertVisible:
+    text: "바쁘지 않음"
+    rightOf: "바쁘지 않음"
+    checked: true
+- tapOn:
+    text: "바쁘지 않음"
+    rightOf: "바쁘지 않음"
+- tapOn: "수정 저장|저장"
+- extendedWaitUntil:
+    visible: "NB 엄마 생일"
+    timeout: 10000
+- assertNotVisible: "바쁘지 않음"
+- assertNotVisible: "만날 시간 찾기에서는 이 일정을 빼고 계산해요"

@@ -38,6 +38,10 @@ class Schedule {
     @Column(nullable = false, length = 16)
     private ScheduleVisibility visibility = ScheduleVisibility.SHARED;
 
+    /** 바쁘지 않음(일정 AC-27~32). 켜면 만날 시간 찾기에서 바쁜 시간으로 치지 않는다. 캘린더 색은 그대로다. */
+    @Column(name = "not_busy", nullable = false)
+    private boolean notBusy;
+
     /** 우리 일정만 있다. */
     @Column(name = "couple_id")
     private Long coupleId;
@@ -78,10 +82,11 @@ class Schedule {
     protected Schedule() {
     }
 
-    Schedule(ScheduleKind kind, ScheduleVisibility visibility, long ownerId, Long coupleId, ScheduleValues values,
-            Instant now) {
+    Schedule(ScheduleKind kind, ScheduleVisibility visibility, boolean notBusy, long ownerId, Long coupleId,
+            ScheduleValues values, Instant now) {
         this.kind = kind;
         this.visibility = visibility;
+        this.notBusy = notBusy;
         this.ownerId = ownerId;
         this.coupleId = coupleId;
         this.createdAt = now;
@@ -101,6 +106,14 @@ class Schedule {
 
     void changeVisibility(ScheduleVisibility visibility) {
         this.visibility = visibility;
+    }
+
+    void changeNotBusy(boolean notBusy) {
+        this.notBusy = notBusy;
+    }
+
+    boolean isNotBusy() {
+        return notBusy;
     }
 
     boolean isPrivate() {

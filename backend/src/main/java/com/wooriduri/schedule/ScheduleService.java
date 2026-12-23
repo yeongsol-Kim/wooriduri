@@ -59,7 +59,10 @@ public class ScheduleService {
     /** 상대의 나만 보기 일정에서 제목 자리에 넣는 값(일정 AC-23). 예전 앱도 그대로 보여 주게 서버가 넣는다. */
     static final String HIDDEN_TITLE = "비공개 일정";
 
-    /** 일정 AC-1~6, 21, 22, 26. 우리 일정은 커플만 만든다(409 COUPLE_REQUIRED). 공개 범위를 빼면 같이 보기다. */
+    /**
+     * 일정 AC-1~6, 21, 22, 26~28. 우리 일정은 커플만 만든다(409 COUPLE_REQUIRED).
+     * 공개 범위를 빼면 같이 보기, 바쁘지 않음을 빼면 바쁜 일정이다.
+     */
     @Transactional
     public ScheduleResponse create(long userId, ScheduleInput input) {
         if (input.kind() == null) {
@@ -77,7 +80,8 @@ public class ScheduleService {
             coupleId = viewer.coupleId();
         }
         Schedule schedule = schedules.saveAndFlush(
-                new Schedule(input.kind(), visibility, userId, coupleId, values, clock.instant()));
+                new Schedule(input.kind(), visibility, Boolean.TRUE.equals(input.notBusy()), userId, coupleId, values,
+                        clock.instant()));
         return toResponse(schedule, viewer);
     }
 
@@ -93,8 +97,8 @@ public class ScheduleService {
     }
 
     /**
-     * 일정 AC-14, 16~18, 25, 26. 상대의 일정은 403, 그 사이 누가 고쳤으면 409 SCHEDULE_CONFLICT.
-     * 공개 범위를 빼면 원래 값을 그대로 둔다.
+     * 일정 AC-14, 16~18, 25, 26, 31. 상대의 일정은 403, 그 사이 누가 고쳤으면 409 SCHEDULE_CONFLICT.
+     * 공개 범위와 바쁘지 않음을 빼면 원래 값을 그대로 둔다.
      */
     @Transactional
     public ScheduleResponse update(long userId, long scheduleId, UpdateScheduleRequest request) {
@@ -116,6 +120,9 @@ public class ScheduleService {
         schedule.change(values);
         if (request.visibility() != null) {
             schedule.changeVisibility(request.visibility());
+        }
+        if (request.notBusy() != null) {
+            schedule.changeNotBusy(request.notBusy());
         }
         schedules.flush();
         return toResponse(schedule, viewer);
@@ -169,6 +176,7 @@ public class ScheduleService {
 
     /**
      * 만날 시간 찾기용 바쁜 시간(만날 시간 찾기 계산 규칙 2). 현재 커플 두 사람의 개인 일정과 우리 일정 중 [from, to)에 걸친 것.
+     * 바쁘지 않음 일정은 뺀다(일정 AC-29, 30).
      * 끝 미정 일정은 시작부터 4시간, 종일 일정은 zone 기준 그 날짜들의 0시부터 24시까지다. 커플이 아니면 409(COUPLE_REQUIRED).
      * 구간은 합치거나 자르지 않고 일정마다 하나씩 준다.
      */
@@ -187,6 +195,9 @@ public class ScheduleService {
 
         List<BusyTime> busy = new ArrayList<>();
         for (Schedule schedule : found) {
+            if (schedule.isNotBusy()) {
+                continue;
+            }
             BusyTime time = busyTime(schedule, zone);
             if (time.start().isBefore(to) && time.end().isAfter(from)) {
                 busy.add(time);
@@ -232,6 +243,7 @@ public class ScheduleService {
                 schedule.getId(),
                 schedule.getKind(),
                 schedule.getVisibility(),
+                schedule.isNotBusy(),
                 viewer.owner(schedule),
                 viewer.canEdit(schedule),
                 schedule.getVersion());

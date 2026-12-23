@@ -21,7 +21,7 @@ export default function NewScheduleScreen() {
     setBusy(true);
     setErrors(noErrors);
     const { data, error } = await orNoResponse(
-      api.POST('/schedules', { body: { ...fieldsOf(values), kind: values.kind, visibility: values.visibility } }),
+      api.POST('/schedules', { body: { ...fieldsOf(values), kind: values.kind, visibility: values.visibility, notBusy: values.notBusy } }),
     );
     setBusy(false);
     if (!data) {
