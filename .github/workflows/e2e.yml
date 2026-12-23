@@ -82,8 +82,14 @@ jobs:
 
       - name: 시뮬레이터 켜고 Expo Go 설치
         run: |
+          # 로컬 확인(iOS 26)과 가깝게, 러너에 있는 가장 새 iOS의 iPhone을 고른다
+          xcrun simctl list runtimes ios
           udid=$(xcrun simctl list devices available -j \
-            | jq -r '[.devices | to_entries[] | select(.key | test("iOS")) | .value[] | select(.name | test("^iPhone"))][0].udid')
+            | jq -r '[.devices | to_entries[] | select(.key | test("iOS"))
+                | (.key | capture("iOS-(?<v>[0-9-]+)$").v | split("-") | map(tonumber)) as $v
+                | .value[] | select(.name | test("^iPhone")) | {udid, v: $v}]
+                | sort_by(.v) | last | .udid')
+          xcrun simctl list devices | grep "$udid"
           echo "DEVICE=$udid" >> "$GITHUB_ENV"
           # 흐름은 서울 시간대·한국어 기기를 전제로 한다(로컬 확인과 같게, 커플 시간대도 Asia/Seoul).
           # 러너는 UTC·영어라 "오늘"이 달라지고 사진 고르기 같은 시스템 화면 글자가 영어가 된다

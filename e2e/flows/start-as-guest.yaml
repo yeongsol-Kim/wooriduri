@@ -19,6 +19,24 @@ appId: host.exp.Exponent
       visible: "열기|Open"
     commands:
       - tapOn: "열기|Open"
+# 새 시뮬레이터에서 Expo Go를 처음 열면 링크를 놓치고 Expo Go 첫 화면에 머물 때가 있다(CI). 그러면 한 번 더 연다
+- extendedWaitUntil:
+    visible: "Continue|닉네임을 정해 주세요|Start a local development server.*"
+    timeout: 240000
+- runFlow:
+    when:
+      visible: "Start a local development server.*"
+    commands:
+      - openLink: "${APP_URL || 'exp://127.0.0.1:8081'}"
+      - extendedWaitUntil:
+          visible: "열기|Open"
+          timeout: 5000
+          optional: true
+      - runFlow:
+          when:
+            visible: "열기|Open"
+          commands:
+            - tapOn: "열기|Open"
 # 번들을 처음 받으면 오래 걸린다. Expo Go 개발 메뉴 안내가 닉네임 화면을 덮을 수 있다
 - extendedWaitUntil:
     visible: "Continue|닉네임을 정해 주세요"
