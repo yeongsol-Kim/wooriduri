@@ -82,13 +82,20 @@ jobs:
 
       - name: 시뮬레이터 켜고 Expo Go 설치
         run: |
-          # 로컬 확인(iOS 26)과 가깝게, 러너에 있는 가장 새 iOS의 iPhone을 고른다
+          # 로컬 확인(iOS 26, iPhone 17)과 가깝게, 러너에 있는 가장 새 iOS의 기본 iPhone("iPhone 17"처럼 숫자만)을 고른다.
+          # 작은 화면(iPhone SE)은 연결 완료 화면의 시작하기 버튼이 화면 밖으로 밀려 흐름이 멈춘다(12/23 CI)
           xcrun simctl list runtimes ios
           udid=$(xcrun simctl list devices available -j \
             | jq -r '[.devices | to_entries[] | select(.key | test("iOS"))
                 | (.key | capture("iOS-(?<v>[0-9-]+)$").v | split("-") | map(tonumber)) as $v
-                | .value[] | select(.name | test("^iPhone")) | {udid, v: $v}]
-                | sort_by(.v) | last | .udid')
+                | .value[] | select(.name | test("^iPhone [0-9]+$"))
+                | {udid, v: $v, n: (.name | capture("(?<n>[0-9]+)$").n | tonumber)}]
+                | sort_by(.v, .n) | last | .udid')
+          if [ -z "$udid" ] || [ "$udid" = null ]; then
+            echo "러너에 기본 iPhone 시뮬레이터가 없다"
+            xcrun simctl list devices available
+            exit 1
+          fi
           xcrun simctl list devices | grep "$udid"
           echo "DEVICE=$udid" >> "$GITHUB_ENV"
           # 흐름은 서울 시간대·한국어 기기를 전제로 한다(로컬 확인과 같게, 커플 시간대도 Asia/Seoul).
