@@ -9,11 +9,19 @@ appId: host.exp.Exponent
     clearKeychain: true
     stopApp: true
 - openLink: "${APP_URL || 'exp://127.0.0.1:8081'}"
-# iOS는 "Expo Go에서 열겠습니까?"를 묻는다
+# iOS는 "Expo Go에서 열겠습니까?"를 묻는다.
+# 창이 뜨는 도중에 누르면 탭이 먹히지 않고 창이 그대로 남는다(CI 12/24). 다 뜬 뒤 누르고, 남아 있으면 한 번 더 누른다
 - extendedWaitUntil:
     visible: "열기|Open"
     timeout: 5000
     optional: true
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: "열기|Open"
+    commands:
+      - tapOn: "열기|Open"
+      - waitForAnimationToEnd
 - runFlow:
     when:
       visible: "열기|Open"
@@ -32,6 +40,13 @@ appId: host.exp.Exponent
           visible: "열기|Open"
           timeout: 5000
           optional: true
+      - waitForAnimationToEnd
+      - runFlow:
+          when:
+            visible: "열기|Open"
+          commands:
+            - tapOn: "열기|Open"
+            - waitForAnimationToEnd
       - runFlow:
           when:
             visible: "열기|Open"
