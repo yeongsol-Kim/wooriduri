@@ -34,7 +34,8 @@ jobs:
     # 준비(서버, 시뮬레이터)는 러너마다 따로 한다. 흐름은 매번 새 게스트로 시작해서 서로 기대지 않는다
     name: 앱 E2E (Maestro, iOS) ${{ matrix.shard }}/3
     runs-on: macos-15
-    timeout-minutes: 60
+    # 준비 약 10분 + Maestro 미리 붙이기(느리면 30분까지) + 흐름 약 12분
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
@@ -139,6 +140,23 @@ jobs:
           curl -Ls https://get.maestro.mobile.dev | MAESTRO_VERSION="$MAESTRO_VERSION" bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
 
+      # 막 켠 러너에서는 Maestro가 시뮬레이터에 처음 붙는 데 10분 넘게 걸릴 때가 있다(12/23: 흐름마다 4분 기다림이
+      # 다 끝나 한 묶음의 흐름이 전부 실패했다). 흐름 전에 한 번 붙여 두면 뒤 흐름은 금방 붙는다
+      - name: Maestro를 시뮬레이터에 미리 붙이기
+        timeout-minutes: 35
+        working-directory: app
+        env:
+          MAESTRO_CLI_NO_ANALYTICS: 1
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: 900000
+        run: |
+          for attempt in 1 2; do
+            if maestro --device "$DEVICE" test ../e2e/flows/warm-up.yaml; then
+              exit 0
+            fi
+            echo "Maestro가 아직 붙지 않았다($attempt번째). 한 번 더 기다린다"
+          done
+          exit 1
+
       - name: Maestro 흐름 돌리기
         env:
           APP_URL: exp://127.0.0.1:${{ env.EXPO_PORT }}
@@ -156,3 +174,4 @@ jobs:
           path: |
             ~/.maestro/tests
             ${{ runner.temp }}/*.log
+            ${{ runner.temp }}/wooriduri-e2e/*.log

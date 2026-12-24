@@ -60,6 +60,27 @@ appId: host.exp.Exponent
           text: "1"
           below: "Fast refresh"
           rightOf: "Tools button"
+      # 스위치를 누르는 사이 개발 메뉴 첫 안내("Continue")가 다시 떠서 덮을 때가 있다(CI 12/23).
+      # 닫고, 스위치가 아직 켜져 있으면 다시 찾아 한 번 더 끈다
+      - runFlow:
+          when:
+            visible: "Continue"
+          commands:
+            - tapOn: "Continue"
+            - scrollUntilVisible:
+                element: "Tools button"
+                direction: DOWN
+                timeout: 10000
+            - runFlow:
+                when:
+                  visible:
+                    text: "1"
+                    below: "Fast refresh"
+                commands:
+                  - tapOn:
+                      text: "1"
+                      below: "Fast refresh"
+                      rightOf: "Tools button"
       # 스위치 값이 바로 바뀌지 않을 때가 있다
       - extendedWaitUntil:
           visible:
@@ -76,6 +97,7 @@ appId: host.exp.Exponent
 - assertVisible: "닉네임을 정해 주세요"
 - inputText: ${NICKNAME}
 - tapOn: "시작하기"
+# CI 러너가 잠깐 멈추면 게스트 만들기가 15초를 넘긴다(12/23, 서버가 Redis에 붙지 못한 때와 겹침). 넉넉히 기다린다
 - extendedWaitUntil:
     visible: "연인과 연결해 볼까요\\?"
-    timeout: 15000
+    timeout: 60000
