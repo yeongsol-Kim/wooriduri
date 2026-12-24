@@ -63,7 +63,7 @@ export default function EditScheduleScreen() {
     const { data, error } = await orNoResponse(
       api.PUT('/schedules/{scheduleId}', {
         params: { path: { scheduleId: schedule.id } },
-        body: { ...fieldsOf(values), visibility: values.visibility, version: schedule.version },
+        body: { ...fieldsOf(values), visibility: values.visibility, notBusy: values.notBusy, version: schedule.version },
       }),
     );
     setBusy(false);
