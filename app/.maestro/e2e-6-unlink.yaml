@@ -36,6 +36,11 @@ name: "E2E-6 연결을 해제하면 추억과 상대 일정이 사라진다 [acc
 - inputText: "E2E-6 추억"
 - pressKey: Enter
 - tapOn: "올리기"
+# 올리는 동안은 글쓰기 화면이 남아 있고, 제목 칸에도 같은 글자가 있다. 화면이 닫힐 때까지 기다린다
+# (12/23 CI: 아래 기다림이 제목 칸 글자로 바로 끝나 글쓰기 화면에서 홈 탭을 찾았다)
+- extendedWaitUntil:
+    notVisible: "제목 \\(선택\\)"
+    timeout: 120000
 - extendedWaitUntil:
     visible: ".*E2E-6 추억.*"
     timeout: 30000

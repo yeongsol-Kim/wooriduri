@@ -1,12 +1,12 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { StartedOnSheet } from '@/dday/StartedOnSheet';
 import { fullDate } from '@/dday/describe';
 import { useDday } from '@/dday/useDday';
 import { useSession } from '@/session/SessionProvider';
-import { Body, PrimaryButton, Screen, SecondaryButton, Spacer, Title } from '@/ui/components';
+import { Body, PrimaryButton, Screen, SecondaryButton, Title } from '@/ui/components';
 import { goHome } from '@/ui/goHome';
 import { colors } from '@/ui/theme';
 
@@ -17,29 +17,42 @@ import { colors } from '@/ui/theme';
 export default function ConnectedScreen() {
   const { me } = useSession();
   const couple = me?.couple;
+  // 작은 화면(iPhone SE 등)에서는 내용이 길어 시작하기가 화면 밖으로 밀렸다. 내용만 스크롤하고 버튼은 아래에 고정한다.
+  // 내용이 버튼 뒤로 이어질 때만 버튼 위에 선을 보인다(작은 화면 스토리보드, 6일차 사람 결정)
+  const [boxHeight, setBoxHeight] = useState(0);
+  const [contentHeight, setContentHeight] = useState(0);
+  const overflows = boxHeight > 0 && contentHeight > boxHeight + 1;
   return (
-    <Screen style={{ paddingTop: 64 }}>
-      <View style={{ alignItems: 'center', gap: 14 }}>
-        {couple ? (
-          <View style={styles.pair}>
-            <Text style={[styles.chip, { backgroundColor: colors.accentSoft }]}>{couple.me.nickname}</Text>
-            <Ionicons name="heart" size={28} color={colors.accent} accessibilityLabel="연결됨" />
-            <Text style={[styles.chip, { backgroundColor: colors.partnerSoft }]}>{couple.partner.nickname}</Text>
-          </View>
-        ) : null}
-        <Title center>연결됐어요</Title>
-        <Text style={styles.center}>이제 서로의 일정을 보고, 만날 시간을 찾고, 둘만의 추억을 남길 수 있어요.</Text>
+    <Screen style={styles.screen}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={styles.content}
+        onLayout={(e) => setBoxHeight(e.nativeEvent.layout.height)}
+        onContentSizeChange={(_, h) => setContentHeight(h)}
+      >
+        <View style={{ alignItems: 'center', gap: 14 }}>
+          {couple ? (
+            <View style={styles.pair}>
+              <Text style={[styles.chip, { backgroundColor: colors.accentSoft }]}>{couple.me.nickname}</Text>
+              <Ionicons name="heart" size={28} color={colors.accent} accessibilityLabel="연결됨" />
+              <Text style={[styles.chip, { backgroundColor: colors.partnerSoft }]}>{couple.partner.nickname}</Text>
+            </View>
+          ) : null}
+          <Title center>연결됐어요</Title>
+          <Text style={styles.center}>이제 서로의 일정을 보고, 만날 시간을 찾고, 둘만의 추억을 남길 수 있어요.</Text>
+        </View>
+        <View style={{ gap: 12 }}>
+          <StartedOnCard />
+          <Later
+            title="계정 지키기"
+            description="카카오나 Apple 계정을 연결하면 폰을 바꿔도 이어서 쓸 수 있어요"
+            action="계정 연결하기"
+          />
+        </View>
+      </ScrollView>
+      <View style={[styles.footer, overflows && styles.footerLine]}>
+        <PrimaryButton label="시작하기" onPress={goHome} />
       </View>
-      <View style={{ gap: 12 }}>
-        <StartedOnCard />
-        <Later
-          title="계정 지키기"
-          description="카카오나 Apple 계정을 연결하면 폰을 바꿔도 이어서 쓸 수 있어요"
-          action="계정 연결하기"
-        />
-      </View>
-      <Spacer />
-      <PrimaryButton label="시작하기" onPress={goHome} />
     </Screen>
   );
 }
@@ -88,6 +101,10 @@ function Later({ title, description, action }: { title: string; description: str
 }
 
 const styles = StyleSheet.create({
+  screen: { paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, gap: 0 },
+  content: { paddingHorizontal: 24, paddingTop: 64, paddingBottom: 16, gap: 28 },
+  footer: { paddingHorizontal: 24, paddingTop: 12, paddingBottom: 16 },
+  footerLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   pair: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   chip: {
     paddingVertical: 8,

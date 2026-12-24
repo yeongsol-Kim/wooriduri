@@ -53,4 +53,10 @@ APP_URL=exp://127.0.0.1:8083 e2e/run.sh
 
 `.github/workflows/e2e.yml`이 PR마다 macOS 러너의 iOS 시뮬레이터에서 `run.sh`를 돌린다.
 서버 의존성은 `up-macos.sh`, Expo Go는 Expo 버전 API가 알려 주는 시뮬레이터용 빌드를 받아 깐다.
-실패하면 Maestro 기록과 서버·Expo 로그를 `e2e-debug`로 올린다.
+실패하면 Maestro 기록과 서버·Expo 로그를 `e2e-debug-<묶음 번호>`로 올린다.
+
+- 러너 3대가 흐름을 나눠 동시에 돌린다. `run.sh`가 `SHARD`, `SHARDS`를 받아 파일 이름 순서로 돌아가며 나눈다. 흐름을 더해도 손으로 나눌 필요가 없다. 로컬에서도 `SHARD=2 SHARDS=3 e2e/run.sh`로 같은 묶음을 돌릴 수 있다
+- PR에서는 `app/`, `backend/`, `e2e/`, `openapi.yaml`, `.nvmrc`, 이 워크플로가 바뀔 때만 돈다. 문서만 바뀐 PR은 건너뛴다. main에 들어간 뒤에는 늘 돈다
+- 이 검사를 필수 검사로 정하면 건너뛴 PR이 머지를 계속 기다린다. 그때는 건너뛸 때도 통과로 끝나게 바꾼다
+- 막 켠 러너에서는 Maestro가 시뮬레이터에 처음 붙는 데 10분 넘게 걸릴 때가 있다. 흐름 전에 `e2e/flows/warm-up.yaml`로 한 번 붙여 둔다(15분까지 기다리고 한 번 더). 그래도 흐름에서 붙지 못하면 `run.sh`가 그 흐름만 한 번 더 돌린다
+- 러너가 모자라면(GitHub macOS 용량) 묶음 하나가 러너를 얻지 못하고 취소될 수 있다. 그때는 다시 돌린다
