@@ -29,6 +29,8 @@ export type FormValues = {
   kind: ScheduleKind;
   /** 공개 범위. 나만 보기는 내 일정에만 쓴다(일정 AC-21, 26). */
   visibility: ScheduleVisibility;
+  /** 바쁘지 않음. 켜면 만날 시간 찾기에서 바쁜 시간으로 치지 않는다(일정 AC-27~31). */
+  notBusy: boolean;
   title: string;
   allDay: boolean;
   startDate: string;
@@ -49,6 +51,8 @@ export function newValues(date: string, startMinutes: number): FormValues {
     kind: 'PERSONAL',
     // 기본은 같이 보기(일정 AC-22)
     visibility: 'SHARED',
+    // 기본은 끔(일정 AC-28)
+    notBusy: false,
     title: '',
     allDay: false,
     startDate: date,
@@ -68,6 +72,7 @@ export function valuesOf(schedule: Schedule): FormValues {
       ...newValues(schedule.startDate, 19 * 60),
       kind: schedule.kind,
       visibility: schedule.visibility,
+      notBusy: schedule.notBusy,
       title: schedule.title,
       allDay: true,
       endDate: schedule.endDate,
@@ -81,6 +86,7 @@ export function valuesOf(schedule: Schedule): FormValues {
   return {
     kind: schedule.kind,
     visibility: schedule.visibility,
+    notBusy: schedule.notBusy,
     title: schedule.title,
     allDay: false,
     startDate,
@@ -323,6 +329,28 @@ export function ScheduleForm({
               ) : null}
             </>
           )}
+
+          {/* 시간 바로 아래, 내 일정과 우리 일정 모두(바쁘지 않음 스토리보드 결정 1, 2, 일정 AC-27, 30) */}
+          <View style={styles.privateRow}>
+            <View style={styles.privateText}>
+              <View style={styles.privateLabel}>
+                <Ionicons name="cafe-outline" size={16} color={colors.text} />
+                <Text style={styles.switchLabel}>바쁘지 않음</Text>
+              </View>
+              <Text style={styles.note}>
+                {values.notBusy
+                  ? '만날 시간 찾기에서 이 시간을 비어 있는 시간으로 봐요. 캘린더에는 그대로 보여요'
+                  : '켜면 만날 시간 찾기에서 이 일정을 빼요'}
+              </Text>
+            </View>
+            <Switch
+              accessibilityLabel="바쁘지 않음"
+              value={values.notBusy}
+              onValueChange={(notBusy) => set({ notBusy })}
+              trackColor={{ true: colors.accent, false: colors.border }}
+              thumbColor="#FFFFFF"
+            />
+          </View>
 
           <Field label="장소 (선택)" error={errors.fields.location}>
             <TextInput

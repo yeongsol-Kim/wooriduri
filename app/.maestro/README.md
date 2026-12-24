@@ -7,6 +7,7 @@
 | --- | --- | --- |
 | `schedule-private-badge.yaml` | schedule AC-21 | 나만 보기 일정에만 캘린더 목록·상세에 "나만 보기"가 보인다 |
 | `schedule-couple-not-private.yaml` | schedule AC-26 | 나만 보기를 켠 뒤 우리 일정을 고르면 나만 보기가 꺼진다 |
+| `schedule-not-busy-badge.yaml` | schedule AC-27, 31 | 바쁘지 않음을 켜고 저장하면 상세에 "바쁘지 않음"이 보이고, 수정에서 끄면 사라진다 |
 | `e2e-1-connect.yaml` | account-couple AC-8, 10 | E2E-1 초대 코드로 커플 연결 |
 | `e2e-2-schedule-color.yaml` | schedule AC-1, 7, 9-5 | E2E-2 끝 미정 일정이 내 색으로 칠해지고 상대에게도 보인다 |
 | `e2e-3-dday.yaml` | dday AC-1, 2 | E2E-3 사귄 날을 정하면 홈에 며칠째가 보인다 |

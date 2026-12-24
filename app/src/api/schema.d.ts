@@ -800,11 +800,15 @@ export interface components {
         ScheduleInput: components["schemas"]["ScheduleFields"] & {
             kind: components["schemas"]["ScheduleKind"];
             visibility?: components["schemas"]["ScheduleVisibility"];
+            /** @description 바쁘지 않음. 켜면 만날 시간 찾기에서 바쁜 시간으로 치지 않는다. 보내지 않으면 false (일정 AC-27~30) */
+            notBusy?: boolean;
         };
         UpdateScheduleRequest: components["schemas"]["ScheduleFields"] & {
             /** @description 불러올 때 받은 version. 서버와 다르면 409 (일정 AC-18) */
             version: number;
             visibility?: components["schemas"]["ScheduleVisibility"];
+            /** @description 바쁘지 않음. 보내지 않으면 원래 값을 그대로 둔다 (일정 AC-31) */
+            notBusy?: boolean;
         };
         /**
          * @description 상대의 나만 보기 일정이면(일정 AC-23) title은 서버가 넣은 "비공개 일정", location과 memo는 null이다.
@@ -815,6 +819,8 @@ export interface components {
             id: number;
             kind: components["schemas"]["ScheduleKind"];
             visibility: components["schemas"]["ScheduleVisibility"];
+            /** @description 바쁘지 않음. 상대의 나만 보기 일정이어도 그대로 준다 (일정 AC-27, 32) */
+            notBusy: boolean;
             /** @description 만든 사람 */
             owner: components["schemas"]["UserSummary"];
             /** @description 내가 수정·삭제할 수 있는지. 상대의 개인 일정이면 false */

@@ -108,6 +108,13 @@ export default function ScheduleDetailScreen() {
                     <Text style={styles.privateBadgeText}>나만 보기</Text>
                   </View>
                 ) : null}
+                {/* 서버가 준 notBusy로만 그린다. 상대의 나만 보기 일정이어도 보인다(바쁘지 않음 스토리보드 결정 3, 일정 AC-27, 32) */}
+                {schedule.notBusy ? (
+                  <View style={[styles.privateBadge, styles.notBusyBadge]}>
+                    <Ionicons name="cafe-outline" size={14} color="#1E6B34" />
+                    <Text style={[styles.privateBadgeText, styles.notBusyBadgeText]}>바쁘지 않음</Text>
+                  </View>
+                ) : null}
               </View>
               <Text accessibilityRole="header" style={styles.title}>
                 {schedule.title}
@@ -129,6 +136,10 @@ export default function ScheduleDetailScreen() {
               ) : null}
             </View>
           </ScrollView>
+          {schedule.editable && schedule.notBusy ? (
+            // 바쁘지 않음 스토리보드 결정 4
+            <Text style={styles.notBusyNote}>만날 시간 찾기에서는 이 일정을 빼고 계산해요</Text>
+          ) : null}
           {schedule.editable ? (
             <View style={styles.actions}>
               <Pressable
@@ -151,7 +162,10 @@ export default function ScheduleDetailScreen() {
               {/* 상대의 나만 보기 일정은 서버가 제목을 "비공개 일정"으로, 장소·메모를 비워 보낸다(일정 AC-23) */}
               {schedule.visibility === 'PRIVATE'
                 ? `${withParticle(schedule.owner.nickname, '이', '가')} 나만 보기로 둔 일정이에요\n시간만 볼 수 있어요`
-                : `${schedule.owner.nickname}의 일정은 볼 수만 있어요`}
+                : schedule.notBusy
+                  ? // 바쁘지 않음 스토리보드 결정 4
+                    `${withParticle(schedule.owner.nickname, '이', '가')} 바쁘지 않다고 표시한 일정이에요\n만날 시간 찾기에서는 빼고 계산해요`
+                  : `${schedule.owner.nickname}의 일정은 볼 수만 있어요`}
             </Text>
           )}
 
@@ -217,6 +231,9 @@ const styles = StyleSheet.create({
     backgroundColor: '#F1F3F4',
   },
   privateBadgeText: { fontSize: 13, fontWeight: '700', color: '#3C4043' },
+  notBusyBadge: { backgroundColor: '#E6F4EA' },
+  notBusyBadgeText: { color: '#1E6B34' },
+  notBusyNote: { paddingHorizontal: 24, paddingTop: 12, fontSize: 14, color: colors.subtext, textAlign: 'center', lineHeight: 21 },
   title: { fontSize: 26, lineHeight: 35, fontWeight: '700', color: colors.text },
   facts: { gap: 18 },
   fact: { flexDirection: 'row', gap: 14, alignItems: 'flex-start' },

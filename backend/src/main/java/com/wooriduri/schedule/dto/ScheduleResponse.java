@@ -20,6 +20,8 @@ public record ScheduleResponse(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) Long id,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) ScheduleKind kind,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) ScheduleVisibility visibility,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED,
+                description = "바쁘지 않음. 상대의 나만 보기 일정이어도 그대로 준다 (일정 AC-27, 32)") boolean notBusy,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED, description = "만든 사람") UserSummary owner,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED,
                 description = "내가 수정·삭제할 수 있는지. 상대의 개인 일정이면 false") boolean editable,
