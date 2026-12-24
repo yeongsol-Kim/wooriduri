@@ -33,7 +33,7 @@ import com.wooriduri.common.SlidingWindowLimiter.Reservation;
 public class CoupleService {
 
     /** 해제한 커플 데이터를 보관하는 기간(계정 정책 값). */
-    static final Duration ARCHIVE_PERIOD = Duration.ofDays(30);
+    static final Duration ARCHIVE_PERIOD = Duration.ofDays(7);
 
     private static final String CODE_PATTERN = "^\\d{6}$";
 
@@ -91,7 +91,7 @@ public class CoupleService {
     }
 
     /**
-     * 커플 연결을 해제한다(AC-19). 둘 다 즉시 커플이 아니게 되고, 커플 데이터는 30일 보관한다.
+     * 커플 연결을 해제한다(AC-19). 둘 다 즉시 커플이 아니게 되고, 커플 데이터는 7일 보관한다.
      * 커플이 아니면 409(COUPLE_REQUIRED).
      */
     @Transactional
@@ -102,7 +102,7 @@ public class CoupleService {
     }
 
     /**
-     * 탈퇴하기 전에 커플을 해제한다(AC-27). 커플 행은 해제와 똑같이 30일 보관하고, 정리 작업(AC-21)이 지운다.
+     * 탈퇴하기 전에 커플을 해제한다(AC-27). 커플 행은 해제와 똑같이 7일 보관하고, 정리 작업(AC-21)이 지운다.
      * 커플이 아니거나 상대가 동시에 먼저 해제했으면 아무것도 하지 않는다.
      *
      * <p>커플 데이터(피드, 공동 할 일 등)를 만들면 여기서 "탈퇴하는 사람이 만든 커플 데이터"를 즉시 지워야 한다.
@@ -246,8 +246,8 @@ public class CoupleService {
     }
 
     /**
-     * 30일 안에 해제한 같은 두 사람의 커플이 있으면 되살리고, 없으면 새로 만든다(AC-20, AC-21).
-     * 30일이 지났으면 정리 작업이 아직 안 돌았어도 되살리지 않는다.
+     * 7일 안에 해제한 같은 두 사람의 커플이 있으면 되살리고, 없으면 새로 만든다(AC-20, AC-21).
+     * 7일이 지났으면 정리 작업이 아직 안 돌았어도 되살리지 않는다.
      */
     private Couple restoreOrCreate(long inviterId, long inviteeId, String timezone, Instant now) {
         return couples.findArchived(inviterId, inviteeId, Couple.Status.DISSOLVED, now.minus(ARCHIVE_PERIOD))

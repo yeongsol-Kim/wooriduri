@@ -61,7 +61,7 @@ class ScheduleAccessTest extends IntegrationTest {
         assertThat(scheduleIds(minjis)).containsExactly(mine);
         assertThat(fill(minjis, "2026-12-25")).isEqualTo("NONE");
         assertThat(scheduleIds(schedules.calendarOk(junho, "2026-12", SEOUL))).containsExactly(his);
-        assertThat(rows(ours)).as("우리 일정은 30일 보관한다").isEqualTo(1);
+        assertThat(rows(ours)).as("우리 일정은 7일 보관한다").isEqualTo(1);
     }
 
     @Test

@@ -270,7 +270,7 @@ paths:
       tags: [couple]
       operationId: dissolveCouple
       summary: 커플 연결 해제
-      description: 계정 AC-19. 커플 데이터는 30일 보관되고, 그동안 둘 다 볼 수 없다.
+      description: 계정 AC-19. 커플 데이터는 7일 보관되고, 그동안 둘 다 볼 수 없다.
       responses:
         '204': { description: 해제 완료 }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -288,7 +288,7 @@ paths:
         - 내 초대: 400 `INVITE_SELF`
         - 이미 커플: 409 `ALREADY_IN_COUPLE`
         - 1분에 틀린 코드 5회 초과: 429
-        - 30일 안에 같은 두 사람이 다시 연결하면 보관 중이던 커플 데이터가 돌아온다.
+        - 7일 안에 같은 두 사람이 다시 연결하면 보관 중이던 커플 데이터가 돌아온다.
       requestBody:
         required: true
         content:
