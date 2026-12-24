@@ -7,7 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { type Me, useSession } from '@/session/SessionProvider';
 import { takeCalendarFocus } from '@/schedule/calendarFocus';
 import { longDate, monthOf, monthTitle, shiftMonth, todayKey } from '@/schedule/dates';
-import { MonthGrid, ScheduleRow } from '@/schedule/ui';
+import { type FillNames, MonthGrid, ScheduleRow } from '@/schedule/ui';
 import { useCalendarMonth } from '@/schedule/useCalendarMonth';
 import { colors, personColors, todoDotColors } from '@/ui/theme';
 
@@ -61,6 +61,7 @@ export default function CalendarScreen() {
         <MonthGrid
           month={month}
           days={calendar.data?.days ?? null}
+          fillNames={fillNames(me?.couple ?? null)}
           selected={selected}
           onSelect={setSelected}
         />
@@ -109,6 +110,16 @@ export default function CalendarScreen() {
       </Pressable>
     </SafeAreaView>
   );
+}
+
+/** 날짜칸 이름표에 쓰는 이름. 범례와 같다: 커플이 아니면 "내 일정", 커플이면 사람 닉네임 */
+function fillNames(couple: Me['couple']): FillNames {
+  if (!couple) {
+    return { INVITER: '내', INVITEE: '상대' };
+  }
+  const inviter = couple.me.role === 'INVITER' ? couple.me : couple.partner;
+  const invitee = couple.me.role === 'INVITER' ? couple.partner : couple.me;
+  return { INVITER: inviter.nickname, INVITEE: invitee.nickname };
 }
 
 /** 색 설명. 커플이 아니면 내 일정(주황)만 있다(일정 명세 "캘린더 화면"). 작은 점은 할 일 마감(할 일 AC-11-2). */

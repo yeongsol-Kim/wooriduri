@@ -1,0 +1,103 @@
+# 공통 흐름: 앱을 새로 열고 새 게스트로 닉네임 화면을 지나간다. 커플 연결 화면에서 끝난다.
+# 테스트가 아니라 app/.maestro/의 흐름이 runFlow로 부르는 조각이라 .maestro/ 밖에 둔다(yaml 하나가 테스트 하나로 세어진다).
+# 받는 값: NICKNAME
+appId: host.exp.Exponent
+---
+# 토큰은 키체인(iOS)·앱 데이터(Android)에 있다. 매번 지운다
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    stopApp: true
+- openLink: "${APP_URL || 'exp://127.0.0.1:8081'}"
+# iOS는 "Expo Go에서 열겠습니까?"를 묻는다
+- extendedWaitUntil:
+    visible: "열기|Open"
+    timeout: 5000
+    optional: true
+- runFlow:
+    when:
+      visible: "열기|Open"
+    commands:
+      - tapOn: "열기|Open"
+# 새 시뮬레이터에서 Expo Go를 처음 열면 링크를 놓치고 Expo Go 첫 화면에 머물 때가 있다(CI). 그러면 한 번 더 연다
+- extendedWaitUntil:
+    visible: "Continue|닉네임을 정해 주세요|Start a local development server.*"
+    timeout: 240000
+- runFlow:
+    when:
+      visible: "Start a local development server.*"
+    commands:
+      - openLink: "${APP_URL || 'exp://127.0.0.1:8081'}"
+      - extendedWaitUntil:
+          visible: "열기|Open"
+          timeout: 5000
+          optional: true
+      - runFlow:
+          when:
+            visible: "열기|Open"
+          commands:
+            - tapOn: "열기|Open"
+# 번들을 처음 받으면 오래 걸린다. Expo Go 개발 메뉴 안내가 닉네임 화면을 덮을 수 있다
+- extendedWaitUntil:
+    visible: "Continue|닉네임을 정해 주세요"
+    timeout: 240000
+- runFlow:
+    when:
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+# 개발 메뉴가 열린 김에 오른쪽 위에 떠 있는 톱니(Tools button)를 끈다. 켜 두면 앱의 + 버튼·설정 버튼을 덮는다
+- runFlow:
+    when:
+      visible: "Close"
+    commands:
+      - scrollUntilVisible:
+          element: "Tools button"
+          direction: DOWN
+          timeout: 10000
+      # 스위치는 이름표가 없고 켜짐 "1"·꺼짐 "0"으로 읽힌다. 바로 위 줄이 Fast refresh다
+      - tapOn:
+          text: "1"
+          below: "Fast refresh"
+          rightOf: "Tools button"
+      # 스위치를 누르는 사이 개발 메뉴 첫 안내("Continue")가 다시 떠서 덮을 때가 있다(CI 12/23).
+      # 닫고, 스위치가 아직 켜져 있으면 다시 찾아 한 번 더 끈다
+      - runFlow:
+          when:
+            visible: "Continue"
+          commands:
+            - tapOn: "Continue"
+            - scrollUntilVisible:
+                element: "Tools button"
+                direction: DOWN
+                timeout: 10000
+            - runFlow:
+                when:
+                  visible:
+                    text: "1"
+                    below: "Fast refresh"
+                commands:
+                  - tapOn:
+                      text: "1"
+                      below: "Fast refresh"
+                      rightOf: "Tools button"
+      # 스위치 값이 바로 바뀌지 않을 때가 있다
+      - extendedWaitUntil:
+          visible:
+            text: "0"
+            below: "Fast refresh"
+          timeout: 5000
+      - tapOn: "Close"
+# iOS 키보드 첫 안내
+- runFlow:
+    when:
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- assertVisible: "닉네임을 정해 주세요"
+- inputText: ${NICKNAME}
+- tapOn: "시작하기"
+# CI 러너가 잠깐 멈추면 게스트 만들기가 15초를 넘긴다(12/23, 서버가 Redis에 붙지 못한 때와 겹침). 넉넉히 기다린다
+- extendedWaitUntil:
+    visible: "연인과 연결해 볼까요\\?"
+    timeout: 60000

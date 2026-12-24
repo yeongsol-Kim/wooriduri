@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
-import { api, setSignedOutHandler } from '@/api/client';
+import { api, orNoResponse, setSignedOutHandler } from '@/api/client';
 import type { components } from '@/api/schema';
 import { tokenStore } from '@/auth/tokenStore';
 
@@ -14,8 +14,8 @@ type Session = {
   /** 닉네임을 만들기 전에 초대 링크로 앱을 열었을 때 기억해 둔 링크 값(계정 AC-11-1). */
   pendingLinkToken: string | null;
   setPendingLinkToken: (token: string | null) => void;
-  /** 게스트 계정을 만든다(계정 AC-1). 실패하면 서버의 에러 본문을 돌려준다. */
-  createGuest: (nickname: string) => Promise<{ error?: unknown }>;
+  /** 게스트 계정을 만든다(계정 AC-1). 실패하면 ok가 false이고 error에 서버의 에러 본문이 있다(서버에 닿지 않았으면 비어 있다). */
+  createGuest: (nickname: string) => Promise<{ ok: boolean; error?: unknown }>;
   /** 서버에서 내 정보를 다시 읽는다. 커플이 됐는지 확인할 때 쓴다. */
   reloadMe: () => Promise<Me | null>;
   /** 바뀐 내 정보를 서버 응답 그대로 넣는다(닉네임 바꾸기). */
@@ -61,14 +61,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [reloadMe, signOut]);
 
   const createGuest = useCallback(async (nickname: string) => {
-    const { data, error } = await api.POST('/auth/guest', { body: { nickname } });
+    // 서버에 닿지 않으면 에러 코드 없이 돌아가 닉네임 화면이 "다시 시도" 문구를 보여 준다
+    const { data, error } = await orNoResponse(api.POST('/auth/guest', { body: { nickname } }));
     if (!data) {
-      return { error };
+      return { ok: false, error };
     }
     await tokenStore.save(data.tokens);
     setMe(data.me);
     setStatus('signedIn');
-    return {};
+    return { ok: true };
   }, []);
 
   const forgetAccount = useCallback(async () => {

@@ -3,7 +3,7 @@ import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
-import { api } from '@/api/client';
+import { api, orNoResponse } from '@/api/client';
 import { inviteError } from '@/api/errors';
 import type { components } from '@/api/schema';
 import { displayName, formatExpiry } from '@/format';
@@ -46,7 +46,9 @@ function Accept({ linkToken }: { linkToken: string }) {
 
   useEffect(() => {
     (async () => {
-      const { data, error } = await api.GET('/invites/by-link/{linkToken}', { params: { path: { linkToken } } });
+      const { data, error } = await orNoResponse(
+        api.GET('/invites/by-link/{linkToken}', { params: { path: { linkToken } } }),
+      );
       if (data) {
         setPreview(data);
       } else {
@@ -58,7 +60,7 @@ function Accept({ linkToken }: { linkToken: string }) {
   async function connect() {
     setBusy(true);
     setError(null);
-    const { data, error } = await api.POST('/couple/connect', { body: { linkToken } });
+    const { data, error } = await orNoResponse(api.POST('/couple/connect', { body: { linkToken } }));
     if (!data) {
       setBusy(false);
       setError(inviteError(error));

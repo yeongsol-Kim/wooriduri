@@ -4,7 +4,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, AppState, Share, StyleSheet, Text, View } from 'react-native';
 
-import { api } from '@/api/client';
+import { api, orNoResponse } from '@/api/client';
 import { inviteError } from '@/api/errors';
 import type { components } from '@/api/schema';
 import { deviceTimezone, formatExpiry } from '@/format';
@@ -36,7 +36,7 @@ export default function InviteScreen() {
 
   const createInvite = useCallback(async () => {
     setError(null);
-    const { data, error } = await api.POST('/invites', { body: { timezone: deviceTimezone() } });
+    const { data, error } = await orNoResponse(api.POST('/invites', { body: { timezone: deviceTimezone() } }));
     if (data) {
       setInvite(data);
     } else {
@@ -47,7 +47,8 @@ export default function InviteScreen() {
   // 다시 열면 아직 유효한 초대를 그대로 보여 준다. 없으면 새로 만든다
   useEffect(() => {
     (async () => {
-      const { data } = await api.GET('/invites/current');
+      // 서버에 닿지 않으면 새로 만들기로 넘어가고, 그것도 실패하면 "다시 시도" 문구를 보여 준다
+      const { data } = await orNoResponse(api.GET('/invites/current'));
       if (data) {
         setInvite(data);
       } else {
