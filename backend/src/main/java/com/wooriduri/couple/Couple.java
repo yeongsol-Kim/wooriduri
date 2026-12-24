@@ -60,13 +60,13 @@ public class Couple {
         this.createdAt = now;
     }
 
-    /** 해제한다. 행은 지우지 않고 30일 보관한다(아키텍처 설계 결정 2, AC-19). */
+    /** 해제한다. 행은 지우지 않고 7일 보관한다(아키텍처 설계 결정 2, AC-19). */
     void dissolve(Instant now) {
         this.status = Status.DISSOLVED;
         this.dissolvedAt = now;
     }
 
-    /** 30일 안에 같은 두 사람이 다시 연결하면 되살린다. 시간대, 역할, 데이터가 그대로 돌아온다(AC-20). */
+    /** 7일 안에 같은 두 사람이 다시 연결하면 되살린다. 시간대, 역할, 데이터가 그대로 돌아온다(AC-20). */
     void restore() {
         this.status = Status.ACTIVE;
         this.dissolvedAt = null;

@@ -41,7 +41,7 @@ class ScheduleRetentionTest extends IntegrationTest {
     }
 
     @Test
-    @DisplayName("[account-couple AC-27] 탈퇴하면 그 사람의 일정과 그 사람이 만든 우리 일정은 즉시 지워지고, 상대가 만든 우리 일정은 30일 보관한다")
+    @DisplayName("[account-couple AC-27] 탈퇴하면 그 사람의 일정과 그 사람이 만든 우리 일정은 즉시 지워지고, 상대가 만든 우리 일정은 7일 보관한다")
     void withdrawalDeletesOwnSchedules() {
         Guest minji = couples.guest("민지");
         Guest junho = couples.guest("준호");
@@ -59,15 +59,15 @@ class ScheduleRetentionTest extends IntegrationTest {
         assertThat(scheduleIds(schedules.calendarOk(junho, "2026-12", SEOUL)))
                 .as("준호에게는 개인 일정만 보인다").containsExactly(junhoPersonal);
 
-        clock.advance(Duration.ofDays(30).plusSeconds(1));
+        clock.advance(Duration.ofDays(7).plusSeconds(1));
         archiveCleanup.run();
 
-        assertThat(exists(junhoCouple)).as("30일 뒤 정리").isFalse();
+        assertThat(exists(junhoCouple)).as("7일 뒤 정리").isFalse();
         assertThat(exists(junhoPersonal)).as("준호 개인 일정은 남는다").isTrue();
     }
 
     @Test
-    @DisplayName("[account-couple AC-21] 해제한 지 30일이 지나면 정리 작업이 우리 일정을 지우고 개인 일정은 남긴다")
+    @DisplayName("[account-couple AC-21] 해제한 지 7일이 지나면 정리 작업이 우리 일정을 지우고 개인 일정은 남긴다")
     void archiveCleanupDeletesCoupleSchedules() {
         Guest minji = couples.guest("민지");
         Guest junho = couples.guest("준호");
@@ -76,13 +76,13 @@ class ScheduleRetentionTest extends IntegrationTest {
         long ours = schedules.created(junho, allDay("COUPLE", "크리스마스", "2026-12-25", "2026-12-25"));
         assertThat(api.delete("/couple", minji.token()).status()).isEqualTo(204);
 
-        clock.advance(Duration.ofDays(30).minusSeconds(1));
+        clock.advance(Duration.ofDays(7).minusSeconds(1));
         archiveCleanup.run();
-        assertThat(exists(ours)).as("30일이 안 됐으면 보관").isTrue();
+        assertThat(exists(ours)).as("7일이 안 됐으면 보관").isTrue();
 
         clock.advance(Duration.ofSeconds(2));
         archiveCleanup.run();
-        assertThat(exists(ours)).as("30일이 지나면 삭제").isFalse();
+        assertThat(exists(ours)).as("7일이 지나면 삭제").isFalse();
         assertThat(exists(personal)).as("개인 일정은 남는다").isTrue();
     }
 
@@ -94,7 +94,7 @@ class ScheduleRetentionTest extends IntegrationTest {
         couples.couple(minji, junho);
         schedules.created(junho, allDay("COUPLE", "크리스마스", "2026-12-25", "2026-12-25"));
         assertThat(api.delete("/couple", minji.token()).status()).isEqualTo(204);
-        clock.advance(Duration.ofDays(30).plusSeconds(1));
+        clock.advance(Duration.ofDays(7).plusSeconds(1));
         archiveCleanup.run();
 
         Guest minjiNow = couples.refresh(minji);

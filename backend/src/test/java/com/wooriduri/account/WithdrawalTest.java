@@ -77,15 +77,15 @@ class WithdrawalTest extends IntegrationTest {
     }
 
     @Test
-    @DisplayName("[account-couple AC-27] 탈퇴로 해제된 커플 데이터는 30일 보관한 뒤 정리 작업이 삭제한다")
-    void coupleArchiveIsKeptThirtyDaysAfterWithdrawal() {
+    @DisplayName("[account-couple AC-27] 탈퇴로 해제된 커플 데이터는 7일 보관한 뒤 정리 작업이 삭제한다")
+    void coupleArchiveIsKeptSevenDaysAfterWithdrawal() {
         Guest minji = fixture.guest("민지");
         Guest junho = fixture.guest("준호");
         fixture.couple(minji, junho);
         long coupleId = coupleIdOf(minji);
         withdraw(minji);
 
-        clock.advance(Duration.ofDays(30).minusSeconds(1));
+        clock.advance(Duration.ofDays(7).minusSeconds(1));
         archiveCleanup.run();
         assertThat(coupleRows(coupleId)).isEqualTo(1);
 

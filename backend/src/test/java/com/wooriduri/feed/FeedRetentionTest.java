@@ -53,7 +53,7 @@ class FeedRetentionTest extends IntegrationTest {
     }
 
     @Test
-    @DisplayName("[account-couple AC-27] 탈퇴하면 그 사람의 게시물, 사진, 리액션은 즉시 지워지고 상대의 게시물은 30일 보관한다")
+    @DisplayName("[account-couple AC-27] 탈퇴하면 그 사람의 게시물, 사진, 리액션은 즉시 지워지고 상대의 게시물은 7일 보관한다")
     void withdrawal() {
         long coupleId = feed.coupleId(minji);
         long minjis = feed.createPost(minji, 2);
@@ -71,10 +71,10 @@ class FeedRetentionTest extends IntegrationTest {
         assertThat(postExists(junhos)).as("준호의 게시물은 보관").isTrue();
         assertThat(count("SELECT count(*) FROM reaction WHERE user_id = ?", junho.id())).as("준호의 리액션").isEqualTo(1);
 
-        clock.advance(Duration.ofDays(30).plusSeconds(1));
+        clock.advance(Duration.ofDays(7).plusSeconds(1));
         archiveCleanup.run();
 
-        assertThat(postExists(junhos)).as("30일 뒤 정리").isFalse();
+        assertThat(postExists(junhos)).as("7일 뒤 정리").isFalse();
         assertThat(count("SELECT count(*) FROM photo WHERE uploader_id = ?", junho.id())).isZero();
     }
 
@@ -93,7 +93,7 @@ class FeedRetentionTest extends IntegrationTest {
     }
 
     @Test
-    @DisplayName("[account-couple AC-20] 해제 후 30일 안에 다시 연결하면 추억이 그대로 돌아온다")
+    @DisplayName("[account-couple AC-20] 해제 후 7일 안에 다시 연결하면 추억이 그대로 돌아온다")
     void reconnectRestoresFeed() {
         long id = feed.createPost(minji, 1);
         assertThat(api.delete("/couple", junho.token()).status()).isEqualTo(204);
@@ -109,20 +109,20 @@ class FeedRetentionTest extends IntegrationTest {
     }
 
     @Test
-    @DisplayName("[account-couple AC-21] 해제한 지 30일이 지나면 정리 작업이 게시물, 사진, 리액션을 지우고 다시 연결하면 빈 피드다")
+    @DisplayName("[account-couple AC-21] 해제한 지 7일이 지나면 정리 작업이 게시물, 사진, 리액션을 지우고 다시 연결하면 빈 피드다")
     void archiveCleanup() {
         long coupleId = feed.coupleId(minji);
         long id = feed.createPost(minji, 2);
         api.put("/posts/" + id + "/reactions/me", Map.of("emoji", "❤️"), junho.token());
         assertThat(api.delete("/couple", minji.token()).status()).isEqualTo(204);
 
-        clock.advance(Duration.ofDays(30).minusSeconds(1));
+        clock.advance(Duration.ofDays(7).minusSeconds(1));
         archiveCleanup.run();
-        assertThat(postExists(id)).as("30일이 안 됐으면 보관").isTrue();
+        assertThat(postExists(id)).as("7일이 안 됐으면 보관").isTrue();
 
         clock.advance(Duration.ofSeconds(2));
         archiveCleanup.run();
-        assertThat(postExists(id)).as("30일이 지나면 삭제").isFalse();
+        assertThat(postExists(id)).as("7일이 지나면 삭제").isFalse();
         assertThat(count("SELECT count(*) FROM photo WHERE couple_id = ?", coupleId)).isZero();
         assertThat(count("SELECT count(*) FROM reaction WHERE post_id = ?", id)).isZero();
         assertThat(queued(coupleId)).as("사진 파일은 지울 목록에").isEqualTo(2);
