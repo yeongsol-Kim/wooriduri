@@ -32,8 +32,8 @@ export default function WithdrawScreen() {
   }
 
   const items = [
-    '내 계정과 내 일정',
-    '내가 남긴 우리 일정, 추억과 사진, 리액션',
+    '내 계정과 내 일정, 내 할 일',
+    '내가 남긴 우리 일정, 우리 할 일, 추억과 사진, 리액션',
     partner
       ? `${withParticle(partner, '과', '와')}의 연결도 해제돼요. ${withParticle(partner, '이', '가')} 남긴 우리 데이터는 7일 보관 뒤 지워져요`
       : null,
