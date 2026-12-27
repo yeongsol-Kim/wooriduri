@@ -3,12 +3,14 @@ import { useCallback } from 'react';
 
 import { useDday } from '@/dday/useDday';
 import { displayName, withParticle } from '@/format';
+import { openPrivacy, openTerms } from '@/legal';
 import { useSession } from '@/session/SessionProvider';
 import { Group, Row, SettingsScreen } from '@/settings/ui';
 
 /**
  * P-01 설정(설정 스토리보드 P01-Couple, P01-Solo). 홈 오른쪽 위 설정 버튼으로만 들어온다(결정 1).
  * 커플이 아니면 우리 정보와 연결 해제를 숨긴다(결정 2). 계정 연결은 9일차라 누를 수 없다(결정 3).
+ * 이용약관·개인정보처리방침은 계정 연결 아래, 해제·탈퇴 위에 둔다(계정 AC-30, 약관 스토리보드).
  */
 export default function SettingsHome() {
   const { me, reloadMe } = useSession();
@@ -30,6 +32,10 @@ export default function SettingsHome() {
       </Group>
       <Group caption="카카오나 Apple 계정을 연결하면 폰을 바꿔도 이어서 쓸 수 있어요">
         <Row label="계정 연결" value="곧 열려요" last />
+      </Group>
+      <Group>
+        <Row label="이용약관" onPress={openTerms} />
+        <Row label="개인정보처리방침" onPress={openPrivacy} last />
       </Group>
       <Group>
         {couple ? <Row label="커플 연결 해제" onPress={() => router.push('/settings/unlink')} /> : null}

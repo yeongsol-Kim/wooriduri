@@ -4,11 +4,12 @@ import { KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, View } f
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { nicknameError } from '@/api/errors';
+import { openPrivacy, openTerms } from '@/legal';
 import { useSession } from '@/session/SessionProvider';
 import { Body, ErrorText, PrimaryButton, Screen, Title } from '@/ui/components';
 import { colors } from '@/ui/theme';
 
-/** S-02 닉네임 입력 (계정 AC-1~4). 닉네임 규칙은 서버가 판단한다. */
+/** S-02 닉네임 입력 (계정 AC-1~4, 31). 닉네임 규칙은 서버가 판단한다. */
 export default function NicknameScreen() {
   const { createGuest, pendingLinkToken, setPendingLinkToken } = useSession();
   const [nickname, setNickname] = useState('');
@@ -52,6 +53,7 @@ export default function NicknameScreen() {
               닉네임
             </Text>
             <TextInput
+              testID="nicknameInput"
               accessibilityLabelledBy="nicknameLabel"
               value={nickname}
               onChangeText={setNickname}
@@ -70,7 +72,22 @@ export default function NicknameScreen() {
             )}
           </View>
         </ScrollView>
-        <PrimaryButton label="시작하기" onPress={start} busy={busy} />
+        {/* 시작하기를 누르면 약관에 동의하는 것으로 본다(계정 AC-31). 안내는 버튼 바로 아래, 키보드가 떠도 같이 올라간다(약관 스토리보드) */}
+        <View style={styles.bottom}>
+          <PrimaryButton label="시작하기" onPress={start} busy={busy} />
+          {/* 두 링크를 따로 누를 수 있게 글자를 나눈다. 줄은 덩어리 사이에서 바뀐다. 띄어쓰기는 글자 대신 여백으로 둔다(읽어 주는 글자가 깔끔하다) */}
+          <View style={styles.notice}>
+            <Text style={[styles.noticeText, styles.space]}>시작하면</Text>
+            <Text accessibilityRole="link" onPress={openTerms} style={[styles.noticeText, styles.noticeLink]}>
+              이용약관
+            </Text>
+            <Text style={[styles.noticeText, styles.space]}>과</Text>
+            <Text accessibilityRole="link" onPress={openPrivacy} style={[styles.noticeText, styles.noticeLink]}>
+              개인정보처리방침
+            </Text>
+            <Text style={styles.noticeText}>에 동의하는 것으로 봅니다</Text>
+          </View>
+        </View>
       </KeyboardAvoidingView>
     </Screen>
   );
@@ -92,4 +109,9 @@ const styles = StyleSheet.create({
   },
   helpRow: { flexDirection: 'row', justifyContent: 'space-between' },
   help: { fontSize: 13, color: colors.subtext },
+  bottom: { gap: 10 },
+  notice: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', paddingHorizontal: 8 },
+  noticeText: { fontSize: 13, lineHeight: 21, color: colors.subtext },
+  noticeLink: { textDecorationLine: 'underline' },
+  space: { marginRight: 4 },
 });

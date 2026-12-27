@@ -1,0 +1,121 @@
+# [account-couple AC-31] 닉네임 화면에 약관 동의 안내와 두 문서 링크가 보이고, 링크를 누르면 그 문서가 열린다.
+# [account-couple AC-30] 설정에서 "이용약관", "개인정보처리방침"을 누르면 그 웹 페이지가 앱 안 브라우저로 열린다.
+# 앱 안 브라우저(iOS SFSafariViewController)의 글자는 웹 페이지 내용이다. 닫는 버튼은 시스템 언어에 따라 "완료" 또는 "Done"이다.
+# 실행 방법은 app/.maestro/README.md
+appId: host.exp.Exponent
+name: "[account-couple AC-30, 31] 시작 화면 안내와 설정에서 약관·개인정보처리방침이 열린다"
+---
+# 매번 새 게스트로 시작한다(토큰은 키체인에 있다)
+- launchApp:
+    clearState: true
+    clearKeychain: true
+    stopApp: true
+- openLink: "${APP_URL || 'exp://127.0.0.1:8081'}"
+- extendedWaitUntil:
+    visible: "열기|Open"
+    timeout: 5000
+    optional: true
+- waitForAnimationToEnd
+- runFlow:
+    when:
+      visible: "열기|Open"
+    commands:
+      - tapOn: "열기|Open"
+      - waitForAnimationToEnd
+# 번들을 처음 받으면 오래 걸린다. Expo Go 개발 메뉴 안내가 닉네임 화면을 덮을 수 있다
+- extendedWaitUntil:
+    visible: "Continue|닉네임을 정해 주세요"
+    timeout: 240000
+- runFlow:
+    when:
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+# 개발 메뉴가 열린 김에 오른쪽 위에 떠 있는 톱니(Tools button)를 끈다. 켜 두면 홈의 설정 버튼을 덮는다
+# (e2e/flows/start-as-guest.yaml과 같은 단계. 이 흐름은 닉네임 화면에서 멈춰야 해서 공통 흐름을 쓰지 않는다)
+- runFlow:
+    when:
+      visible: "Close"
+    commands:
+      - scrollUntilVisible:
+          element: "Tools button"
+          direction: DOWN
+          timeout: 10000
+      # 스위치는 이름표가 없고 켜짐 "1"·꺼짐 "0"으로 읽힌다. 바로 위 줄이 Fast refresh다
+      - tapOn:
+          text: "1"
+          below: "Fast refresh"
+          rightOf: "Tools button"
+      - runFlow:
+          when:
+            visible: "Continue"
+          commands:
+            - tapOn: "Continue"
+            - scrollUntilVisible:
+                element: "Tools button"
+                direction: DOWN
+                timeout: 10000
+            - runFlow:
+                when:
+                  visible:
+                    text: "1"
+                    below: "Fast refresh"
+                commands:
+                  - tapOn:
+                      text: "1"
+                      below: "Fast refresh"
+                      rightOf: "Tools button"
+      - extendedWaitUntil:
+          visible:
+            text: "0"
+            below: "Fast refresh"
+          timeout: 5000
+      - tapOn: "Close"
+# iOS 키보드 첫 안내
+- runFlow:
+    when:
+      visible: "Continue"
+    commands:
+      - tapOn: "Continue"
+- assertVisible: "닉네임을 정해 주세요"
+
+# AC-31: 시작하기 아래 안내. 링크 두 개는 따로 누를 수 있는 글자다
+- assertVisible: "시작하면"
+- assertVisible: "에 동의하는 것으로 봅니다"
+- tapOn: "이용약관"
+- extendedWaitUntil:
+    visible: "제1조 목적"
+    timeout: 20000
+- tapOn: "완료|Done"
+- assertVisible: "닉네임을 정해 주세요"
+- tapOn: "개인정보처리방침"
+- extendedWaitUntil:
+    visible: "1. 처리하는 개인정보와 목적"
+    timeout: 20000
+- tapOn: "완료|Done"
+- assertVisible: "닉네임을 정해 주세요"
+
+# 시작해서 설정으로 간다
+- tapOn:
+    id: "nicknameInput"
+- inputText: "e2e-legal"
+- tapOn: "시작하기"
+- extendedWaitUntil:
+    visible: "연인과 연결해 볼까요\\?"
+    timeout: 60000
+- tapOn: "나중에 하기"
+- tapOn: "설정"
+
+# AC-30: 설정의 두 줄. 설정 줄 이름표는 "이용약관, "처럼 값 자리가 붙는다(e2e-6-unlink.yaml과 같다)
+- tapOn: "이용약관,.*"
+- extendedWaitUntil:
+    visible: "제1조 목적"
+    timeout: 20000
+- tapOn: "완료|Done"
+- assertVisible: "회원 탈퇴,.*"
+- tapOn: "개인정보처리방침,.*"
+- extendedWaitUntil:
+    visible: "1. 처리하는 개인정보와 목적"
+    timeout: 20000
+- tapOn: "완료|Done"
+- assertVisible: "회원 탈퇴,.*"
