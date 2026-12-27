@@ -1,5 +1,5 @@
 *{box-sizing:border-box}
-body{margin:0;background:#F8F9FA;color:#202124;font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;-webkit-text-size-adjust:100%}
+body{margin:0;background:#F8F9FA;color:#202124;font-family:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",-apple-system,BlinkMacSystemFont,sans-serif;-webkit-text-size-adjust:100%}
 .page{max-width:480px;min-height:100vh;margin:0 auto;padding:28px 20px;display:flex;flex-direction:column;gap:20px}
 .bar{font-size:15px;font-weight:700;color:#C2334C}
 .hero{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding-top:4px}
