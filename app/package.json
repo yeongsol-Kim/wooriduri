@@ -38,7 +38,8 @@
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
     "generate:api": "npx -y openapi-typescript@7.13.0 ../openapi.yaml -o src/api/schema.d.ts",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "make:icons": "node scripts/make-icons.mjs"
   },
   "private": true
 }
