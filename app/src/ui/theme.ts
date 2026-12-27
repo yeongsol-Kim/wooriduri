@@ -15,6 +15,8 @@ export const colors = {
   mutedText: '#5F6368',
   /** 쓸 수 없는 화살표. 꺼진 상태라 대비 기준에서 빠진다 */
   disabled: '#9AA0A6',
+  /** 스플래시 바탕. 앱 아이콘 바탕(scripts/make-icons.mjs)과 app.json 스플래시 바탕과 같은 크림색. 강조색 글자 대비 4.5:1 이상 */
+  splashBackground: '#FFF6E9',
 };
 
 // 일정 스토리보드(2026-12-16)의 사람 색. 날짜칸은 칠하기, 칩은 연한 배경 + 진한 글자(대비 4.5:1 이상), 점은 진한 색.
