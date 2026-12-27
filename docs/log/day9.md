@@ -71,3 +71,12 @@
 - AI가 먼저 찾은 것: iOS는 아이콘 모서리를 둥글게 자르므로 그림을 꽉 채우면 달력 아래 모서리 테두리가 잘린다. 64px 여백을 줬다. Android는 기기가 동그랗게 자를 수 있어 가운데 안전 영역(반지름 313px) 안에 들어가게 줄였다
 - `app.json`: `ios.bundleIdentifier`, `android.package`를 `com.wooriduri.app`으로, Android 아이콘 바탕색을 크림(#FFF6E9)으로. `npx expo config`로 값이 읽히는 것, `npm run typecheck` 통과를 확인했다
 - 확인하지 못한 것: Expo Go는 자기 아이콘을 보여 주므로 실제 홈 화면 아이콘은 개발 빌드나 스토어 빌드에서야 볼 수 있다. 스플래시는 app.json에 설정이 없어 지금 그대로 두었다(`splash-icon.png`는 쓰이지 않는 Expo 기본 그림)
+
+### 스토어 빌드 설정
+- 사람 결정: 다음 작업은 빌드 설정. iPad 지원은 끈다(`supportsTablet: false`). iPad 스크린샷과 iPad 화면 점검을 줄이려고
+- 사진 권한 문구를 한국어로 넣었다: "추억에 올릴 사진을 고르려면 사진 보관함 접근이 필요해요." 영어 기본 문구는 Apple 심사에서 지적받기 쉽다
+- AI가 먼저 찾은 것: 쓰지 않는 권한이 들어가 있었다. 이미지 피커가 카메라·마이크 권한을, 보안 저장소가 Face ID 문구를 기본으로 넣는다. 셋 다 껐다(Android 매니페스트에서 CAMERA, RECORD_AUDIO 제거, iOS 문구 삭제). 쓰지 않는 권한은 심사에서 이유를 묻는다
+- 수출 규정 질문을 줄이려고 `usesNonExemptEncryption: false`(HTTPS 말고 따로 쓰는 암호화가 없다)
+- `eas.json` 새로 만듦: preview(내부 배포, Android APK), production(스토어, 빌드 번호 자동 증가, 번호는 EAS 서버가 관리). Expo 문서(eas-json, environment-variables, app-versions)를 읽고 썼다
+- 운영 서버 주소(`EXPO_PUBLIC_API_URL`)는 레포에 적지 않는다. 서버 IP가 들어간 주소라서, 빌드 전에 사람이 expo.dev의 production 환경 변수로 넣는다
+- 확인: `npx expo config --type introspect`로 iOS 권한 문구는 사진 하나만 남고, Android는 카메라·마이크가 제거되는 것을 봤다. `npm run typecheck` 통과. Expo Go는 이 설정을 쓰지 않아 화면 변화는 없고, 실제 확인은 첫 EAS 빌드에서 한다
