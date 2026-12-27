@@ -5,7 +5,7 @@ import { colors } from '@/ui/theme';
 export function Splash() {
   return (
     <View style={styles.container}>
-      <Text style={styles.logo}>우리두리</Text>
+      <Text style={styles.logo}>울두리</Text>
       <ActivityIndicator color={colors.accent} />
     </View>
   );
