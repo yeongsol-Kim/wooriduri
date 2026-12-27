@@ -92,7 +92,7 @@ class InviteWebPageTest extends IntegrationTest {
 
         String body = open("/i/" + invite.linkToken()).body();
 
-        assertThat(body).contains("<meta property=\"og:title\" content=\"우리두리 초대장\">");
+        assertThat(body).contains("<meta property=\"og:title\" content=\"울두리 초대장\">");
         String head = body.substring(0, body.indexOf("</head>"));
         assertThat(head).doesNotContain(invite.code()).doesNotContain("민지");
     }

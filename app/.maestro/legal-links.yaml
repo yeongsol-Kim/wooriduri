@@ -1,6 +1,8 @@
 # [account-couple AC-31] 닉네임 화면에 약관 동의 안내와 두 문서 링크가 보이고, 링크를 누르면 그 문서가 열린다.
 # [account-couple AC-30] 설정에서 "이용약관", "개인정보처리방침"을 누르면 그 웹 페이지가 앱 안 브라우저로 열린다.
 # 앱 안 브라우저(iOS SFSafariViewController)의 글자는 웹 페이지 내용이다. 닫는 버튼은 시스템 언어에 따라 "완료" 또는 "Done"이다.
+# 앱 안 브라우저는 다른 프로세스라 Maestro가 늦게 읽는다. 12/27 CI에서 페이지가 다 떴는데도 20초 안에 글자를 못 찾아
+# 웹 페이지 기다림을 60초로 했다
 # 실행 방법은 app/.maestro/README.md
 appId: host.exp.Exponent
 name: "[account-couple AC-30, 31] 시작 화면 안내와 설정에서 약관·개인정보처리방침이 열린다"
@@ -85,13 +87,13 @@ name: "[account-couple AC-30, 31] 시작 화면 안내와 설정에서 약관·�
 - tapOn: "이용약관"
 - extendedWaitUntil:
     visible: "제1조 목적"
-    timeout: 20000
+    timeout: 60000
 - tapOn: "완료|Done"
 - assertVisible: "닉네임을 정해 주세요"
 - tapOn: "개인정보처리방침"
 - extendedWaitUntil:
     visible: "1. 처리하는 개인정보와 목적"
-    timeout: 20000
+    timeout: 60000
 - tapOn: "완료|Done"
 - assertVisible: "닉네임을 정해 주세요"
 
@@ -110,12 +112,12 @@ name: "[account-couple AC-30, 31] 시작 화면 안내와 설정에서 약관·�
 - tapOn: "이용약관,.*"
 - extendedWaitUntil:
     visible: "제1조 목적"
-    timeout: 20000
+    timeout: 60000
 - tapOn: "완료|Done"
 - assertVisible: "회원 탈퇴,.*"
 - tapOn: "개인정보처리방침,.*"
 - extendedWaitUntil:
     visible: "1. 처리하는 개인정보와 목적"
-    timeout: 20000
+    timeout: 60000
 - tapOn: "완료|Done"
 - assertVisible: "회원 탈퇴,.*"

@@ -27,7 +27,7 @@ class LegalWebPageTest extends IntegrationTest {
         assertThat(page.statusCode()).isEqualTo(200);
         assertThat(page.headers().firstValue("Content-Type").orElse("")).startsWith("text/html").contains("UTF-8");
         assertThat(page.body())
-                .contains("<title>우리두리 이용약관</title>")
+                .contains("<title>울두리 이용약관</title>")
                 .contains("만 14세 이상")
                 .contains("href=\"/privacy\"");
     }
@@ -40,7 +40,7 @@ class LegalWebPageTest extends IntegrationTest {
         assertThat(page.statusCode()).isEqualTo(200);
         assertThat(page.headers().firstValue("Content-Type").orElse("")).startsWith("text/html").contains("UTF-8");
         assertThat(page.body())
-                .contains("<title>우리두리 개인정보처리방침</title>")
+                .contains("<title>울두리 개인정보처리방침</title>")
                 .contains("개인정보 보호책임자")
                 .contains("href=\"/terms\"");
     }

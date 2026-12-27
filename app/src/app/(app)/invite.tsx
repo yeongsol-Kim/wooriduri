@@ -81,7 +81,7 @@ export default function InviteScreen() {
   async function share() {
     if (!invite) return;
     // 카카오 SDK 대신 휴대폰 기본 공유 창을 쓴다(2026-12-14 결정). 공유 창에서 카카오톡을 고를 수 있다
-    await Share.share({ message: `우리두리에서 연결해요\n초대 코드: ${invite.code}\n${invite.link}` });
+    await Share.share({ message: `울두리에서 연결해요\n초대 코드: ${invite.code}\n${invite.link}` });
   }
 
   async function copy() {

@@ -44,7 +44,7 @@ export default function NicknameScreen() {
             (작은 화면 스토리보드, 6일차 사람 결정) */}
         <ScrollView style={styles.fill} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
           <View style={{ gap: 12 }}>
-            <Text style={styles.brand}>우리두리</Text>
+            <Text style={styles.brand}>울두리</Text>
             <Title>닉네임을 정해 주세요</Title>
             <Body>가입 절차 없이 바로 시작해요.</Body>
           </View>

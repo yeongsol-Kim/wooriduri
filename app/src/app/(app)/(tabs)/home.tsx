@@ -32,7 +32,7 @@ export default function HomeScreen() {
     <SafeAreaView edges={['top']} style={styles.safe}>
       <ScrollView contentContainerStyle={styles.screen}>
         <View style={styles.top}>
-          <Text style={styles.brand}>우리두리</Text>
+          <Text style={styles.brand}>울두리</Text>
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="설정"
