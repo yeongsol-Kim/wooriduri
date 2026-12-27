@@ -252,6 +252,36 @@ paths:
             text/html:
               schema: { type: string }
 
+  /terms:
+    get:
+      tags: [web]
+      operationId: getTermsWebPage
+      summary: 이용약관 웹 페이지 (화면 P-07)
+      description: |
+        계정 AC-29. 로그인 없이 여는 HTML 페이지다. 앱의 설정(AC-30)과 닉네임 화면의 동의 안내(AC-31), 스토어에서 이 주소로 연다.
+      security: []
+      responses:
+        '200':
+          description: 이용약관
+          content:
+            text/html:
+              schema: { type: string }
+
+  /privacy:
+    get:
+      tags: [web]
+      operationId: getPrivacyWebPage
+      summary: 개인정보처리방침 웹 페이지 (화면 P-07)
+      description: |
+        계정 AC-29. 로그인 없이 여는 HTML 페이지다. 앱의 설정(AC-30)과 닉네임 화면의 동의 안내(AC-31), 스토어에서 이 주소로 연다.
+      security: []
+      responses:
+        '200':
+          description: 개인정보처리방침
+          content:
+            text/html:
+              schema: { type: string }
+
   /couple:
     get:
       tags: [couple]

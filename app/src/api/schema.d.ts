@@ -195,6 +195,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/terms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 이용약관 웹 페이지 (화면 P-07)
+         * @description 계정 AC-29. 로그인 없이 여는 HTML 페이지다. 앱의 설정(AC-30)과 닉네임 화면의 동의 안내(AC-31), 스토어에서 이 주소로 연다.
+         */
+        get: operations["getTermsWebPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/privacy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 개인정보처리방침 웹 페이지 (화면 P-07)
+         * @description 계정 AC-29. 로그인 없이 여는 HTML 페이지다. 앱의 설정(AC-30)과 닉네임 화면의 동의 안내(AC-31), 스토어에서 이 주소로 연다.
+         */
+        get: operations["getPrivacyWebPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/couple": {
         parameters: {
             query?: never;
@@ -1392,6 +1432,46 @@ export interface operations {
             };
             /** @description 만료된 초대라는 안내 페이지 */
             410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+        };
+    };
+    getTermsWebPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 이용약관 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+        };
+    };
+    getPrivacyWebPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 개인정보처리방침 */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

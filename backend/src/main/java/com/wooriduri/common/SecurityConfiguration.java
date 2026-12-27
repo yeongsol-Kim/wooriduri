@@ -35,6 +35,8 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.POST, "/auth/guest", "/auth/refresh", "/auth/social").permitAll()
                         // 초대 안내 웹 페이지(계정 AC-12). 앱이 없는 사람이 로그인 없이 연다
                         .requestMatchers(HttpMethod.GET, "/i/*").permitAll()
+                        // 약관 웹 페이지(계정 AC-29). 스토어와 앱이 로그인 없이 연다
+                        .requestMatchers(HttpMethod.GET, "/terms", "/privacy").permitAll()
                         .requestMatchers("/actuator/health", "/v3/api-docs", "/v3/api-docs/**", "/error").permitAll()
                         .anyRequest().authenticated())
                 .oauth2ResourceServer(resourceServer -> resourceServer
