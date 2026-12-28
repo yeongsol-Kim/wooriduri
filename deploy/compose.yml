@@ -3,10 +3,19 @@
 # 비밀 값은 같은 폴더의 .env에 둔다(커밋하지 않는다. .env.example 참고).
 name: wooriduri
 
+# 로그는 서버의 journald로 보낸다. journald가 80일 지난 로그를 하루 단위로 지운다(서버 설정은 deploy/README.md).
+# 개인정보처리방침의 "서비스 이용 기록은 3개월 뒤 지운다"를 지키기 위해서다. Docker 기본(json-file)은 지우지 않는다.
+# 로그 보기: docker compose logs api, 또는 journalctl CONTAINER_NAME=wooriduri-api-1
+x-logging: &logging
+  driver: journald
+  options:
+    tag: "{{.Name}}"
+
 services:
   api:
     image: ${API_IMAGE:?API_IMAGE를 .env에 적는다}
     restart: unless-stopped
+    logging: *logging
     environment:
       DB_URL: jdbc:postgresql://db:5432/wooriduri
       DB_USERNAME: wooriduri
@@ -32,6 +41,7 @@ services:
   db:
     image: postgres:17-alpine
     restart: unless-stopped
+    logging: *logging
     environment:
       POSTGRES_DB: wooriduri
       POSTGRES_USER: wooriduri
@@ -48,6 +58,7 @@ services:
   redis:
     image: redis:7-alpine
     restart: unless-stopped
+    logging: *logging
     # 요청 횟수 기록만 둔다. 재시작하면 지워져도 된다(죽으면 제한 없이 동작, 계정 AC-4 결정)
     command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "volatile-ttl"]
     mem_limit: 96m
@@ -55,6 +66,7 @@ services:
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
+    logging: *logging
     ports:
       - "80:80"
       - "443:443"

@@ -22,6 +22,17 @@ Lightsail 서울 리전 한 대에 API 서버, PostgreSQL, Redis, Caddy(HTTPS)�
 4. SSH 키를 내려받아 맥에서 접속되는지 본다: `ssh -i <키 파일> ubuntu@<고정 IP>`
 5. 서버에 Docker Engine과 Compose 플러그인을 설치한다. Docker 공식 문서의 "Install Docker Engine on Ubuntu"(apt 저장소 방식)를 따르고, `sudo usermod -aG docker ubuntu` 후 다시 접속한다.
 6. 서버에 `~/wooriduri/.env`를 만든다(`.env.example` 참고). 비밀 값은 서버에서 `openssl rand -hex 32`로 만들고 어디에도 커밋하지 않는다.
+7. 로그를 80일 뒤 지우게 journald를 설정한다. `compose.yml`이 컨테이너 로그를 journald로 보낸다. 개인정보처리방침의 "서비스 이용 기록은 3개월 뒤 지운다"를 지키기 위해서다.
+
+   ```bash
+   sudo mkdir -p /etc/systemd/journald.conf.d
+   printf '[Journal]\nMaxRetentionSec=80day\nMaxFileSec=1day\nSystemMaxUse=1G\n' | sudo tee /etc/systemd/journald.conf.d/wooriduri.conf
+   sudo systemctl restart systemd-journald
+   ```
+
+   - `MaxFileSec=1day`로 로그 파일을 하루마다 나눠서, 80일이 지난 파일이 하루 단위로 지워진다(길어도 81일)
+   - `SystemMaxUse=1G`로 디스크가 로그로 차지 않게 한다
+   - 확인: `journalctl --disk-usage`, `journalctl CONTAINER_NAME=wooriduri-api-1 --since -1h`
 
 ## 처음 한 번: 사진 저장소(S3) 만들기 (사람이 한다)
 
@@ -75,4 +86,5 @@ curl https://<SITE_ADDRESS>/actuator/health
 ## 주의
 
 - API 서버 포트(8080)를 밖으로 열지 않는다. 열면 `X-Forwarded-For`를 속여 게스트 생성 제한(계정 AC-4)을 피할 수 있다.
+- 로그 설정(`logging`)을 바꾸면 다음 배포의 `docker compose up -d`가 컨테이너를 새로 만든다. 그 전의 로그(json-file)는 그때 사라진다.
 - 도메인을 사기 전에는 `SITE_ADDRESS`에 `<고정 IP의 점을 -로 바꾼 값>.sslip.io`를 쓴다.
