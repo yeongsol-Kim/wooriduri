@@ -3,15 +3,19 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { Platform } from 'react-native';
 
 import { api, orNoResponse } from '@/api/client';
-import type { PickedPhoto } from '@/feed/picked';
+import { JPEG_QUALITY, type PickedPhoto } from '@/feed/picked';
 
 /** 긴 변 1600px의 JPEG로 압축한다(피드 정책 값, 사진 올리기 흐름 1). */
 const LONG_EDGE = 1600;
-const QUALITY = 0.8;
 /** 업로드 URL 서명에 들어간 형식. 다르면 저장소가 거부한다(ADR-0003). */
 const CONTENT_TYPE = 'image/jpeg';
 
 async function compress(photo: PickedPhoto): Promise<string> {
+  // 고르기 창이 이미 JPEG로 저장했고 긴 변이 1600 이하면 그대로 올린다(pickPhotos 설명)
+  const small = photo.width > 0 && photo.height > 0 && Math.max(photo.width, photo.height) <= LONG_EDGE;
+  if (photo.jpegReady && small) {
+    return photo.uri;
+  }
   const render = async (resize: boolean, width: number, height: number) => {
     const context = ImageManipulator.manipulate(photo.uri);
     if (resize) {
@@ -28,7 +32,7 @@ async function compress(photo: PickedPhoto): Promise<string> {
     height = original.height;
   }
   const image = await render(Math.max(width, height) > LONG_EDGE, width, height);
-  const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress: QUALITY });
+  const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress: JPEG_QUALITY });
   return saved.uri;
 }
 
