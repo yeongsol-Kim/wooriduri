@@ -24,6 +24,9 @@ services:
       REDIS_PORT: "6379"
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET을 .env에 적는다}
       INVITE_LINK_BASE_URL: ${INVITE_LINK_BASE_URL:?INVITE_LINK_BASE_URL을 .env에 적는다}
+      # 초대 링크가 앱을 바로 열게 하는 값(계정 AC-11). 비어 있으면 웹 페이지가 열린다
+      APPLE_TEAM_ID: ${APPLE_TEAM_ID:-}
+      ANDROID_CERT_FINGERPRINTS: ${ANDROID_CERT_FINGERPRINTS:-}
       STORE_URL_ANDROID: ${STORE_URL_ANDROID:-}
       STORE_URL_IOS: ${STORE_URL_IOS:-}
       # 추억 신고 알림(피드 AC-31). 비어 있으면 로그만 남긴다

@@ -195,6 +195,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/.well-known/apple-app-site-association": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 초대 링크를 iOS 앱으로 열게 하는 파일
+         * @description 계정 AC-11. iOS가 앱을 설치할 때 읽는다(유니버설 링크). 초대 링크(`/i/*`)만 앱으로 연다. 로그인 없이 연다.
+         *     Apple 팀 ID가 설정되지 않았으면 404다.
+         */
+        get: operations["getAppleAppSiteAssociation"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/.well-known/assetlinks.json": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 초대 링크를 Android 앱으로 열게 하는 파일
+         * @description 계정 AC-11. Android가 앱을 설치할 때 읽는다(앱 링크). 어떤 주소를 앱으로 열지는 앱 설정(`/i/`)이 정한다. 로그인 없이 연다.
+         *     Android 서명 지문이 설정되지 않았으면 404다.
+         */
+        get: operations["getAssetLinks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/terms": {
         parameters: {
             query?: never;
@@ -1490,6 +1532,48 @@ export interface operations {
                     "text/html": string;
                 };
             };
+        };
+    };
+    getAppleAppSiteAssociation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 앱과 도메인을 잇는 정보. 모양은 Apple이 정한다 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>;
+                };
+            };
+            404: components["responses"]["NotFound"];
+        };
+    };
+    getAssetLinks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 앱과 도메인을 잇는 정보. 모양은 Google이 정한다 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": Record<string, never>[];
+                };
+            };
+            404: components["responses"]["NotFound"];
         };
     };
     getTermsWebPage: {

@@ -16,7 +16,8 @@ import { colors } from '@/ui/theme';
 type InvitePreview = components['schemas']['InvitePreview'];
 
 /**
- * S-05 초대 수락 (계정 AC-11, 11-1). 초대 링크(wooriduri://i/<링크 값>)로 앱을 열면 온다.
+ * S-05 초대 수락 (계정 AC-11, 11-1). 초대 링크(https://woolduri.com/i/<링크 값>)나
+ * 웹 초대장의 "앱에서 열기"(wooriduri://i/<링크 값>)로 앱을 열면 온다.
  * 아직 닉네임이 없으면 링크 값을 기억해 두고 닉네임 입력으로 보낸다.
  */
 export default function AcceptInviteScreen() {
