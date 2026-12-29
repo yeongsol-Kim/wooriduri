@@ -35,6 +35,9 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.POST, "/auth/guest", "/auth/refresh", "/auth/social").permitAll()
                         // 초대 안내 웹 페이지(계정 AC-12). 앱이 없는 사람이 로그인 없이 연다
                         .requestMatchers(HttpMethod.GET, "/i/*").permitAll()
+                        // 초대 링크가 앱을 바로 열게 하는 파일(계정 AC-11). 휴대폰이 로그인 없이 읽는다
+                        .requestMatchers(HttpMethod.GET, "/.well-known/apple-app-site-association",
+                                "/.well-known/assetlinks.json").permitAll()
                         // 약관(계정 AC-29)과 웹 탈퇴 안내(계정 AC-32). 스토어와 앱이 로그인 없이 연다
                         .requestMatchers(HttpMethod.GET, "/terms", "/privacy", "/delete-account").permitAll()
                         .requestMatchers("/actuator/health", "/v3/api-docs", "/v3/api-docs/**", "/error").permitAll()

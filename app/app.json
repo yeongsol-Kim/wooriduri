@@ -9,12 +9,21 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.wooriduri.app",
+      "associatedDomains": ["applinks:woolduri.com"],
       "config": {
         "usesNonExemptEncryption": false
       }
     },
     "android": {
       "package": "com.wooriduri.app",
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [{ "scheme": "https", "host": "woolduri.com", "pathPrefix": "/i/" }],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ],
       "adaptiveIcon": {
         "backgroundColor": "#FFF6E9",
         "foregroundImage": "./assets/android-icon-foreground.png",
