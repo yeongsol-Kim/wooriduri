@@ -21,16 +21,18 @@ import { errorCode } from '@/api/errors';
 import { postCache } from '@/feed/cache';
 import { reactionSummary, subject, uploadedAt } from '@/feed/describe';
 import { GoneMemory } from '@/feed/Gone';
+import { ReportSheet } from '@/feed/ReportSheet';
 import { markPostSeen } from '@/feed/seen';
-import { EMOJIS, type Post, type ReactionEmoji } from '@/feed/types';
+import { EMOJIS, type Post, type ReactionEmoji, type ReportReason } from '@/feed/types';
 import { Avatar, Meta } from '@/feed/ui';
 import { usePost } from '@/feed/usePost';
 import { useSession } from '@/session/SessionProvider';
+import { withParticle } from '@/format';
 import { CenterDialog } from '@/schedule/ui';
-import { BackButton, ErrorText, SecondaryButton } from '@/ui/components';
+import { BackButton, ErrorText, PrimaryButton, SecondaryButton } from '@/ui/components';
 import { colors } from '@/ui/theme';
 
-/** D-05 추억 상세 (피드 AC-13, 14, 16~21) */
+/** D-05 추억 상세 (피드 AC-13, 14, 16~21, 31~33) */
 export default function MemoryDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const postId = Number(id);
@@ -41,6 +43,7 @@ export default function MemoryDetailScreen() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [reacting, setReacting] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [report, setReport] = useState<'closed' | 'choosing' | 'sending' | 'done'>('closed');
 
   // 상세를 열면 본 것으로 기억한다(홈의 새 추억 카드)
   useEffect(() => {
@@ -57,6 +60,7 @@ export default function MemoryDetailScreen() {
     const code = errorCode(error);
     if (code === 'NOT_FOUND' || code === 'FORBIDDEN') {
       setConfirming(false);
+      setReport('closed');
       setState({ status: 'gone' });
       return;
     }
@@ -99,6 +103,21 @@ export default function MemoryDetailScreen() {
     handleFailure(error, '리액션을 남기지 못했어요. 잠시 후 다시 시도해 주세요');
   };
 
+  /** 상대 추억 신고(피드 AC-31~33). 실패하면 고른 이유를 남겨 두고 다시 누를 수 있다. */
+  const sendReport = async (reason: ReportReason) => {
+    setReport('sending');
+    setActionError(null);
+    const { error, response } = await orNoResponse(
+      api.PUT('/posts/{postId}/reports/me', { params: { path: { postId } }, body: { reason } }),
+    );
+    if (response?.ok) {
+      setReport('done');
+      return;
+    }
+    setReport('choosing');
+    handleFailure(error, '신고를 보내지 못했어요. 잠시 후 다시 시도해 주세요');
+  };
+
   const post = state.status === 'ready' ? state.post : null;
   const partnerName = me?.couple?.partner.nickname ?? '';
   const mine = post?.reactions.find((reaction) => reaction.userId === me?.id)?.emoji;
@@ -107,7 +126,7 @@ export default function MemoryDetailScreen() {
     <SafeAreaView style={styles.safe}>
       <View style={styles.top}>
         <BackButton />
-        {post?.editable ? (
+        {post ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="더 보기"
@@ -164,12 +183,13 @@ export default function MemoryDetailScreen() {
               ))}
             </View>
             <Text style={styles.sub}>{reactionSummary(post, me?.id ?? 0, partnerName)}</Text>
-            {actionError && !confirming ? <ErrorText>{actionError}</ErrorText> : null}
+            {actionError && !confirming && report === 'closed' ? <ErrorText>{actionError}</ErrorText> : null}
           </View>
         </ScrollView>
       ) : null}
       <MoreMenu
         visible={menuOpen}
+        mine={post?.editable ?? false}
         onClose={() => setMenuOpen(false)}
         onEdit={() => {
           setMenuOpen(false);
@@ -179,7 +199,31 @@ export default function MemoryDetailScreen() {
           setMenuOpen(false);
           setConfirming(true);
         }}
+        onReport={() => {
+          setMenuOpen(false);
+          setActionError(null);
+          setReport('choosing');
+        }}
       />
+      <ReportSheet
+        visible={report === 'choosing' || report === 'sending'}
+        partnerName={partnerName}
+        sending={report === 'sending'}
+        error={actionError}
+        onReport={sendReport}
+        onClose={() => {
+          setReport('closed');
+          setActionError(null);
+        }}
+      />
+      <CenterDialog visible={report === 'done'}>
+        <Text style={styles.dialogTitle}>신고를 보냈어요</Text>
+        <Text style={styles.dialogBody}>
+          운영자가 확인하고, 문제가 있으면 이 추억을 지워요. {withParticle(partnerName, '과', '와')} 더 나누고 싶지 않다면
+          설정에서 커플 연결을 해제할 수 있어요
+        </Text>
+        <PrimaryButton label="확인" onPress={() => setReport('closed')} />
+      </CenterDialog>
       <CenterDialog visible={confirming}>
         <Text style={styles.dialogTitle}>이 추억을 지울까요?</Text>
         <Text style={styles.dialogBody}>
@@ -212,36 +256,49 @@ export default function MemoryDetailScreen() {
 }
 
 /**
- * 오른쪽 위 ⋮ 버튼을 누르면 나오는 메뉴. 내 추억에서만 보인다(피드 AC-15~17).
+ * 오른쪽 위 ⋮ 버튼을 누르면 나오는 메뉴. 내 추억이면 수정·삭제(피드 AC-15~17), 상대 추억이면 신고하기(AC-31)다.
  * 글자 버튼 두 개 대신 메뉴로 모았다(5일차 폰 확인 뒤 사람 결정). 메뉴 밖을 누르면 닫힌다.
  */
 function MoreMenu({
   visible,
+  mine,
   onClose,
   onEdit,
   onDelete,
+  onReport,
 }: {
   visible: boolean;
+  mine: boolean;
   onClose: () => void;
   onEdit: () => void;
   onDelete: () => void;
+  onReport: () => void;
 }) {
   const insets = useSafeAreaInsets();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable accessibilityLabel="메뉴 닫기" style={styles.menuBackdrop} onPress={onClose}>
-        <View accessibilityRole="menu" style={[styles.menu, { top: insets.top + 48 }]}>
-          <Pressable accessibilityRole="menuitem" onPress={onEdit} style={styles.menuItem}>
-            <Ionicons name="create-outline" size={20} color={colors.text} />
-            <Text style={styles.menuText}>수정</Text>
+      {/* 배경이 메뉴를 감싸면 화면 읽기가 메뉴 항목을 고를 수 없다. 나란히 둔다 */}
+      <Pressable accessibilityLabel="메뉴 닫기" style={styles.menuBackdrop} onPress={onClose} />
+      <View accessibilityRole="menu" style={[styles.menu, { top: insets.top + 48 }]}>
+        {mine ? (
+          <>
+            <Pressable accessibilityRole="menuitem" onPress={onEdit} style={styles.menuItem}>
+              <Ionicons name="create-outline" size={20} color={colors.text} />
+              <Text style={styles.menuText}>수정</Text>
+            </Pressable>
+            <View style={styles.menuLine} />
+            <Pressable accessibilityRole="menuitem" onPress={onDelete} style={styles.menuItem}>
+              <Ionicons name="trash-outline" size={20} color={colors.error} />
+              <Text style={[styles.menuText, { color: colors.error }]}>삭제</Text>
+            </Pressable>
+          </>
+        ) : (
+          <Pressable accessibilityRole="menuitem" onPress={onReport} style={styles.menuItem}>
+            <Ionicons name="flag-outline" size={20} color={colors.error} />
+            <Text style={[styles.menuText, { color: colors.error }]}>신고하기</Text>
           </Pressable>
-          <View style={styles.menuLine} />
-          <Pressable accessibilityRole="menuitem" onPress={onDelete} style={styles.menuItem}>
-            <Ionicons name="trash-outline" size={20} color={colors.error} />
-            <Text style={[styles.menuText, { color: colors.error }]}>삭제</Text>
-          </Pressable>
-        </View>
-      </Pressable>
+        )}
+      </View>
     </Modal>
   );
 }
@@ -294,7 +351,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 4 },
   more: { width: 44, height: 44, marginRight: -10, alignItems: 'center', justifyContent: 'center' },
-  menuBackdrop: { flex: 1 },
+  menuBackdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   menu: {
     position: 'absolute',
     right: 16,

@@ -235,6 +235,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/delete-account": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 웹 탈퇴 안내 페이지 (화면 W-02)
+         * @description 계정 AC-32. 로그인 없이 여는 HTML 페이지다. 스토어(Google Play 데이터 보안)에서 이 주소로 연다.
+         *     이 페이지에서 바로 지우지 않는다. 앱에서 탈퇴하는 방법과 이메일로 요청하는 방법을 알린다.
+         */
+        get: operations["getDeleteAccountWebPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/couple": {
         parameters: {
             query?: never;
@@ -551,6 +572,29 @@ export interface paths {
          * @description 피드 AC-19. 리액션이 없어도 성공한다.
          */
         delete: operations["deleteMyReaction"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/posts/{postId}/reports/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                postId: components["parameters"]["PostId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 상대 게시물 신고
+         * @description 피드 AC-31~34. 같은 게시물을 다시 신고하면 한 건만 남고 이유만 바뀐다.
+         *     내 게시물이나 다른 커플의 게시물이면 403. 상대에게는 알리지 않는다.
+         */
+        put: operations["reportPost"];
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -994,6 +1038,13 @@ export interface components {
         ReactionEmoji: "❤️" | "😂" | "😮" | "😢" | "👍";
         SetReactionRequest: {
             emoji: components["schemas"]["ReactionEmoji"];
+        };
+        ReportPostRequest: {
+            /**
+             * @description 불쾌하거나 성적인 내용 / 폭력적이거나 위협하는 내용 / 그 밖의 이유
+             * @enum {string}
+             */
+            reason: "INAPPROPRIATE" | "VIOLENT" | "OTHER";
         };
         Post: {
             /** Format: int64 */
@@ -1471,6 +1522,26 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description 개인정보처리방침 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+        };
+    };
+    getDeleteAccountWebPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 웹 탈퇴 안내 */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -1999,6 +2070,34 @@ export interface operations {
                     "application/json": components["schemas"]["Post"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    reportPost: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                postId: components["parameters"]["PostId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportPostRequest"];
+            };
+        };
+        responses: {
+            /** @description 신고 완료 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];

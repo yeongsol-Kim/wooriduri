@@ -54,6 +54,12 @@
           "backgroundColor": "#FFF6E9"
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "cb2ade37-b286-4ee9-941a-0c16fed4a52e"
+      }
+    },
+    "owner": "yeongsols-team"
   }
 }

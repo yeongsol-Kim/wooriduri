@@ -6,6 +6,7 @@ import com.wooriduri.feed.dto.CreatePostRequest;
 import com.wooriduri.feed.dto.CreateUploadUrlsRequest;
 import com.wooriduri.feed.dto.PostPage;
 import com.wooriduri.feed.dto.PostResponse;
+import com.wooriduri.feed.dto.ReportPostRequest;
 import com.wooriduri.feed.dto.SetReactionRequest;
 import com.wooriduri.feed.dto.UpdatePostRequest;
 import com.wooriduri.feed.dto.UploadUrls;
@@ -122,5 +123,17 @@ class FeedController {
     @ErrorResponses.NotFound
     PostResponse deleteReaction(@AuthenticationPrincipal Jwt jwt, @PathVariable long postId) {
         return feedService.deleteReaction(CurrentUser.id(jwt), postId);
+    }
+
+    /** 피드 AC-31~34 */
+    @PutMapping(path = "/posts/{postId}/reports/me", consumes = "application/json")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @ErrorResponses.BadRequest
+    @ErrorResponses.Unauthorized
+    @ErrorResponses.Forbidden
+    @ErrorResponses.NotFound
+    void reportPost(@AuthenticationPrincipal Jwt jwt, @PathVariable long postId,
+            @RequestBody ReportPostRequest request) {
+        feedService.report(CurrentUser.id(jwt), postId, request.reason());
     }
 }

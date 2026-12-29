@@ -83,6 +83,26 @@ DEPLOY_HOST=ubuntu@<고정 IP> deploy/deploy.sh
 curl https://<SITE_ADDRESS>/actuator/health
 ```
 
+## 신고 처리 (피드 AC-31, 사람이 한다)
+
+처음 한 번: Discord에서 혼자 보는 서버를 만들고, 채널 설정 > 연동 > 웹후크에서 웹후크를 만든다. 주소를 서버의 `deploy/.env`에 `REPORT_WEBHOOK_URL=`로 넣고 다시 올린다. 이 주소를 아는 사람은 누구나 그 채널에 글을 쓸 수 있으니 커밋하거나 다른 곳에 붙여 넣지 않는다.
+
+알림이 오면 서버의 `deploy/`에서 확인한다. 신고된 추억만 본다.
+
+```bash
+docker compose exec db psql -U wooriduri -d wooriduri -c "SELECT r.id, r.reason, r.created_at, p.id AS post_id, p.title, p.place, p.content FROM post_report r JOIN post p ON p.id = r.post_id ORDER BY r.id DESC LIMIT 20"
+```
+
+```bash
+docker compose exec db psql -U wooriduri -d wooriduri -c "SELECT position, caption, object_key FROM photo WHERE post_id = <post_id> ORDER BY position"
+```
+
+사진은 AWS 콘솔의 S3 버킷에서 `object_key`로 찾아 연다. 약관 5조에 어긋나면 추억을 지운다. 사진, 리액션, 신고 기록이 함께 지워지고 사진 파일은 10분 안에 저장소에서 지워진다. 되돌릴 수 없으니 번호를 다시 확인한다.
+
+```bash
+docker compose exec db psql -U wooriduri -d wooriduri -c "DELETE FROM post WHERE id = <post_id>"
+```
+
 ## 주의
 
 - API 서버 포트(8080)를 밖으로 열지 않는다. 열면 `X-Forwarded-For`를 속여 게스트 생성 제한(계정 AC-4)을 피할 수 있다.

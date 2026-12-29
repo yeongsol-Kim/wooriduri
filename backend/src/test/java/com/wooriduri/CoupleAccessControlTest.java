@@ -74,7 +74,12 @@ class CoupleAccessControlTest extends IntegrationTest {
                     api.put("/posts/" + post(api, owner) + "/reactions/me", Map.of("emoji", "❤️"), outsider.token()),
             "DELETE /posts/{postId}/reactions/me",
             (api, fixture, owner, ownerPartner, outsider) ->
-                    api.delete("/posts/" + post(api, owner) + "/reactions/me", outsider.token())),
+                    api.delete("/posts/" + post(api, owner) + "/reactions/me", outsider.token()),
+            // 피드 AC-34: 다른 커플의 게시물을 신고
+            "PUT /posts/{postId}/reports/me",
+            (api, fixture, owner, ownerPartner, outsider) ->
+                    api.put("/posts/" + post(api, owner) + "/reports/me", Map.of("reason", "OTHER"),
+                            outsider.token())),
             // 할 일 AC-9, 10: 다른 커플의 우리 할 일을 수정, 삭제하고 완료하거나 완료를 취소
             Map.of(
                     "PATCH /todos/{todoId}",

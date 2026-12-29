@@ -7,8 +7,12 @@ import { openPrivacy, openTerms } from '@/legal';
 import { useSession } from '@/session/SessionProvider';
 import { Group, Row, SettingsScreen } from '@/settings/ui';
 
-/** 게스트 계정은 이 기기에 저장된 토큰으로만 들어온다(계정 AC-6, 리프레시 토큰 90일). 잃으면 돌아올 수 없음을 알린다. */
-const GUEST_NOTE = '지금은 게스트 계정이에요. 앱을 지우거나 폰을 바꾸면, 또는 90일 동안 앱을 열지 않으면 이 계정으로 돌아올 수 없어요';
+/**
+ * 게스트 계정은 이 기기에 저장된 토큰으로만 들어온다(계정 AC-6). 잃으면 돌아올 수 없음을 알린다.
+ * 커플이면 리프레시 토큰이 끝나는 90일, 커플이 아니면 방치 게스트로 지워지는 7일(계정 AC-28)이다.
+ */
+const guestNote = (days: number) =>
+  `지금은 게스트 계정이에요. 앱을 지우거나 폰을 바꾸면, 또는 ${days}일 동안 앱을 열지 않으면 이 계정으로 돌아올 수 없어요`;
 
 /**
  * P-01 설정(설정 스토리보드 P01-Couple, P01-Solo). 홈 오른쪽 위 설정 버튼으로만 들어온다(결정 1).
@@ -32,7 +36,7 @@ export default function SettingsHome() {
   const couple = me.couple;
   return (
     <SettingsScreen title="설정">
-      <Group caption={GUEST_NOTE}>
+      <Group caption={guestNote(couple ? 90 : 7)}>
         <Row label="내 정보" value={displayName(me)} onPress={() => router.push('/settings/me')} last={!couple} />
         {couple ? <UsRow partnerName={couple.partner.nickname} /> : null}
       </Group>

@@ -25,6 +25,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -39,21 +40,27 @@ public class FeedService {
     static final Duration VIEW_URL_TTL = Duration.ofHours(1);
     static final int PAGE_SIZE = 20;
     static final Set<String> EMOJIS = Set.of("❤️", "😂", "😮", "😢", "👍");
+    static final Set<String> REPORT_REASONS = Set.of("INAPPROPRIATE", "VIOLENT", "OTHER");
 
     private final PostRepository posts;
     private final PhotoRepository photos;
     private final ReactionRepository reactions;
+    private final PostReportRepository reports;
     private final PhotoStorage storage;
     private final CoupleService coupleService;
+    private final ApplicationEventPublisher events;
     private final Clock clock;
 
-    FeedService(PostRepository posts, PhotoRepository photos, ReactionRepository reactions, PhotoStorage storage,
-            CoupleService coupleService, Clock clock) {
+    FeedService(PostRepository posts, PhotoRepository photos, ReactionRepository reactions,
+            PostReportRepository reports, PhotoStorage storage, CoupleService coupleService,
+            ApplicationEventPublisher events, Clock clock) {
         this.posts = posts;
         this.photos = photos;
         this.reactions = reactions;
+        this.reports = reports;
         this.storage = storage;
         this.coupleService = coupleService;
+        this.events = events;
         this.clock = clock;
     }
 
@@ -199,6 +206,27 @@ public class FeedService {
         Visible visible = visible(userId, postId);
         reactions.deleteMine(postId, userId);
         return toResponses(List.of(visible.post()), visible.members(), userId).get(0);
+    }
+
+    /**
+     * 피드 AC-31~34. 상대의 게시물만 신고한다. 처음 신고할 때만 운영자에게 알리고({@link ReportNotifier}),
+     * 다시 신고하면 이유만 바꾼다. 상대에게는 알리지 않는다.
+     */
+    @Transactional
+    public void report(long userId, long postId, String reason) {
+        Visible visible = visible(userId, postId);
+        if (visible.post().getAuthorId() == userId) {
+            throw ApiException.forbidden();
+        }
+        if (reason == null || !REPORT_REASONS.contains(reason)) {
+            throw ApiException.invalidField("reason", "INAPPROPRIATE, VIOLENT, OTHER 중 하나여야 합니다");
+        }
+        if (reports.insertIfAbsent(postId, userId, reason, clock.instant()) == 0) {
+            reports.changeReason(postId, userId, reason);
+            return;
+        }
+        reports.findByPostIdAndReporterId(postId, userId)
+                .ifPresent(report -> events.publishEvent(new ReportNotifier.Reported(report.getId())));
     }
 
     private CoupleMembers requireMembers(long userId) {

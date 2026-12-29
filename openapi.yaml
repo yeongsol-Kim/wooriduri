@@ -282,6 +282,22 @@ paths:
             text/html:
               schema: { type: string }
 
+  /delete-account:
+    get:
+      tags: [web]
+      operationId: getDeleteAccountWebPage
+      summary: 웹 탈퇴 안내 페이지 (화면 W-02)
+      description: |
+        계정 AC-32. 로그인 없이 여는 HTML 페이지다. 스토어(Google Play 데이터 보안)에서 이 주소로 연다.
+        이 페이지에서 바로 지우지 않는다. 앱에서 탈퇴하는 방법과 이메일로 요청하는 방법을 알린다.
+      security: []
+      responses:
+        '200':
+          description: 웹 탈퇴 안내
+          content:
+            text/html:
+              schema: { type: string }
+
   /couple:
     get:
       tags: [couple]
@@ -696,6 +712,28 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Post' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /posts/{postId}/reports/me:
+    parameters:
+      - $ref: '#/components/parameters/PostId'
+    put:
+      tags: [feed]
+      operationId: reportPost
+      summary: 상대 게시물 신고
+      description: |
+        피드 AC-31~34. 같은 게시물을 다시 신고하면 한 건만 남고 이유만 바뀐다.
+        내 게시물이나 다른 커플의 게시물이면 403. 상대에게는 알리지 않는다.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReportPostRequest' }
+      responses:
+        '204': { description: 신고 완료 }
+        '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
@@ -1344,6 +1382,14 @@ components:
       required: [emoji]
       properties:
         emoji: { $ref: '#/components/schemas/ReactionEmoji' }
+    ReportPostRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason:
+          type: string
+          enum: [INAPPROPRIATE, VIOLENT, OTHER]
+          description: 불쾌하거나 성적인 내용 / 폭력적이거나 위협하는 내용 / 그 밖의 이유
     Post:
       type: object
       required: [id, author, createdAt, title, startDate, endDate, place, photos, content, reactions, editable]
