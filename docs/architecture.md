@@ -54,7 +54,7 @@ backend/src/main/java/.../wooriduri/
 ├── schedule/    일정
 ├── freetime/    만날 시간 찾기 (일정을 읽기만 한다)
 ├── dday/        D-day 계산 (사귄 날을 읽기만 한다)
-├── feed/        게시물, 사진, 리액션
+├── feed/        게시물, 사진, 리액션, 신고
 ├── todo/        할 일
 └── common/      인증, 커플 권한 검사, 에러 형식, 시간(Clock)
 ```
@@ -82,6 +82,8 @@ erDiagram
     COUPLE ||--o{ PHOTO : "커플 경로"
     POST ||--o{ REACTION : has
     USERS ||--o{ REACTION : leaves
+    POST ||--o{ POST_REPORT : has
+    USERS ||--o{ POST_REPORT : "신고한 사람"
     PHOTO ||..o{ PHOTO_FILE_DELETION : "지워지면 트리거가 기록"
 
     USERS {
@@ -176,6 +178,13 @@ erDiagram
         bigint user_id PK "한 사람당 하나"
         varchar emoji "5종류"
     }
+    POST_REPORT {
+        bigint id PK "운영자 알림에 쓰는 신고 번호"
+        bigint post_id FK "게시물이 지워지면 함께 삭제"
+        bigint reporter_id FK "(post_id, reporter_id) 유일"
+        varchar reason "INAPPROPRIATE | VIOLENT | OTHER"
+        timestamptz created_at
+    }
     PHOTO_FILE_DELETION {
         bigint id PK
         varchar object_key "S3에서 지울 파일"
@@ -209,6 +218,7 @@ erDiagram
 | 우리 할 일 | 커플 두 사람 | 커플 두 사람 | 커플 두 사람 |
 | 게시물 | 커플 두 사람 | 커플 두 사람 | 올린 사람 (feed AC-17) |
 | 리액션 | 커플 두 사람 | 커플 두 사람 | 남긴 사람 |
+| 게시물 신고 | 운영자만 (상대에게 알리지 않음) | 게시물을 올리지 않은 상대 (feed AC-31, 32) | 신고한 사람이 이유만 (feed AC-33) |
 | 사귄 날, 커플 시간대 | 커플 두 사람 | 커플 두 사람 | 커플 두 사람 |
 
 ### 검사 순서

@@ -15,7 +15,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 
 /**
- * 약관 웹 페이지 P-07 (계정 AC-29). 로그인 없이 연다. 앱 설정(AC-30), 닉네임 화면 안내(AC-31), 스토어가 이 주소를 쓴다.
+ * 약관 웹 페이지 P-07 (계정 AC-29)과 웹 탈퇴 안내 W-02 (계정 AC-32). 로그인 없이 연다. 앱 설정(AC-30), 닉네임 화면 안내(AC-31), 스토어가 이 주소를 쓴다.
  * 내용은 {@code resources/web}의 HTML 그대로다. 채우는 값이 없다.
  */
 @RestController
@@ -27,11 +27,13 @@ class LegalWebController {
 
     private final String terms;
     private final String privacy;
+    private final String deleteAccount;
 
     LegalWebController() {
         String style = read("web/legal.css");
         this.terms = read("web/terms.html").replace("{{style}}", style);
         this.privacy = read("web/privacy.html").replace("{{style}}", style);
+        this.deleteAccount = read("web/delete-account.html").replace("{{style}}", style);
     }
 
     @GetMapping(path = "/terms", produces = MediaType.TEXT_HTML_VALUE)
@@ -46,6 +48,13 @@ class LegalWebController {
             content = @Content(mediaType = MediaType.TEXT_HTML_VALUE, schema = @Schema(type = "string")))
     ResponseEntity<String> privacy() {
         return respond(privacy);
+    }
+
+    @GetMapping(path = "/delete-account", produces = MediaType.TEXT_HTML_VALUE)
+    @ApiResponse(responseCode = "200", description = "웹 탈퇴 안내",
+            content = @Content(mediaType = MediaType.TEXT_HTML_VALUE, schema = @Schema(type = "string")))
+    ResponseEntity<String> deleteAccount() {
+        return respond(deleteAccount);
     }
 
     private static ResponseEntity<String> respond(String html) {

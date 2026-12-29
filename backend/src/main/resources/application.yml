@@ -41,6 +41,9 @@ wooriduri:
     bucket: ${STORAGE_BUCKET:wooriduri-photos}
     access-key: ${STORAGE_ACCESS_KEY:}
     secret-key: ${STORAGE_SECRET_KEY:}
+  report:
+    # 추억 신고 알림을 받을 Discord 웹후크 주소(피드 AC-31). 비밀 값이다. 비어 있으면 로그만 남긴다
+    webhook-url: ${REPORT_WEBHOOK_URL:}
 
 server:
   # 운영에서는 Caddy 뒤에 있다(ADR-0007). 프록시가 넘긴 X-Forwarded-For로 실제 클라이언트 IP를 얻는다(게스트 생성 제한, 계정 AC-4).
