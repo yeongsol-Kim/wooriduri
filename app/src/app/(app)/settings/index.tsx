@@ -7,11 +7,15 @@ import { openPrivacy, openTerms } from '@/legal';
 import { useSession } from '@/session/SessionProvider';
 import { Group, Row, SettingsScreen } from '@/settings/ui';
 
+/** 게스트 계정은 이 기기에 저장된 토큰으로만 들어온다(계정 AC-6, 리프레시 토큰 90일). 잃으면 돌아올 수 없음을 알린다. */
+const GUEST_NOTE = '지금은 게스트 계정이에요. 앱을 지우거나 폰을 바꾸면, 또는 90일 동안 앱을 열지 않으면 이 계정으로 돌아올 수 없어요';
+
 /**
  * P-01 설정(설정 스토리보드 P01-Couple, P01-Solo). 홈 오른쪽 위 설정 버튼으로만 들어온다(결정 1).
  * 커플이 아니면 우리 정보와 연결 해제를 숨긴다(결정 2).
  * 계정 연결 줄(결정 3, "곧 열려요")은 뺐다. 게스트로 먼저 출시하므로 누를 수 없는 자리를 두지 않는다(2026-12-28 사람 결정).
- * 계정 연결(계정 AC-24~26, P-04)을 만들 때 내 정보·우리 정보 묶음 아래에 다시 넣는다.
+ * 그 자리(내 정보·우리 정보 묶음 아래)에는 게스트 계정을 잃으면 돌아올 수 없다는 안내를 둔다(2026-12-28 사람 결정).
+ * 계정 연결(계정 AC-24~26, P-04)을 만들 때 이 안내 대신 계정 연결 줄을 다시 넣는다.
  * 이용약관·개인정보처리방침은 해제·탈퇴 위에 둔다(계정 AC-30, 약관 스토리보드).
  */
 export default function SettingsHome() {
@@ -28,7 +32,7 @@ export default function SettingsHome() {
   const couple = me.couple;
   return (
     <SettingsScreen title="설정">
-      <Group>
+      <Group caption={GUEST_NOTE}>
         <Row label="내 정보" value={displayName(me)} onPress={() => router.push('/settings/me')} last={!couple} />
         {couple ? <UsRow partnerName={couple.partner.nickname} /> : null}
       </Group>
