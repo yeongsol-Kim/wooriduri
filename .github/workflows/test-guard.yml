@@ -15,8 +15,9 @@ concurrency:
 permissions:
   contents: read
 
+# 기준 커밋(BASE_SHA)은 각 작업의 첫 단계에서 정한다. 이벤트의 base.sha는 PR을 만든 때의 기준 브랜치에서
+# 멈춰 있어서, 그 뒤 기준 브랜치에 머지된 다른 PR의 테스트 변경까지 이 PR 것으로 셌다(12/28 #41).
 env:
-  BASE_SHA: ${{ github.event.pull_request.base.sha }}
   GUARD_DIR: ${{ github.workspace }}/../guard-scripts
 
 jobs:
@@ -30,6 +31,11 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
+      - name: 기준 커밋 정하기
+        # PR 검사는 PR을 지금 기준 브랜치에 합친 병합 커밋에서 돈다. 첫 부모가 지금 기준 브랜치다
+        run: |
+          git rev-parse -q --verify HEAD^2 >/dev/null || { echo "::error::병합 커밋이 아니라 기준 커밋을 정할 수 없습니다"; exit 1; }
+          echo "BASE_SHA=$(git rev-parse HEAD^1)" >> "$GITHUB_ENV"
       - name: 기준 브랜치의 검사 스크립트 꺼내기
         run: .github/scripts/use-base-scripts.sh
       - run: node "$GUARD_DIR/.github/scripts/count-tests.mjs" "$BASE_SHA" HEAD
@@ -44,6 +50,11 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
+      - name: 기준 커밋 정하기
+        # PR 검사는 PR을 지금 기준 브랜치에 합친 병합 커밋에서 돈다. 첫 부모가 지금 기준 브랜치다
+        run: |
+          git rev-parse -q --verify HEAD^2 >/dev/null || { echo "::error::병합 커밋이 아니라 기준 커밋을 정할 수 없습니다"; exit 1; }
+          echo "BASE_SHA=$(git rev-parse HEAD^1)" >> "$GITHUB_ENV"
       - name: 기준 브랜치의 검사 스크립트 꺼내기
         run: .github/scripts/use-base-scripts.sh
       - run: node "$GUARD_DIR/.github/scripts/check-test-changes.mjs" "$BASE_SHA" HEAD
