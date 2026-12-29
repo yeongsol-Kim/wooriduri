@@ -2,7 +2,9 @@
 # 흐름은 iOS에서 확인했다. macOS 러너에는 Docker가 없어 서버 의존성은 e2e/up-macos.sh로 띄운다.
 name: E2E
 
-# PR에서는 앱 동작에 닿는 파일이 바뀔 때만 돈다(문서만 바뀐 PR은 건너뛴다). main에 들어간 뒤에는 늘 돈다.
+# PR에서도 main에 들어간 뒤에도 앱 동작에 닿는 파일이 바뀔 때만 돈다(문서만 바뀌면 건너뛴다).
+# 문서만 바뀐 머지가 macOS 러너 3대를 차지해 다른 PR의 E2E가 러너를 못 잡았다(12/28 #43 머지와 #44).
+# 손으로 돌리려면 Actions 탭에서 workflow_dispatch로 돌린다.
 # 주의: 이 검사를 필수 검사로 정하면, 건너뛴 PR은 결과가 없어 머지를 계속 기다린다. 그때는 건너뛰는 방식을 바꾼다
 on:
   pull_request:
@@ -15,6 +17,14 @@ on:
       - .github/workflows/e2e.yml
   push:
     branches: [main]
+    # pull_request의 paths와 같게 둔다
+    paths:
+      - app/**
+      - backend/**
+      - e2e/**
+      - openapi.yaml
+      - .nvmrc
+      - .github/workflows/e2e.yml
   workflow_dispatch:
 
 concurrency:

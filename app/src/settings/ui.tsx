@@ -37,7 +37,7 @@ export function Group({ children, caption }: { children: ReactNode; caption?: st
   );
 }
 
-/** 설정 목록의 한 줄. onPress가 없으면 누를 수 없는 줄(계정 연결 "곧 열려요"). */
+/** 설정 목록의 한 줄. onPress가 없으면 누를 수 없는 줄. */
 export function Row({
   label,
   value,
