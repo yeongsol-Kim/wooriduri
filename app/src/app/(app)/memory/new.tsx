@@ -13,7 +13,7 @@ import { colors } from '@/ui/theme';
 
 const blank = (text: string) => (text.trim() === '' ? null : text);
 
-/** D-04 추억 남기기 (피드 AC-1~9, 23~27). 사진은 추억 탭에서 고른 뒤 들어온다. */
+/** D-04 추억 남기기 (피드 AC-1~9, 23~27, 29, 30). 사진은 추억 탭에서 고른 뒤 들어온다. */
 export default function NewMemoryScreen() {
   const [photos, setPhotos] = useState<PickedPhoto[]>(() => pendingPicks.take());
   const [picking, setPicking] = useState(false);
