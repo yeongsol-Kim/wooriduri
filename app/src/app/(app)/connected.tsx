@@ -11,8 +11,9 @@ import { goHome } from '@/ui/goHome';
 import { colors } from '@/ui/theme';
 
 /**
- * S-06 연결 완료 (D-day AC-1, 계정 AC-24). 여기서 사귄 날을 정할 수 있다(D-day 스토리보드 S06-Date).
- * 계정 연결은 서버가 아직 없어서 자리만 둔다(2026-12-14 결정). 두 사람 이름은 #태그 없이 닉네임만(5일차 사람 결정).
+ * S-06 연결 완료 (D-day AC-1). 여기서 사귄 날을 정할 수 있다(D-day 스토리보드 S06-Date).
+ * 계정 연결 안내 카드는 뺐다. 게스트로 먼저 출시하므로, 누를 수 없는 "곧 열려요" 자리를 두지 않는다(2026-12-28 사람 결정).
+ * 계정 연결(계정 AC-24)을 만들 때 다시 넣는다. 두 사람 이름은 #태그 없이 닉네임만(5일차 사람 결정).
  */
 export default function ConnectedScreen() {
   const { me } = useSession();
@@ -41,14 +42,7 @@ export default function ConnectedScreen() {
           <Title center>연결됐어요</Title>
           <Text style={styles.center}>이제 서로의 일정을 보고, 만날 시간을 찾고, 둘만의 추억을 남길 수 있어요.</Text>
         </View>
-        <View style={{ gap: 12 }}>
-          <StartedOnCard />
-          <Later
-            title="계정 지키기"
-            description="카카오나 Apple 계정을 연결하면 폰을 바꿔도 이어서 쓸 수 있어요"
-            action="계정 연결하기"
-          />
-        </View>
+        <StartedOnCard />
       </ScrollView>
       <View style={[styles.footer, overflows && styles.footerLine]}>
         <PrimaryButton label="시작하기" onPress={goHome} />
@@ -83,19 +77,6 @@ function StartedOnCard() {
         disabled={dday.status !== 'ready'}
       />
       <StartedOnSheet visible={picking} initial={startedOn} onSave={dday.saveStartedOn} onClose={() => setPicking(false)} />
-    </View>
-  );
-}
-
-function Later({ title, description, action }: { title: string; description: string; action: string }) {
-  return (
-    <View style={styles.card}>
-      <View style={styles.cardHeader}>
-        <Text style={styles.cardTitle}>{title}</Text>
-        <Text style={styles.cardNote}>곧 열려요</Text>
-      </View>
-      <Body>{description}</Body>
-      <SecondaryButton label={action} onPress={() => {}} disabled />
     </View>
   );
 }
