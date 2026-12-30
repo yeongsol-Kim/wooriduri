@@ -90,7 +90,7 @@ curl https://<SITE_ADDRESS>/actuator/health
 - `APPLE_TEAM_ID`: Apple Developer 사이트 > Membership details의 Team ID(10자리)
 - `ANDROID_CERT_FINGERPRINTS`: `app/`에서 `npx eas-cli@latest credentials -p android`를 실행하고 빌드 프로필을 고르면 나오는 `SHA256 Fingerprint`. Play Console에 올린 뒤에는 Google이 다른 키로 다시 서명한다. Play Console의 앱 서명 화면에 있는 SHA-256 지문을 쉼표로 이어 **더한다**. 빠뜨리면 Play에서 받은 앱은 링크로 열리지 않는다
 
-서버의 `deploy/.env`에 넣고 다시 띄운 뒤 확인한다. 값이 없으면 404다.
+서버의 `~/wooriduri/.env`에 넣고 다시 띄운 뒤(`docker compose up -d`) 확인한다. 값이 없으면 404다.
 
 ```bash
 curl https://<SITE_ADDRESS>/.well-known/assetlinks.json
@@ -102,9 +102,9 @@ curl https://<SITE_ADDRESS>/.well-known/apple-app-site-association
 
 ## 신고 처리 (피드 AC-31, 사람이 한다)
 
-처음 한 번: Discord에서 혼자 보는 서버를 만들고, 채널 설정 > 연동 > 웹후크에서 웹후크를 만든다. 주소를 서버의 `deploy/.env`에 `REPORT_WEBHOOK_URL=`로 넣고 다시 올린다. 이 주소를 아는 사람은 누구나 그 채널에 글을 쓸 수 있으니 커밋하거나 다른 곳에 붙여 넣지 않는다.
+처음 한 번: Discord에서 혼자 보는 서버를 만들고, 채널 설정 > 연동 > 웹후크에서 웹후크를 만든다. 주소를 서버의 `~/wooriduri/.env`에 `REPORT_WEBHOOK_URL=`로 넣고 다시 올린다. 이 주소를 아는 사람은 누구나 그 채널에 글을 쓸 수 있으니 커밋하거나 다른 곳에 붙여 넣지 않는다.
 
-알림이 오면 서버의 `deploy/`에서 확인한다. 신고된 추억만 본다.
+알림이 오면 서버의 `~/wooriduri/`에서 확인한다. 신고된 추억만 본다.
 
 ```bash
 docker compose exec db psql -U wooriduri -d wooriduri -c "SELECT r.id, r.reason, r.created_at, p.id AS post_id, p.title, p.place, p.content FROM post_report r JOIN post p ON p.id = r.post_id ORDER BY r.id DESC LIMIT 20"
