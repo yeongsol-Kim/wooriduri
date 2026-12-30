@@ -31,6 +31,8 @@ services:
       STORE_URL_IOS: ${STORE_URL_IOS:-}
       # 추억 신고 알림(피드 AC-31). 비어 있으면 로그만 남긴다
       REPORT_WEBHOOK_URL: ${REPORT_WEBHOOK_URL:-}
+      # API 문서(/v3/api-docs)는 운영에서 끈다. 테스트와 계약 검사만 쓴다
+      SPRINGDOC_API_DOCS_ENABLED: "false"
       # 사진 저장소(ADR-0003). 비공개 S3 버킷과 그 버킷만 쓰는 IAM 키(deploy/README.md)
       STORAGE_REGION: ${STORAGE_REGION:-ap-northeast-2}
       STORAGE_BUCKET: ${STORAGE_BUCKET:?STORAGE_BUCKET을 .env에 적는다}
