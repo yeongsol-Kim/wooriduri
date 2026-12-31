@@ -66,10 +66,11 @@ appId: host.exp.Exponent
     when:
       visible: "Close"
     commands:
+      # 느린 CI 러너에서 10초를 넘겨 30초로 했다(12/29 #51, 12/30 main)
       - scrollUntilVisible:
           element: "Tools button"
           direction: DOWN
-          timeout: 10000
+          timeout: 30000
       # 스위치는 이름표가 없고 켜짐 "1"·꺼짐 "0"으로 읽힌다. 바로 위 줄이 Fast refresh다
       - tapOn:
           text: "1"
@@ -85,7 +86,7 @@ appId: host.exp.Exponent
             - scrollUntilVisible:
                 element: "Tools button"
                 direction: DOWN
-                timeout: 10000
+                timeout: 30000
             - runFlow:
                 when:
                   visible:

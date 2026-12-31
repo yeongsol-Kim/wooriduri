@@ -2,7 +2,7 @@
 # [account-couple AC-30] 설정에서 "이용약관", "개인정보처리방침"을 누르면 그 웹 페이지가 앱 안 브라우저로 열린다.
 # 앱 안 브라우저(iOS SFSafariViewController)의 글자는 웹 페이지 내용이다. 닫는 버튼은 시스템 언어에 따라 "완료" 또는 "Done"이다.
 # 앱 안 브라우저는 다른 프로세스라 Maestro가 늦게 읽는다. 12/27 CI에서 페이지가 다 떴는데도 20초 안에 글자를 못 찾아
-# 웹 페이지 기다림을 60초로 했다
+# 웹 페이지 기다림을 60초로 했다. 12/30 CI에서 느린 러너가 60초도 넘겨 180초로 늘렸다(보통 처음 열 때 11~42초)
 # 실행 방법은 app/.maestro/README.md
 appId: host.exp.Exponent
 name: "[account-couple AC-30, 31] 시작 화면 안내와 설정에서 약관·개인정보처리방침이 열린다"
@@ -42,7 +42,7 @@ name: "[account-couple AC-30, 31] 시작 화면 안내와 설정에서 약관·�
       - scrollUntilVisible:
           element: "Tools button"
           direction: DOWN
-          timeout: 10000
+          timeout: 30000
       # 스위치는 이름표가 없고 켜짐 "1"·꺼짐 "0"으로 읽힌다. 바로 위 줄이 Fast refresh다
       - tapOn:
           text: "1"
@@ -56,7 +56,7 @@ name: "[account-couple AC-30, 31] 시작 화면 안내와 설정에서 약관·�
             - scrollUntilVisible:
                 element: "Tools button"
                 direction: DOWN
-                timeout: 10000
+                timeout: 30000
             - runFlow:
                 when:
                   visible:
@@ -87,13 +87,13 @@ name: "[account-couple AC-30, 31] 시작 화면 안내와 설정에서 약관·�
 - tapOn: "이용약관"
 - extendedWaitUntil:
     visible: "제1조 목적"
-    timeout: 60000
+    timeout: 180000
 - tapOn: "완료|Done"
 - assertVisible: "닉네임을 정해 주세요"
 - tapOn: "개인정보처리방침"
 - extendedWaitUntil:
     visible: "1. 처리하는 개인정보와 목적"
-    timeout: 60000
+    timeout: 180000
 - tapOn: "완료|Done"
 - assertVisible: "닉네임을 정해 주세요"
 
@@ -112,12 +112,12 @@ name: "[account-couple AC-30, 31] 시작 화면 안내와 설정에서 약관·�
 - tapOn: "이용약관,.*"
 - extendedWaitUntil:
     visible: "제1조 목적"
-    timeout: 60000
+    timeout: 180000
 - tapOn: "완료|Done"
 - assertVisible: "회원 탈퇴,.*"
 - tapOn: "개인정보처리방침,.*"
 - extendedWaitUntil:
     visible: "1. 처리하는 개인정보와 목적"
-    timeout: 60000
+    timeout: 180000
 - tapOn: "완료|Done"
 - assertVisible: "회원 탈퇴,.*"
