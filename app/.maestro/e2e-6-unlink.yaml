@@ -42,9 +42,10 @@ name: "E2E-6 연결을 해제하면 추억과 상대 일정이 사라진다 [acc
 - extendedWaitUntil:
     notVisible: "제목 \\(선택\\)"
     timeout: 300000
+# timeout은 "올리기"를 누른 때부터 센다(e2e-5-memory.yaml과 같다). 위의 5분에 30초를 더한다
 - extendedWaitUntil:
     visible: ".*E2E-6 추억.*"
-    timeout: 30000
+    timeout: 330000
 
 # 설정에서 연결을 해제한다
 - tapOn: "홈, tab.*"
