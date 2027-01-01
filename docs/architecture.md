@@ -90,6 +90,7 @@ erDiagram
         bigint id PK
         varchar nickname "1~10자"
         char tag "4자리, (nickname, tag) 유일"
+        varchar hair_style "SHORT(기본), PART, CURLY, BOB, LONG, PONY. 홈 캐릭터의 머리 모양"
         bigint couple_id FK "현재 커플, 없으면 null"
         timestamptz last_active_at "방치 게스트 정리 기준"
         timestamptz created_at

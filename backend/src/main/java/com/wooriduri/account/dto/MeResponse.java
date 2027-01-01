@@ -19,6 +19,7 @@ public record MeResponse(
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED, nullable = true,
                 description = "계정 AC-7-2. 남은 횟수가 0일 때 다시 바꿀 수 있는 시각. 남은 횟수가 있으면 null")
         Instant nicknameChangeAvailableAt,
+        @Schema(requiredMode = Schema.RequiredMode.REQUIRED) HairStyle hairStyle,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED) List<LinkedProvider> linkedProviders,
         @Schema(requiredMode = Schema.RequiredMode.REQUIRED, nullable = true, description = "현재 커플. 커플이 아니면 null")
         CoupleResponse couple) {
@@ -26,6 +27,6 @@ public record MeResponse(
     public static MeResponse of(User user, NicknameChangeAllowance allowance, CoupleResponse couple) {
         // 소셜 계정 연결(AC-24)은 아직 만들지 않았다.
         return new MeResponse(user.getId(), user.getNickname(), user.getTag(),
-                allowance.changesLeft(), allowance.availableAt(), List.of(), couple);
+                allowance.changesLeft(), allowance.availableAt(), user.getHairStyle(), List.of(), couple);
     }
 }

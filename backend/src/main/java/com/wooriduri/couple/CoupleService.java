@@ -290,7 +290,8 @@ public class CoupleService {
                 summary(couple, me),
                 summary(couple, partner),
                 couple.getTimezone(),
-                couple.getStartedOn());
+                couple.getStartedOn(),
+                partner.hairStyle());
     }
 
     private static UserSummary summary(Couple couple, UserView user) {

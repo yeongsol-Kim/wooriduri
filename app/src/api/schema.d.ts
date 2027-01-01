@@ -89,6 +89,26 @@ export interface paths {
         patch: operations["updateMe"];
         trace?: never;
     };
+    "/me/character": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 내 캐릭터의 머리 모양 바꾸기
+         * @description 계정 AC-34, 35. 홈의 방에 서 있는 내 캐릭터다. 연인의 홈에도 같은 모습으로 보인다(AC-36). 바꾸는 횟수는 제한하지 않는다.
+         */
+        put: operations["setMyCharacter"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/social-links": {
         parameters: {
             query?: never;
@@ -801,6 +821,7 @@ export interface components {
              * @description 계정 AC-7-2. 남은 횟수가 0일 때 다시 바꿀 수 있는 시각. 남은 횟수가 있으면 null
              */
             nicknameChangeAvailableAt: string | null;
+            hairStyle: components["schemas"]["HairStyle"];
             linkedProviders: ("KAKAO" | "APPLE")[];
             /** @description 현재 커플. 커플이 아니면 null */
             couple: components["schemas"]["Couple"] | null;
@@ -808,6 +829,15 @@ export interface components {
         UpdateMeRequest: {
             /** @description 앞뒤 공백을 뺀 1~10자 */
             nickname: string;
+        };
+        /**
+         * @description 캐릭터의 머리 모양 (계정 AC-33~36). SHORT 짧은 머리(고르기 전), PART 가르마, CURLY 곱슬머리,
+         *     BOB 단발, LONG 긴 머리, PONY 묶은 머리
+         * @enum {string}
+         */
+        HairStyle: "SHORT" | "PART" | "CURLY" | "BOB" | "LONG" | "PONY";
+        SetCharacterRequest: {
+            hairStyle: components["schemas"]["HairStyle"];
         };
         CreateInviteRequest: {
             timezone: components["schemas"]["Timezone"];
@@ -845,6 +875,7 @@ export interface components {
              * @description 사귄 날. 아직 안 정했으면 null
              */
             startedOn: string | null;
+            partnerHairStyle: components["schemas"]["HairStyle"];
         };
         UpdateTimezoneRequest: {
             timezone: components["schemas"]["Timezone"];
@@ -1392,6 +1423,32 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             409: components["responses"]["Conflict"];
+        };
+    };
+    setMyCharacter: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetCharacterRequest"];
+            };
+        };
+        responses: {
+            /** @description 바뀐 내 정보 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
         };
     };
     linkSocial: {
