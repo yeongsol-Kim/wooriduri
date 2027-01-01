@@ -18,7 +18,7 @@ export function formatExpiry(expiresAt: string): string {
   });
 }
 
-/** 나를 알리는 이름(닉네임#태그). 둘만 보는 화면(홈 D-day 카드, 우리 정보, 연결 완료)에는 닉네임만 쓴다. */
+/** 나를 알리는 이름(닉네임#태그). 둘만 보는 화면(홈 간판, 우리 정보, 연결 완료)에는 닉네임만 쓴다. */
 export function displayName(user: { nickname: string; tag: string }): string {
   return `${user.nickname}#${user.tag}`;
 }

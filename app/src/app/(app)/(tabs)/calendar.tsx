@@ -138,7 +138,7 @@ function Legend({ couple }: { couple: Me['couple'] }) {
     <View style={styles.legend}>
       <LegendItem color={personColors.INVITER.fill} label={inviter.nickname} />
       <LegendItem color={personColors.INVITEE.fill} label={invitee.nickname} />
-      <LegendItem color={personColors.COUPLE.fill} label="우리" />
+      <LegendItem color={personColors.COUPLE.fill} label="함께" />
       <TodoLegend color={todoDotColors.COUPLE} label="우리 할 일" />
       <TodoLegend color={todoDotColors.PERSONAL} label="내 할 일" />
     </View>

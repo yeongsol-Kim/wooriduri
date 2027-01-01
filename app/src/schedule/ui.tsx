@@ -21,12 +21,12 @@ export function Chip({ label, schedule, large }: { label: string; schedule: Sche
   );
 }
 
-/** 목록의 짧은 칩: "우리", 만든 사람 닉네임, 커플이 아니면 "나". */
+/** 목록의 짧은 칩: "함께", 만든 사람 닉네임, 커플이 아니면 "나". 닉네임이 "우리"인 사람과 헷갈리지 않게 "함께"로 쓴다(일정 AC-7). */
 export function useShortOwnerLabel() {
   const { me } = useSession();
   return (schedule: Schedule) => {
     if (schedule.kind === 'COUPLE') {
-      return '우리';
+      return '함께';
     }
     return me?.couple ? schedule.owner.nickname : '나';
   };
@@ -35,7 +35,7 @@ export function useShortOwnerLabel() {
 /**
  * 목록에서 그날의 시간 칸. 그날 시작하지 않은 일정(전날부터 이어짐)은 "이어서", 그날 안 끝나면 끝 날짜를 보여 준다.
  */
-function timeLines(schedule: Schedule, day: string): [string, string | null] {
+export function timeLines(schedule: Schedule, day: string): [string, string | null] {
   if (schedule.allDay || !schedule.startAt) {
     return ['종일', null];
   }
@@ -52,7 +52,7 @@ function timeLines(schedule: Schedule, day: string): [string, string | null] {
   return [top, `~${month}/${date}`];
 }
 
-/** 캘린더와 홈의 일정 한 줄. */
+/** 캘린더의 일정 한 줄. */
 export function ScheduleRow({ schedule, day, onPress }: { schedule: Schedule; day: string; onPress: () => void }) {
   const shortLabel = useShortOwnerLabel();
   const [top, bottom] = timeLines(schedule, day);

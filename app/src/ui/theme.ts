@@ -26,6 +26,9 @@ export const personColors = {
   COUPLE: { fill: '#FFE88A', chip: '#FFF3C2', chipText: '#6B5300' },
 } as const;
 
+// 홈의 도트 방(2027-01-01 스토리보드)에서 쓰는 사람 색. 캐릭터 옷(scripts/make-room.mjs)과 같은 색이다.
+export const roomColors = { INVITER: '#F08A2C', INVITEE: '#4C8DEB', COUPLE: '#FFD45E' } as const;
+
 // 캘린더 할 일 점의 색(할 일 AC-11-2, 2026-12-20 사람 결정). 우리 할 일은 분홍(앱 강조색), 내 할 일은 진회색.
 export const todoDotColors = {
   COUPLE: '#C2334C',

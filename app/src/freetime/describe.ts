@@ -46,6 +46,11 @@ export function slotText(slot: TimeSlot, date: string): string {
   return `${clockOn(slot.start, date, false)}~${clockOn(slot.end, date, true)}`;
 }
 
+/** 홈 벽시계의 "14:00부터"에 쓰는 시작 시각. slotText와 같은 규칙이다. */
+export function slotStart(slot: TimeSlot, date: string): string {
+  return clockOn(slot.start, date, false);
+}
+
 function clockOn(iso: string, date: string, isEnd: boolean): string {
   const local = localDateOf(iso);
   const clock = clock24(iso);

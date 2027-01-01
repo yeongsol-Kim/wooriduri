@@ -44,9 +44,7 @@ export default function AnniversariesScreen() {
         <ScrollView contentContainerStyle={styles.content}>
           {dday.data.dayCount != null && dday.data.startedOn ? (
             <View style={styles.summary}>
-              <Text style={styles.countLine}>
-                우리 함께한 지 <Text style={styles.count}>{dday.data.dayCount}일째</Text>
-              </Text>
+              <Text style={styles.count}>D+{dday.data.dayCount}</Text>
               <Text style={styles.sub}>사귄 날 {fullDate(dday.data.startedOn)}</Text>
             </View>
           ) : (
@@ -109,7 +107,6 @@ const styles = StyleSheet.create({
   title: { fontSize: 18, fontWeight: '700', color: colors.text },
   content: { flexGrow: 1, paddingHorizontal: 20, paddingTop: 8, paddingBottom: 24, gap: 12 },
   summary: { gap: 6, paddingVertical: 20, paddingHorizontal: 22, borderRadius: 20, backgroundColor: colors.accentSoft },
-  countLine: { fontSize: 16, color: colors.text },
   count: { fontSize: 26, fontWeight: '700', color: colors.accent },
   sub: { fontSize: 14, lineHeight: 21, color: colors.subtext },
   section: { marginTop: 8, fontSize: 15, fontWeight: '700', color: colors.text },

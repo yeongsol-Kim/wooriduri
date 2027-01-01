@@ -1,10 +1,12 @@
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { api, orNoResponse } from '@/api/client';
 import { errorCode, nicknameError } from '@/api/errors';
 import { formatExpiry } from '@/format';
+import { characters, hairLabel } from '@/home/art';
 import { useSession } from '@/session/SessionProvider';
 import { SettingsScreen } from '@/settings/ui';
 import { ErrorText, PrimaryButton } from '@/ui/components';
@@ -87,6 +89,18 @@ export default function MyInfoScreen() {
           <Text style={styles.help}>닉네임은 7일에 3번까지 바꿀 수 있어요 · {me.nicknameChangesLeft}번 남았어요</Text>
         )}
       </View>
+      {/* 내 캐릭터(P-08, 계정 AC-34). 옷은 홈의 방과 같은 사람 색이다 */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`내 캐릭터, ${hairLabel(me.hairStyle)}`}
+        onPress={() => router.push('/settings/character')}
+        style={styles.character}
+      >
+        <Image source={characters[me.hairStyle][me.couple?.me.role ?? 'INVITER'].calm} style={styles.characterImage} />
+        <Text style={[styles.tagLabel, { flex: 1 }]}>내 캐릭터</Text>
+        <Text style={styles.characterValue}>{hairLabel(me.hairStyle)}</Text>
+        <Ionicons name="chevron-forward" size={18} color={colors.subtext} />
+      </Pressable>
       <View style={styles.tagCard}>
         <View style={styles.labelRow}>
           <Text style={styles.tagLabel}>내 태그</Text>
@@ -114,6 +128,17 @@ const styles = StyleSheet.create({
   },
   inputOff: { backgroundColor: '#F1F3F4', color: colors.disabled },
   tagCard: { gap: 6, paddingVertical: 16, paddingHorizontal: 18, borderRadius: 16, backgroundColor: colors.background },
+  character: {
+    minHeight: 72,
+    paddingHorizontal: 18,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderRadius: 16,
+    backgroundColor: colors.background,
+  },
+  characterImage: { width: 40, height: 52.5 },
+  characterValue: { fontSize: 15, color: colors.subtext },
   tagLabel: { fontSize: 15, color: colors.text },
   tag: { fontSize: 15, fontWeight: '700', color: colors.text },
 });

@@ -1,0 +1,34 @@
+# [schedule AC-33] 오늘 일정이 3개면 홈에 앞의 2개와 "외 1개 더 보기"가 보이고, 누르면 캘린더로 간다.
+# [account-couple AC-34] 설정에서 머리 모양을 고르면 저장된다.
+# 실행 방법은 README.md
+appId: host.exp.Exponent
+name: "[schedule AC-33] [account-couple AC-34] 홈은 오늘 일정을 2개까지 보여 주고, 내 캐릭터의 머리 모양을 바꿀 수 있다"
+---
+- runFlow:
+    file: ../../e2e/flows/connect-with-partner.yaml
+    env:
+      NICKNAME: "e2e-나"
+- runScript: scripts/partner-three-schedules-today.js
+- tapOn: "시작하기"
+
+# 홈: 시작 시각 순서로 앞의 두 개. 우리 일정의 칩은 "함께"다(일정 AC-7)
+- extendedWaitUntil:
+    visible: "10:00 e2e-첫째, 함께"
+    timeout: 30000
+- assertVisible: "14:00 e2e-둘째, 함께"
+- assertNotVisible: ".*e2e-셋째.*"
+- tapOn: "외 1개 더 보기"
+- extendedWaitUntil:
+    visible: ".*e2e-셋째.*"
+    timeout: 30000
+
+# 내 캐릭터: 처음에는 짧은 머리(계정 AC-33), 고르면 바뀐다
+- tapOn: "홈, tab.*"
+- tapOn: "설정"
+- tapOn: "내 정보, .*"
+- tapOn: "내 캐릭터, 짧은 머리"
+- tapOn: "긴 머리"
+- tapOn: "저장"
+- extendedWaitUntil:
+    visible: "내 캐릭터, 긴 머리"
+    timeout: 30000
