@@ -1,13 +1,14 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRef, useState } from 'react';
-import { Pressable, ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-native';
 
-import { clockKorean, monthCells, monthOf, monthTitle, shiftMonth, todayKey, weekdayLabels } from '@/schedule/dates';
+import { clockKorean, monthOf } from '@/schedule/dates';
+import { MonthPicker } from '@/schedule/MonthPicker';
 import { BottomSheet } from '@/schedule/ui';
 import { PrimaryButton } from '@/ui/components';
-import { colors } from '@/ui/theme';
+import { Text } from '@/ui/text';
+import { colors, fonts } from '@/ui/theme';
 
-/** 날짜 고르기. 앱 안에서 그리는 달력이라 휴대폰과 웹에서 모양이 같다(스토리보드 결정 8). */
+/** 일정의 날짜 고르기. 누르면 바로 정해진다. */
 export function DatePickerSheet({
   visible,
   value,
@@ -26,46 +27,9 @@ export function DatePickerSheet({
     setShownFor(value);
     setMonth(monthOf(value));
   }
-  const cells = monthCells(month);
-  const today = todayKey();
   return (
     <BottomSheet visible={visible} onClose={onClose}>
-      <View style={styles.header}>
-        <Pressable accessibilityRole="button" accessibilityLabel="이전 달" onPress={() => setMonth(shiftMonth(month, -1))} style={styles.arrow}>
-          <Ionicons name="chevron-back" size={22} color={colors.text} />
-        </Pressable>
-        <Text style={styles.month}>{monthTitle(month)}</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel="다음 달" onPress={() => setMonth(shiftMonth(month, 1))} style={styles.arrow}>
-          <Ionicons name="chevron-forward" size={22} color={colors.text} />
-        </Pressable>
-      </View>
-      <View style={styles.week}>
-        {weekdayLabels.map((label) => (
-          <Text key={label} style={styles.weekday}>
-            {label}
-          </Text>
-        ))}
-      </View>
-      {Array.from({ length: cells.length / 7 }, (_, row) => (
-        <View key={row} style={styles.week}>
-          {cells.slice(row * 7, row * 7 + 7).map((cell) =>
-            cell.inMonth ? (
-              <Pressable
-                key={cell.key}
-                accessibilityRole="button"
-                accessibilityState={{ selected: cell.key === value }}
-                accessibilityLabel={`${cell.day}일`}
-                onPress={() => onPick(cell.key)}
-                style={[styles.day, cell.key === value && styles.dayPicked, cell.key === today && cell.key !== value && styles.dayToday]}
-              >
-                <Text style={[styles.dayText, cell.key === value && styles.dayTextPicked]}>{cell.day}</Text>
-              </Pressable>
-            ) : (
-              <View key={cell.key} style={styles.day} />
-            ),
-          )}
-        </View>
-      ))}
+      <MonthPicker month={month} onMonth={setMonth} isPicked={(key) => key === value} onPick={onPick} />
     </BottomSheet>
   );
 }
@@ -152,21 +116,12 @@ function Choice({ label, picked, onPress }: { label: string; picked: boolean; on
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  month: { fontSize: 18, fontWeight: '700', color: colors.text, textAlign: 'center' },
-  week: { flexDirection: 'row', gap: 4 },
-  weekday: { flex: 1, textAlign: 'center', fontSize: 12, fontWeight: '500', color: colors.subtext },
-  day: { flex: 1, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  dayPicked: { backgroundColor: colors.accent },
-  dayToday: { borderWidth: 1.5, borderColor: colors.accent },
-  dayText: { fontSize: 15, color: colors.text },
-  dayTextPicked: { color: '#FFFFFF', fontWeight: '700' },
+  month: { fontSize: 20, lineHeight: 30, fontFamily: fonts.title, color: colors.text, textAlign: 'center' },
   columns: { flexDirection: 'row', gap: 10, height: COLUMN_HEIGHT },
-  column: { flex: 1, borderRadius: 12, backgroundColor: colors.backgroundMuted },
+  column: { flex: 1, borderRadius: 20, backgroundColor: colors.soft },
   columnContent: { padding: 6, gap: 4 },
-  choice: { height: CHOICE_HEIGHT, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  choice: { height: CHOICE_HEIGHT, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   choicePicked: { backgroundColor: colors.accent },
-  choiceText: { fontSize: 15, color: colors.text },
-  choiceTextPicked: { color: '#FFFFFF', fontWeight: '700' },
+  choiceText: { fontSize: 15, lineHeight: 22, color: colors.text },
+  choiceTextPicked: { color: '#FFFFFF' },
 });

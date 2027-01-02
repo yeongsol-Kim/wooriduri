@@ -6,7 +6,7 @@ import { glowOpacity, liftOffset } from '@/home/motion';
 import { DarkLabel } from '@/home/pixels';
 
 /**
- * 방 안의 누를 수 있는 물건(벽 달력, 벽시계, 다이어리).
+ * 방 안의 누를 수 있는 물건(벽 달력, 벽시계, 메모판, 다이어리).
  * 은은하게 빛나고 차례로 살짝 들썩여 누를 수 있음을 알린다(2027-01-01 사람 결정). 누르는 동안에는 떠오르고 가장 밝다.
  */
 export function RoomObject({

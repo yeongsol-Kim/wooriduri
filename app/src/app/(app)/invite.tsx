@@ -1,26 +1,17 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Clipboard from 'expo-clipboard';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, AppState, Share, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, ScrollView, Share, StyleSheet, View } from 'react-native';
 
 import { api, orNoResponse } from '@/api/client';
 import { inviteError } from '@/api/errors';
 import type { components } from '@/api/schema';
 import { deviceTimezone, formatExpiry } from '@/format';
 import { useSession } from '@/session/SessionProvider';
-import {
-  BackButton,
-  Body,
-  ErrorText,
-  PrimaryButton,
-  Screen,
-  SecondaryButton,
-  Spacer,
-  TextButton,
-  Title,
-} from '@/ui/components';
-import { colors } from '@/ui/theme';
+import { Cherry } from '@/ui/Cherry';
+import { Body, ErrorText, PrimaryButton, Screen, SecondaryButton, Spacer, TextButton, Title, TopBar } from '@/ui/components';
+import { Text } from '@/ui/text';
+import { colors, fonts } from '@/ui/theme';
 
 type Invite = components['schemas']['Invite'];
 
@@ -92,50 +83,59 @@ export default function InviteScreen() {
 
   return (
     <Screen>
-      <BackButton />
-      <View style={{ gap: 12 }}>
-        <Title>연인에게 초대를 보내세요</Title>
-        <Body>링크를 보내거나 코드를 알려 주세요. 연인이 연결하면 바로 다음 화면으로 넘어가요.</Body>
-      </View>
-      <View style={styles.codeCard}>
-        <Text style={styles.codeLabel}>초대 코드</Text>
-        {invite ? (
-          <>
-            <Text accessibilityLabel={`초대 코드 ${invite.code.split('').join(' ')}`} style={styles.code}>
-              {invite.code}
-            </Text>
-            <Text style={styles.codeLabel}>{formatExpiry(invite.expiresAt)}까지 쓸 수 있어요</Text>
-          </>
-        ) : error ? null : (
-          <ActivityIndicator color={colors.accent} style={{ marginVertical: 20 }} />
-        )}
-      </View>
-      {error ? <ErrorText>{error}</ErrorText> : null}
-      <View style={{ gap: 12 }}>
-        <PrimaryButton label="링크 공유하기" onPress={share} disabled={!invite} />
-        <SecondaryButton label={copied ? '복사했어요' : '링크 복사'} onPress={copy} disabled={!invite} />
-      </View>
-      <Spacer />
-      <View style={styles.waiting}>
-        <Ionicons name="hourglass-outline" size={18} color={colors.subtext} />
-        <Text style={styles.waitingText}>연인이 연결하기를 기다리고 있어요</Text>
-      </View>
-      <TextButton label="새 코드 만들기" onPress={createInvite} />
+      <TopBar />
+      <ScrollView contentContainerStyle={styles.body} alwaysBounceVertical={false}>
+        <View style={{ gap: 8 }}>
+          <Title size={24}>연인에게 초대를 보내세요</Title>
+          <Body>링크를 보내거나 코드를 알려 주세요.</Body>
+        </View>
+        <View style={styles.codeCard}>
+          <Text style={styles.codeLabel}>초대 코드</Text>
+          {invite ? (
+            <>
+              <Text
+                accessibilityLabel={`초대 코드 ${invite.code.split('').join(' ')}`}
+                maxFontSizeMultiplier={1.3}
+                style={styles.code}
+              >
+                {invite.code.slice(0, 3)} {invite.code.slice(3)}
+              </Text>
+              <Text style={styles.codeLabel}>{formatExpiry(invite.expiresAt)}까지 쓸 수 있어요</Text>
+            </>
+          ) : error ? null : (
+            <ActivityIndicator color={colors.accent} style={{ marginVertical: 24 }} />
+          )}
+        </View>
+        {error ? <ErrorText>{error}</ErrorText> : null}
+        <View style={{ gap: 12 }}>
+          <PrimaryButton label="링크 공유하기" onPress={share} disabled={!invite} />
+          <SecondaryButton label={copied ? '복사했어요' : '링크 복사'} height={52} onPress={copy} disabled={!invite} />
+        </View>
+        <Spacer />
+        <View style={{ gap: 8 }}>
+          <View style={styles.waiting}>
+            <Cherry mood="sleep" width={50} />
+            <Body size={14}>연인이 연결하기를 기다리고 있어요</Body>
+          </View>
+          <TextButton label="새 코드 만들기" onPress={createInvite} />
+        </View>
+      </ScrollView>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  body: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 8, paddingBottom: 8, gap: 26 },
   codeCard: {
     alignItems: 'center',
-    gap: 10,
-    paddingVertical: 28,
+    gap: 6,
+    paddingTop: 24,
+    paddingBottom: 20,
     paddingHorizontal: 16,
     borderRadius: 20,
-    backgroundColor: colors.accentSoft,
+    backgroundColor: colors.wall,
   },
-  codeLabel: { fontSize: 14, color: colors.subtext },
-  code: { fontSize: 44, fontWeight: '700', letterSpacing: 8, color: colors.text },
-  waiting: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  waitingText: { fontSize: 14, color: colors.subtext },
+  codeLabel: { fontSize: 13, lineHeight: 21, color: colors.subtext },
+  code: { paddingLeft: 6, fontSize: 38, lineHeight: 50, letterSpacing: 6, fontFamily: fonts.title, color: colors.text },
+  waiting: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 12 },
 });

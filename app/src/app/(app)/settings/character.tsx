@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 
 import { api, orNoResponse } from '@/api/client';
 import { characters, hairStyles, type HairStyle } from '@/home/art';
 import { useSession } from '@/session/SessionProvider';
 import { SettingsScreen } from '@/settings/ui';
-import { ErrorText, PrimaryButton } from '@/ui/components';
+import { Body, ErrorText, Heading, PrimaryButton } from '@/ui/components';
+import { Text } from '@/ui/text';
 import { colors } from '@/ui/theme';
 
 /**
@@ -40,17 +41,23 @@ export default function CharacterScreen() {
   return (
     <SettingsScreen
       title="내 캐릭터"
+      wall={{ height: 200, picture: <Image source={characters[selected][role].calm} accessible={false} style={styles.big} /> }}
       footer={
-        <View style={{ gap: 10 }}>
+        <>
           {error ? <ErrorText>{error}</ErrorText> : null}
           <PrimaryButton label="저장" onPress={save} disabled={selected === me.hairStyle} busy={busy} />
-        </View>
+        </>
       }
     >
-      <View style={styles.preview}>
-        <Image source={characters[selected][role].calm} style={styles.big} />
-        <Text style={styles.name}>{me.nickname}</Text>
-        {me.couple ? <Text style={styles.note}>연인의 홈에도 이 모습으로 보여요</Text> : null}
+      <View>
+        <Heading center size={18}>
+          {me.nickname}
+        </Heading>
+        {me.couple ? (
+          <Body center size={13}>
+            연인의 홈에도 이 모습으로 보여요
+          </Body>
+        ) : null}
       </View>
       <View accessibilityRole="radiogroup" accessibilityLabel="머리 모양" style={styles.grid}>
         {hairStyles.map(({ value, label }) => {
@@ -66,7 +73,7 @@ export default function CharacterScreen() {
               style={[styles.option, on && styles.optionOn]}
             >
               <Image source={characters[value][role].calm} style={styles.small} />
-              <Text style={[styles.optionLabel, on && { color: colors.accent, fontWeight: '700' }]}>{label}</Text>
+              <Text style={[styles.optionLabel, on && { color: colors.accent }]}>{label}</Text>
             </Pressable>
           );
         })}
@@ -76,22 +83,19 @@ export default function CharacterScreen() {
 }
 
 const styles = StyleSheet.create({
-  preview: { alignItems: 'center', gap: 4, paddingVertical: 18, borderRadius: 20, backgroundColor: '#FFEBD3' },
-  big: { width: 160, height: 210 },
-  name: { marginTop: 4, fontSize: 16, fontWeight: '700', color: colors.text },
-  note: { fontSize: 13, lineHeight: 20, color: colors.subtext },
+  big: { position: 'absolute', bottom: -6, alignSelf: 'center', width: 128, height: 168 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 10 },
   option: {
     width: '31.5%',
     alignItems: 'center',
-    gap: 6,
-    paddingVertical: 12,
-    borderRadius: 16,
+    gap: 4,
+    paddingVertical: 10,
+    borderRadius: 18,
     borderWidth: 2,
-    borderColor: 'transparent',
-    backgroundColor: colors.background,
+    borderColor: colors.soft,
+    backgroundColor: colors.soft,
   },
-  optionOn: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
+  optionOn: { borderColor: colors.accent, backgroundColor: colors.background },
   small: { width: 64, height: 84 },
-  optionLabel: { fontSize: 13, lineHeight: 18, color: colors.text },
+  optionLabel: { fontSize: 14, lineHeight: 21, color: colors.text },
 });

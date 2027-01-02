@@ -11,7 +11,6 @@ import {
   ScrollView,
   StatusBar,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -19,6 +18,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { GoneMemory } from '@/feed/Gone';
 import { usePost } from '@/feed/usePost';
+import { Text } from '@/ui/text';
 
 /** iOS는 ScrollView로 두 손가락 확대가 된다. Android는 확대 없이 넘겨 보기만 한다. */
 const ZOOMS = Platform.OS === 'ios';
@@ -101,13 +101,13 @@ export default function PhotoViewerScreen() {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: '#000000' },
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingVertical: 8 },
-  close: { width: 44, height: 44, marginLeft: -10, alignItems: 'center', justifyContent: 'center' },
-  count: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
+  safe: { flex: 1, backgroundColor: '#2A1C18' },
+  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 10, paddingVertical: 8 },
+  close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  count: { color: '#FFFFFF', fontSize: 15, lineHeight: 22 },
   fill: { flex: 1 },
   page: { flexGrow: 1, alignItems: 'center', justifyContent: 'center' },
-  bottom: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 24, gap: 6 },
+  bottom: { paddingHorizontal: 24, paddingTop: 16, paddingBottom: 24, gap: 6 },
   caption: { color: '#FFFFFF', fontSize: 15, lineHeight: 22 },
-  hint: { color: '#BDC1C6', fontSize: 12 },
+  hint: { color: '#D8C6B8', fontSize: 13, lineHeight: 20 },
 });

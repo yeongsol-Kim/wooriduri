@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { View } from 'react-native';
 
 import { api, orNoResponse } from '@/api/client';
 import { errorCode, scheduleErrors } from '@/api/errors';
@@ -9,8 +9,7 @@ import { Gone } from '@/schedule/Gone';
 import { type FormErrors, type FormValues, fieldsOf, noErrors, ScheduleForm, valuesOf } from '@/schedule/ScheduleForm';
 import type { Schedule } from '@/schedule/types';
 import { CenterDialog } from '@/schedule/ui';
-import { PrimaryButton } from '@/ui/components';
-import { colors } from '@/ui/theme';
+import { Body, CherryNote, Heading, PrimaryButton, Screen, TopBar } from '@/ui/components';
 
 type State = { status: 'loading' } | { status: 'gone' } | { status: 'error' } | { status: 'ready'; schedule: Schedule };
 
@@ -46,13 +45,10 @@ export default function EditScheduleScreen() {
   }
   if (state.status !== 'ready') {
     return (
-      <View style={styles.center}>
-        {state.status === 'loading' ? (
-          <ActivityIndicator color={colors.accent} />
-        ) : (
-          <Text style={styles.stateText}>일정을 불러오지 못했어요</Text>
-        )}
-      </View>
+      <Screen>
+        <TopBar title="일정 수정" left="close" />
+        {state.status === 'loading' ? <CherryNote mood="sleep" /> : <CherryNote mood="sad" title="일정을 불러오지 못했어요" />}
+      </Screen>
     );
   }
 
@@ -103,23 +99,16 @@ export default function EditScheduleScreen() {
         onSubmit={submit}
       />
       <CenterDialog visible={conflict}>
-        <Text accessibilityRole="header" style={styles.dialogTitle}>
+        <Heading center size={19}>
           그 사이 일정이 바뀌었어요
-        </Text>
-        <Text style={styles.dialogBody}>
+        </Heading>
+        <Body center>
           다른 곳에서 이 일정을 먼저 고쳤어요. 최신 내용을 불러와서 다시 고쳐 주세요. 지금 고친 내용은 저장되지 않았어요.
-        </Text>
-        <View style={{ marginTop: 8 }}>
-          <PrimaryButton label="최신 내용 불러오기" onPress={reload} />
+        </Body>
+        <View style={{ marginTop: 10 }}>
+          <PrimaryButton label="최신 내용 불러오기" height={50} onPress={reload} />
         </View>
       </CenterDialog>
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
-  stateText: { fontSize: 15, color: colors.subtext },
-  dialogTitle: { fontSize: 19, fontWeight: '700', color: colors.text },
-  dialogBody: { fontSize: 15, lineHeight: 24, color: colors.subtext },
-});

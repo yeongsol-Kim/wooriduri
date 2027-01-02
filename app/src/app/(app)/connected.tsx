@@ -1,105 +1,61 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
-import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { Image, StyleSheet, View } from 'react-native';
 
-import { StartedOnSheet } from '@/dday/StartedOnSheet';
-import { fullDate } from '@/dday/describe';
 import { useDday } from '@/dday/useDday';
+import { art } from '@/home/art';
 import { useSession } from '@/session/SessionProvider';
-import { Body, PrimaryButton, Screen, SecondaryButton, Title } from '@/ui/components';
+import { Cherry } from '@/ui/Cherry';
+import { Body, Footer, PrimaryButton, Screen, Title } from '@/ui/components';
 import { goHome } from '@/ui/goHome';
-import { colors } from '@/ui/theme';
+import { Text } from '@/ui/text';
+import { colors, fonts } from '@/ui/theme';
+import { Wall } from '@/ui/Wall';
 
 /**
- * S-06 연결 완료 (D-day AC-1). 여기서 사귄 날을 정할 수 있다(D-day 스토리보드 S06-Date).
+ * S-06 연결 완료. 축하만 하고, 사귄 날은 다음 화면(S-07)에서 정한다(2027-01-01 사람 결정).
+ * 연인이 이미 사귄 날을 정했으면 S-07을 건너뛰고 홈으로 간다.
  * 계정 연결 안내 카드는 뺐다. 게스트로 먼저 출시하므로, 누를 수 없는 "곧 열려요" 자리를 두지 않는다(2026-12-28 사람 결정).
  * 계정 연결(계정 AC-24)을 만들 때 다시 넣는다. 두 사람 이름은 #태그 없이 닉네임만(5일차 사람 결정).
  */
 export default function ConnectedScreen() {
   const { me } = useSession();
   const couple = me?.couple;
-  // 작은 화면(iPhone SE 등)에서는 내용이 길어 시작하기가 화면 밖으로 밀렸다. 내용만 스크롤하고 버튼은 아래에 고정한다.
-  // 내용이 버튼 뒤로 이어질 때만 버튼 위에 선을 보인다(작은 화면 스토리보드, 6일차 사람 결정)
-  const [boxHeight, setBoxHeight] = useState(0);
-  const [contentHeight, setContentHeight] = useState(0);
-  const overflows = boxHeight > 0 && contentHeight > boxHeight + 1;
+  const dday = useDday();
+  const next = () => {
+    // 못 불러왔으면 사귄 날이 있는지 알 수 없다. 홈 간판에서 다시 불러오고 정할 수 있다
+    if (dday.data && !dday.data.startedOn) {
+      router.replace('/started-on');
+    } else {
+      goHome();
+    }
+  };
   return (
-    <Screen style={styles.screen}>
-      <ScrollView
-        style={{ flex: 1 }}
-        contentContainerStyle={styles.content}
-        onLayout={(e) => setBoxHeight(e.nativeEvent.layout.height)}
-        onContentSizeChange={(_, h) => setContentHeight(h)}
-      >
-        <View style={{ alignItems: 'center', gap: 14 }}>
-          {couple ? (
-            <View style={styles.pair}>
-              <Text style={[styles.chip, { backgroundColor: colors.accentSoft }]}>{couple.me.nickname}</Text>
-              <Ionicons name="heart" size={28} color={colors.accent} accessibilityLabel="연결됨" />
-              <Text style={[styles.chip, { backgroundColor: colors.partnerSoft }]}>{couple.partner.nickname}</Text>
-            </View>
-          ) : null}
-          <Title center>연결됐어요</Title>
-          <Text style={styles.center}>이제 서로의 일정을 보고, 만날 시간을 찾고, 둘만의 추억을 남길 수 있어요.</Text>
-        </View>
-        <StartedOnCard />
-      </ScrollView>
-      <View style={[styles.footer, overflows && styles.footerLine]}>
-        <PrimaryButton label="시작하기" onPress={goHome} />
+    <Screen edges={['bottom']}>
+      <Wall height={340}>
+        <Cherry width={150} style={styles.cherry} />
+      </Wall>
+      <View style={styles.body}>
+        <Title center>연결됐어요</Title>
+        {couple ? (
+          <View style={styles.pair}>
+            <Text style={styles.name}>{couple.me.nickname}</Text>
+            <Image source={art.heart} accessibilityLabel="연결됨" style={styles.heart} />
+            <Text style={styles.name}>{couple.partner.nickname}</Text>
+          </View>
+        ) : null}
+        <Body center>이제 서로의 일정을 보고, 만날 시간을 찾고, 둘만의 추억을 남길 수 있어요.</Body>
       </View>
+      <Footer>
+        <PrimaryButton label="다음" onPress={next} busy={dday.status === 'loading'} />
+      </Footer>
     </Screen>
   );
 }
 
-/** 사귄 날 카드. 정하면 "정했어요"와 날짜·며칠째(서버 값)를 보여 주고 바꿀 수 있다. */
-function StartedOnCard() {
-  const dday = useDday();
-  const [picking, setPicking] = useState(false);
-  const startedOn = dday.data?.startedOn ?? null;
-  return (
-    <View style={styles.card}>
-      <View style={styles.cardHeader}>
-        <Text style={styles.cardTitle}>사귄 날</Text>
-        {startedOn ? <Text style={[styles.cardNote, { color: colors.done, fontWeight: '700' }]}>정했어요</Text> : null}
-      </View>
-      {dday.status === 'error' ? (
-        <Body>D-day를 불러오지 못했어요. 홈에서 다시 정할 수 있어요</Body>
-      ) : startedOn && dday.data?.dayCount != null ? (
-        <Text style={styles.chosen}>
-          {fullDate(startedOn)} · 오늘 {dday.data.dayCount}일째
-        </Text>
-      ) : (
-        <Body>정하면 홈에 D-day가 보여요</Body>
-      )}
-      <SecondaryButton
-        label={startedOn ? '바꾸기' : '날짜 고르기'}
-        onPress={() => setPicking(true)}
-        disabled={dday.status !== 'ready'}
-      />
-      <StartedOnSheet visible={picking} initial={startedOn} onSave={dday.saveStartedOn} onClose={() => setPicking(false)} />
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  screen: { paddingHorizontal: 0, paddingTop: 0, paddingBottom: 0, gap: 0 },
-  content: { paddingHorizontal: 24, paddingTop: 64, paddingBottom: 16, gap: 28 },
-  footer: { paddingHorizontal: 24, paddingTop: 12, paddingBottom: 16 },
-  footerLine: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
-  pair: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  chip: {
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: 999,
-    overflow: 'hidden',
-    fontSize: 18,
-    fontWeight: '700',
-    color: colors.text,
-  },
-  center: { fontSize: 15, lineHeight: 24, color: colors.subtext, textAlign: 'center' },
-  card: { gap: 10, padding: 18, borderWidth: 1.5, borderColor: colors.border, borderRadius: 16 },
-  cardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  cardTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
-  cardNote: { fontSize: 13, color: colors.subtext },
-  chosen: { fontSize: 15, color: colors.text },
+  cherry: { position: 'absolute', bottom: -3, alignSelf: 'center' },
+  body: { flex: 1, paddingHorizontal: 24, paddingTop: 26, gap: 10 },
+  pair: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', gap: 10 },
+  name: { fontSize: 18, lineHeight: 27, fontFamily: fonts.title, color: colors.text },
+  heart: { width: 21, height: 21 },
 });

@@ -2,7 +2,6 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Image,
   Modal,
   type NativeScrollEvent,
@@ -10,11 +9,10 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { api, orNoResponse } from '@/api/client';
 import { errorCode } from '@/api/errors';
@@ -24,12 +22,26 @@ import { GoneMemory } from '@/feed/Gone';
 import { ReportSheet } from '@/feed/ReportSheet';
 import { markPostSeen } from '@/feed/seen';
 import { EMOJIS, type Post, type ReactionEmoji, type ReportReason } from '@/feed/types';
-import { Avatar, Meta } from '@/feed/ui';
+import { Avatar, Meta, PhotoCount } from '@/feed/ui';
 import { usePost } from '@/feed/usePost';
 import { useSession } from '@/session/SessionProvider';
 import { withParticle } from '@/format';
 import { CenterDialog } from '@/schedule/ui';
-import { BackButton, ErrorText, PrimaryButton, SecondaryButton } from '@/ui/components';
+import {
+  Body,
+  ButtonRow,
+  CherryNote,
+  DangerButton,
+  ErrorText,
+  Heading,
+  IconButton,
+  PrimaryButton,
+  Screen,
+  SecondaryButton,
+  Title,
+  TopBar,
+} from '@/ui/components';
+import { Text } from '@/ui/text';
 import { colors } from '@/ui/theme';
 
 /** D-05 추억 상세 (피드 AC-13, 14, 16~21, 31~33) */
@@ -123,50 +135,28 @@ export default function MemoryDetailScreen() {
   const mine = post?.reactions.find((reaction) => reaction.userId === me?.id)?.emoji;
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <View style={styles.top}>
-        <BackButton />
-        {post ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="더 보기"
-            hitSlop={6}
-            onPress={() => setMenuOpen(true)}
-            style={styles.more}
-          >
-            <Ionicons name="ellipsis-vertical" size={22} color={colors.text} />
-          </Pressable>
-        ) : null}
-      </View>
+    <Screen>
+      <TopBar right={post ? <IconButton icon="ellipsis-vertical" size={22} label="더 보기" onPress={() => setMenuOpen(true)} /> : undefined} />
       {state.status === 'loading' ? (
-        <View style={styles.center}>
-          <ActivityIndicator color={colors.accent} />
-        </View>
+        <CherryNote mood="sleep" />
       ) : state.status === 'error' ? (
-        <View style={styles.center}>
-          <Text style={styles.bigText}>추억을 불러오지 못했어요</Text>
-          <View style={{ width: 160 }}>
-            <SecondaryButton label="다시 시도" onPress={load} />
-          </View>
-        </View>
+        <CherryNote mood="sad" title="추억을 불러오지 못했어요">
+          <PrimaryButton label="다시 시도" onPress={load} />
+        </CherryNote>
       ) : post ? (
         <ScrollView contentContainerStyle={styles.scroll}>
           <PhotoPager post={post} />
           <View style={styles.body}>
             <View style={{ gap: 6 }}>
-              {post.title ? (
-                <Text accessibilityRole="header" style={styles.title}>
-                  {post.title}
-                </Text>
-              ) : null}
+              {post.title ? <Title size={24}>{post.title}</Title> : null}
               <Meta post={post} />
             </View>
             {post.content ? <Text style={styles.content}>{post.content}</Text> : null}
             <View style={styles.author}>
               <Avatar user={post.author} />
-              <Text style={styles.sub}>
+              <Body size={13}>
                 {post.author.id === me?.id ? '내가' : subject(post.author.nickname)} {uploadedAt(post.createdAt)}에 올림
-              </Text>
+              </Body>
             </View>
             <View style={styles.reactions}>
               {EMOJIS.map((emoji) => (
@@ -182,7 +172,7 @@ export default function MemoryDetailScreen() {
                 </Pressable>
               ))}
             </View>
-            <Text style={styles.sub}>{reactionSummary(post, me?.id ?? 0, partnerName)}</Text>
+            <Body size={13}>{reactionSummary(post, me?.id ?? 0, partnerName)}</Body>
             {actionError && !confirming && report === 'closed' ? <ErrorText>{actionError}</ErrorText> : null}
           </View>
         </ScrollView>
@@ -217,41 +207,40 @@ export default function MemoryDetailScreen() {
         }}
       />
       <CenterDialog visible={report === 'done'}>
-        <Text style={styles.dialogTitle}>신고를 보냈어요</Text>
-        <Text style={styles.dialogBody}>
+        <Heading center size={19}>
+          신고를 보냈어요
+        </Heading>
+        <Body center>
           운영자가 확인하고, 문제가 있으면 이 추억을 지워요. {withParticle(partnerName, '과', '와')} 더 나누고 싶지 않다면
           설정에서 커플 연결을 해제할 수 있어요
-        </Text>
-        <PrimaryButton label="확인" onPress={() => setReport('closed')} />
+        </Body>
+        <View style={{ marginTop: 8 }}>
+          <PrimaryButton label="확인" height={50} onPress={() => setReport('closed')} />
+        </View>
       </CenterDialog>
       <CenterDialog visible={confirming}>
-        <Text style={styles.dialogTitle}>이 추억을 지울까요?</Text>
-        <Text style={styles.dialogBody}>
+        <Heading center size={19}>
+          이 추억을 지울까요?
+        </Heading>
+        <Body center>
           사진과 리액션도 함께 지워지고 {partnerName}의 추억에서도 사라져요. 되돌릴 수 없어요
-        </Text>
+        </Body>
         {actionError ? <ErrorText>{actionError}</ErrorText> : null}
-        <View style={styles.dialogButtons}>
-          <View style={styles.flex}>
+        <View style={{ marginTop: 8 }}>
+          <ButtonRow>
             <SecondaryButton
               label="취소"
+              height={50}
               onPress={() => {
                 setConfirming(false);
                 setActionError(null);
               }}
             />
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityState={{ disabled: deleting }}
-            disabled={deleting}
-            onPress={remove}
-            style={[styles.flex, styles.danger]}
-          >
-            {deleting ? <ActivityIndicator color="#FFFFFF" /> : <Text style={styles.dangerLabel}>지우기</Text>}
-          </Pressable>
+            <DangerButton label="지우기" height={50} busy={deleting} onPress={remove} />
+          </ButtonRow>
         </View>
       </CenterDialog>
-    </SafeAreaView>
+    </Screen>
   );
 }
 
@@ -325,13 +314,11 @@ function PhotoPager({ post }: { post: Post }) {
               accessibilityLabel={`사진 ${post.photos.length}장 중 ${i + 1}번째. 누르면 크게 보기`}
               onPress={() => router.push(`/memory/${post.id}/photos?index=${i}`)}
             >
-              <Image source={{ uri: item.viewUrl }} style={{ width, height: 360, backgroundColor: '#ECEDEF' }} resizeMode="cover" />
+              <Image source={{ uri: item.viewUrl }} style={{ width, height: 340, backgroundColor: colors.wall }} resizeMode="cover" />
             </Pressable>
           ))}
         </ScrollView>
-        <Text style={styles.badge}>
-          {index + 1} / {post.photos.length}
-        </Text>
+        <PhotoCount index={index} total={post.photos.length} />
       </View>
       <View style={styles.under}>
         {post.photos.length > 1 ? (
@@ -341,75 +328,54 @@ function PhotoPager({ post }: { post: Post }) {
             ))}
           </View>
         ) : null}
-        {photo?.caption ? <Text style={styles.caption}>{photo.caption}</Text> : null}
+        {photo?.caption ? (
+          <Body center size={14}>
+            {photo.caption}
+          </Body>
+        ) : null}
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 20, paddingTop: 4 },
-  more: { width: 44, height: 44, marginRight: -10, alignItems: 'center', justifyContent: 'center' },
   menuBackdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0 },
   menu: {
     position: 'absolute',
     right: 16,
     minWidth: 150,
     paddingVertical: 4,
-    borderRadius: 14,
+    borderRadius: 18,
     backgroundColor: colors.background,
-    shadowColor: '#000000',
-    shadowOpacity: 0.16,
+    shadowColor: colors.text,
+    shadowOpacity: 0.18,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 6 },
     elevation: 8,
   },
   menuItem: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 48, paddingHorizontal: 16 },
-  menuText: { fontSize: 16, fontWeight: '500', color: colors.text },
-  menuLine: { height: StyleSheet.hairlineWidth, marginHorizontal: 12, backgroundColor: colors.border },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
-  bigText: { fontSize: 17, fontWeight: '700', color: colors.text },
-  scroll: { paddingBottom: 32 },
-  badge: {
-    position: 'absolute',
-    top: 12,
-    right: 12,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: 999,
-    overflow: 'hidden',
-    backgroundColor: 'rgba(32, 33, 36, 0.6)',
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  under: { paddingHorizontal: 20, paddingTop: 10, gap: 8 },
+  menuText: { fontSize: 16, lineHeight: 24, color: colors.text },
+  menuLine: { height: 1, marginHorizontal: 12, backgroundColor: colors.hairline },
+  scroll: { paddingBottom: 24 },
+  under: { paddingHorizontal: 24, paddingTop: 12, gap: 6 },
   dots: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
-  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.border },
-  dotOn: { backgroundColor: colors.text },
-  caption: { fontSize: 14, lineHeight: 21, color: '#3C4043' },
-  body: { paddingHorizontal: 20, paddingTop: 16, gap: 12 },
-  title: { fontSize: 21, fontWeight: '700', color: colors.text },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.shelf },
+  dotOn: { backgroundColor: colors.accent },
+  body: { paddingHorizontal: 24, paddingTop: 12, gap: 14 },
   content: { fontSize: 16, lineHeight: 26, color: colors.text },
-  author: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  sub: { fontSize: 13, lineHeight: 20, color: colors.subtext },
+  author: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   reactions: { flexDirection: 'row', justifyContent: 'space-between' },
   emoji: {
     width: 56,
-    height: 48,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: colors.border,
+    height: 50,
+    borderRadius: 17,
+    borderWidth: 2,
+    borderColor: colors.wall,
+    backgroundColor: colors.wall,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  emojiMine: { borderWidth: 2, borderColor: colors.accent, backgroundColor: colors.accentSoft },
-  emojiText: { fontSize: 22 },
-  dialogTitle: { fontSize: 18, fontWeight: '700', color: colors.text },
-  dialogBody: { fontSize: 15, lineHeight: 24, color: colors.subtext },
-  dialogButtons: { flexDirection: 'row', gap: 10, marginTop: 8 },
-  flex: { flex: 1 },
-  danger: { height: 52, borderRadius: 14, backgroundColor: colors.error, alignItems: 'center', justifyContent: 'center' },
-  dangerLabel: { color: '#FFFFFF', fontSize: 16, fontWeight: '700' },
+  emojiMine: { borderColor: colors.accent },
+  // 이모지는 기기 글꼴로 그린다
+  emojiText: { fontFamily: undefined, fontSize: 24, lineHeight: 32 },
 });

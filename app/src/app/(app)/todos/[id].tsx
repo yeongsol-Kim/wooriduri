@@ -1,7 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { api, orNoResponse } from '@/api/client';
 import { errorCode, todoErrors } from '@/api/errors';
@@ -10,7 +8,7 @@ import { useSession } from '@/session/SessionProvider';
 import { ConfirmDialog } from '@/settings/ui';
 import { noTodoErrors, type TodoErrors, TodoForm, UnlinkedDialog } from '@/todo/TodoForm';
 import type { Todo } from '@/todo/types';
-import { BackButton, SecondaryButton } from '@/ui/components';
+import { CherryNote, PrimaryButton, Screen, SecondaryButton, TopBar } from '@/ui/components';
 import { colors } from '@/ui/theme';
 
 type State = { status: 'loading' } | { status: 'error' } | { status: 'gone' } | { status: 'ready'; todo: Todo };
@@ -67,22 +65,16 @@ export default function EditTodoScreen() {
   }
   if (state.status !== 'ready') {
     return (
-      <SafeAreaView style={styles.safe}>
-        <EditBar />
-        <View style={styles.center}>
-          {state.status === 'loading' ? (
-            <ActivityIndicator color={colors.accent} />
-          ) : (
-            <>
-              <Text style={styles.title}>할 일을 불러오지 못했어요</Text>
-              <Text style={styles.body}>인터넷 연결을 확인하고 다시 시도해 주세요</Text>
-              <View style={styles.button}>
-                <SecondaryButton label="다시 시도" onPress={load} />
-              </View>
-            </>
-          )}
-        </View>
-      </SafeAreaView>
+      <Screen>
+        <TopBar title="할 일 수정" />
+        {state.status === 'loading' ? (
+          <CherryNote mood="sleep" />
+        ) : (
+          <CherryNote mood="sad" title="할 일을 불러오지 못했어요" body="인터넷 연결을 확인하고 다시 시도해 주세요">
+            <PrimaryButton label="다시 시도" onPress={load} />
+          </CherryNote>
+        )}
+      </Screen>
     );
   }
 
@@ -133,9 +125,7 @@ export default function EditTodoScreen() {
         busy={busy && !confirming}
         onSubmit={submit}
         footer={
-          <Pressable accessibilityRole="button" onPress={() => setConfirming(true)} style={styles.delete}>
-            <Text style={styles.deleteLabel}>지우기</Text>
-          </Pressable>
+          <SecondaryButton label="지우기" height={52} color={colors.error} onPress={() => setConfirming(true)} />
         }
       />
       <ConfirmDialog
@@ -156,53 +146,18 @@ export default function EditTodoScreen() {
   );
 }
 
-function EditBar() {
-  return (
-    <View style={styles.top}>
-      <BackButton />
-      <Text accessibilityRole="header" style={styles.heading}>
-        할 일 수정
-      </Text>
-    </View>
-  );
-}
-
 /** 이미 지워진 할 일(스토리보드 D06-Gone). 상대가 먼저 지웠거나 다른 기기에서 지웠을 때. */
 function GoneTodo({ partner }: { partner: string | null }) {
   return (
-    <SafeAreaView style={styles.safe}>
-      <EditBar />
-      <View style={styles.center}>
-        <Text accessibilityRole="header" style={styles.title}>
-          이미 지워진 할 일이에요
-        </Text>
-        <Text style={styles.body}>
-          {partner ? `${withParticle(partner, '이', '가')} 먼저 지웠을 수 있어요` : '다른 기기에서 먼저 지웠을 수 있어요'}
-        </Text>
-        <View style={styles.button}>
-          <SecondaryButton label="목록으로" onPress={() => router.back()} />
-        </View>
-      </View>
-    </SafeAreaView>
+    <Screen>
+      <TopBar title="할 일 수정" />
+      <CherryNote
+        mood="sad"
+        title="이미 지워진 할 일이에요"
+        body={partner ? `${withParticle(partner, '이', '가')} 먼저 지웠을 수 있어요` : '다른 기기에서 먼저 지웠을 수 있어요'}
+      >
+        <PrimaryButton label="목록으로" onPress={() => router.back()} />
+      </CherryNote>
+    </Screen>
   );
 }
-
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.backgroundMuted },
-  top: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8, flexDirection: 'row', alignItems: 'center', gap: 4 },
-  heading: { fontSize: 18, fontWeight: '700', color: colors.text },
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, padding: 24, paddingBottom: 84 },
-  title: { fontSize: 17, fontWeight: '700', color: colors.text, textAlign: 'center' },
-  body: { fontSize: 14, lineHeight: 22, color: colors.subtext, textAlign: 'center' },
-  button: { marginTop: 12, width: 220 },
-  delete: {
-    height: 52,
-    borderRadius: 14,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    backgroundColor: colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  deleteLabel: { fontSize: 16, fontWeight: '700', color: colors.error },
-});

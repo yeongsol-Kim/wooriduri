@@ -1,12 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { PixelBox } from '@/home/pixels';
 import { longDate } from '@/schedule/dates';
 import type { Schedule } from '@/schedule/types';
 import { Chip, timeLines, useShortOwnerLabel } from '@/schedule/ui';
-import { colors } from '@/ui/theme';
+import { Text } from '@/ui/text';
+import { colors, fonts } from '@/ui/theme';
 
 /** 홈에는 오늘 일정을 2개까지 보여 준다(일정 AC-33). 나머지는 캘린더에서 본다. */
 const SHOWN = 2;
@@ -27,14 +28,14 @@ export function TodayDialog({
 }) {
   const more = schedules.length - SHOWN;
   const link = (
-    <Pressable accessibilityRole="button" hitSlop={13} onPress={() => router.navigate('/calendar')} style={styles.link}>
+    <Pressable accessibilityRole="button" hitSlop={13} onPress={() => router.push('/calendar')} style={styles.link}>
       <Text style={styles.linkLabel}>{more > 0 ? `외 ${more}개 더 보기` : '캘린더에서 보기'}</Text>
     </Pressable>
   );
   const message =
     status === 'error' ? '일정을 불러오지 못했어요' : status === 'ready' && schedules.length === 0 ? '오늘은 일정이 없어요' : null;
   return (
-    <PixelBox color="#6B4A2F" style={[styles.dialog, small && styles.dialogSmall]}>
+    <PixelBox color="#8A6A45" style={[styles.dialog, small && styles.dialogSmall]}>
       <View style={styles.head}>
         <Text accessibilityRole="header" style={styles.title}>
           {title}
@@ -74,16 +75,16 @@ function Row({ schedule, day }: { schedule: Schedule; day: string }) {
 }
 
 const styles = StyleSheet.create({
-  dialog: { flexGrow: 1, paddingVertical: 14, paddingHorizontal: 16, gap: 8 },
+  dialog: { flexGrow: 1, paddingVertical: 11, paddingHorizontal: 15, gap: 6 },
   dialogSmall: { paddingVertical: 8, paddingHorizontal: 14, gap: 4 },
   head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
-  title: { fontSize: 14, lineHeight: 22, fontWeight: '700', color: '#6B4A2F' },
+  title: { fontSize: 15, lineHeight: 22, fontFamily: fonts.title, color: colors.text },
   date: { fontSize: 12, color: colors.subtext },
   body: { flexGrow: 1, justifyContent: 'center' },
   message: { fontSize: 14, lineHeight: 21, color: colors.subtext },
-  row: { minHeight: 26, flexDirection: 'row', alignItems: 'center', gap: 8 },
-  time: { minWidth: 46, fontSize: 14, fontWeight: '700', color: colors.text },
+  row: { minHeight: 28, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  time: { minWidth: 46, fontSize: 14, color: colors.subtext },
   name: { flex: 1, fontSize: 14, color: colors.text },
   link: { alignSelf: 'flex-start' },
-  linkLabel: { fontSize: 12, lineHeight: 18, fontWeight: '700', color: colors.accent },
+  linkLabel: { fontSize: 12.5, lineHeight: 18, color: colors.accent },
 });

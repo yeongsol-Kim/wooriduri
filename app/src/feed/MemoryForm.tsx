@@ -1,5 +1,4 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
 import { type ReactNode, type Ref, useEffect, useRef, useState } from 'react';
 import {
   Image,
@@ -10,18 +9,17 @@ import {
   ScrollView,
   type ScrollViewInstance,
   StyleSheet,
-  Text,
-  TextInput,
   type TextInputInstance,
-  useWindowDimensions,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { memoryDate } from '@/feed/describe';
 import { MemoryDateSheet, type MemoryDates } from '@/feed/MemoryDateSheet';
 import { MAX_PHOTOS } from '@/feed/picked';
+import { PhotoCount } from '@/feed/ui';
 import { todayKey } from '@/schedule/dates';
+import { Body, Field, Footer, LineInput, PickerField, Screen, TopBar } from '@/ui/components';
+import { Text } from '@/ui/text';
 import { colors } from '@/ui/theme';
 import { useKeyboardShown } from '@/ui/useKeyboardShown';
 
@@ -38,7 +36,7 @@ export type MemoryValues = {
 
 /**
  * D-04 추억 남기기와 D-05 추억 수정이 함께 쓰는 입력 화면(스토리보드 Write-*, Edit-Text).
- * 사진을 크게 보여 주고(올라갈 모양 그대로), 그 사진의 설명, 사진 줄, 제목, 날짜, 장소, 글 순서다.
+ * 고른 사진, 사진 줄, 그 사진의 설명, 제목, 날짜와 장소, 글 순서다.
  */
 export function MemoryForm({
   heading,
@@ -68,7 +66,6 @@ export function MemoryForm({
   /** 화면 전체를 덮는 것(고른 사진을 불러오는 중). */
   cover?: ReactNode;
 }) {
-  const { width } = useWindowDimensions();
   const [currentKey, setCurrentKey] = useState<string | null>(null);
   const [dateOpen, setDateOpen] = useState(false);
   const keyboardShown = useKeyboardShown();
@@ -107,24 +104,16 @@ export function MemoryForm({
   };
   const current = photos.find((photo) => photo.key === currentKey) ?? photos[0];
   const index = current ? photos.indexOf(current) : -1;
-  const previewSize = Math.min(width, 520);
 
   const set = (patch: Partial<MemoryValues>) => onChange({ ...values, ...patch });
   const dateText = values.dates.start
-    ? `${memoryDate(values.dates.start, values.dates.end)}${values.dates.end ? '' : ' (하루)'}`
+    ? memoryDate(values.dates.start, values.dates.end)
     : `오늘 · ${memoryDate(todayKey(), null)}`;
 
   return (
-    <SafeAreaView style={styles.safe}>
+    <Screen>
       <KeyboardAvoidingView behavior="padding" style={styles.fill}>
-        <View style={styles.top}>
-          <Pressable accessibilityRole="button" accessibilityLabel="닫기" onPress={() => router.back()} style={styles.close}>
-            <Ionicons name="close" size={24} color={colors.text} />
-          </Pressable>
-          <Text accessibilityRole="header" style={styles.heading}>
-            {heading}
-          </Text>
-        </View>
+        <TopBar title={heading} left="close" />
         <ScrollView
           ref={scroll}
           keyboardShouldPersistTaps="handled"
@@ -135,49 +124,25 @@ export function MemoryForm({
           }}
         >
           {current ? (
-            <View style={[styles.preview, locked && styles.dim, { width: previewSize, height: previewSize }]}>
+            <View style={[styles.preview, locked && styles.dim]}>
               <Image
                 accessibilityLabel={`고른 사진 ${index + 1}, 크게 보기`}
                 source={{ uri: current.uri }}
                 style={styles.fill}
                 resizeMode="cover"
               />
-              <Text style={styles.badge}>
-                {index + 1} / {photos.length}
-              </Text>
+              <PhotoCount index={index} total={photos.length} />
             </View>
           ) : (
-            <View style={[styles.preview, styles.empty, { width: previewSize, height: previewSize * 0.6 }]}>
-              <Text style={styles.sub}>사진을 1장 이상 골라 주세요</Text>
+            <View style={[styles.preview, styles.empty]}>
+              <Body size={14}>사진을 1장 이상 골라 주세요</Body>
             </View>
           )}
-          {current ? (
-            <View
-              onLayout={(event) => {
-                captionBottom.current = event.nativeEvent.layout.y + event.nativeEvent.layout.height;
-              }}
-            >
-              <Field
-                inputRef={captionInput}
-                label="이 사진 설명 (선택)"
-                value={values.captions[current.key] ?? ''}
-                limit={100}
-                placeholder="이 사진에 대해 적어 보세요"
-                editable={!locked}
-                onFocusChange={(focused) => {
-                  captionFocused.current = focused;
-                  if (focused) {
-                    setTimeout(keepCaptionVisible, 0);
-                  }
-                }}
-                onChangeText={(text) => set({ captions: { ...values.captions, [current.key]: text } })}
-              />
-            </View>
-          ) : null}
           <ScrollView
             horizontal
             keyboardShouldPersistTaps="handled"
             showsHorizontalScrollIndicator={false}
+            style={styles.stripRow}
             contentContainerStyle={styles.strip}
           >
             {photos.map((photo, i) => (
@@ -209,14 +174,38 @@ export function MemoryForm({
             {onAdd && !locked && photos.length < MAX_PHOTOS ? (
               <Pressable accessibilityRole="button" accessibilityLabel="사진 더 고르기" onPress={onAdd} style={styles.add}>
                 <Ionicons name="add" size={22} color={colors.subtext} />
-                <Text style={styles.addText}>
+                <Text maxFontSizeMultiplier={1.2} style={styles.addText}>
                   {photos.length}/{MAX_PHOTOS}
                 </Text>
               </Pressable>
             ) : null}
           </ScrollView>
-          {note ? <Text style={styles.note}>{note}</Text> : null}
-          <Field
+          {current ? (
+            <View
+              onLayout={(event) => {
+                captionBottom.current = event.nativeEvent.layout.y + event.nativeEvent.layout.height;
+              }}
+            >
+              <TextField
+                inputRef={captionInput}
+                label="이 사진 설명 (선택)"
+                value={values.captions[current.key] ?? ''}
+                limit={100}
+                placeholder="이 사진에 대해 적어 보세요"
+                editable={!locked}
+                small
+                onFocusChange={(focused) => {
+                  captionFocused.current = focused;
+                  if (focused) {
+                    setTimeout(keepCaptionVisible, 0);
+                  }
+                }}
+                onChangeText={(text) => set({ captions: { ...values.captions, [current.key]: text } })}
+              />
+            </View>
+          ) : null}
+          {note ? <Body size={13}>{note}</Body> : null}
+          <TextField
             label="제목 (선택)"
             value={values.title}
             limit={30}
@@ -224,31 +213,29 @@ export function MemoryForm({
             editable={!locked}
             onChangeText={(title) => set({ title })}
           />
-          <View style={styles.field}>
-            <Text style={styles.label}>날짜</Text>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`날짜 고르기, ${dateText}`}
-              disabled={locked}
-              onPress={() => setDateOpen(true)}
-              style={[styles.input, styles.dateInput, dateOpen && styles.focused]}
-            >
-              <View style={styles.dateValue}>
-                <Ionicons name="calendar-outline" size={16} color={colors.subtext} />
-                <Text style={[styles.inputText, locked && styles.lockedText]}>{dateText}</Text>
-              </View>
-              <Text style={styles.sub}>바꾸기</Text>
-            </Pressable>
+          <View style={styles.pair}>
+            <View style={styles.fill}>
+              <PickerField
+                label="날짜"
+                value={dateText}
+                accessibilityLabel={`날짜 고르기, ${dateText}`}
+                disabled={locked}
+                onPress={() => setDateOpen(true)}
+              />
+            </View>
+            <View style={styles.fill}>
+              <TextField
+                label="장소 (선택)"
+                value={values.place}
+                half
+                limit={50}
+                placeholder="예: 성수동"
+                editable={!locked}
+                onChangeText={(place) => set({ place })}
+              />
+            </View>
           </View>
-          <Field
-            label="장소 (선택)"
-            value={values.place}
-            limit={50}
-            placeholder="예: 성수동"
-            editable={!locked}
-            onChangeText={(place) => set({ place })}
-          />
-          <Field
+          <TextField
             label="글 (선택)"
             value={values.content}
             limit={300}
@@ -261,7 +248,7 @@ export function MemoryForm({
       </KeyboardAvoidingView>
       {/* 아래 버튼은 키보드를 따라 올라오지 않는다. 글을 쓰다 큰 버튼을 누르게 됐다(5일차 폰 확인 뒤 사람 결정).
           안드로이드는 키보드가 올라오면 화면이 줄어 버튼이 따라 올라오므로, 키보드가 있는 동안 숨긴다 */}
-      {keyboardShown ? null : <View style={styles.bottom}>{bottom}</View>}
+      {keyboardShown ? null : <Footer>{bottom}</Footer>}
       {cover}
       <MemoryDateSheet
         visible={dateOpen}
@@ -273,11 +260,11 @@ export function MemoryForm({
         }}
         onClose={() => setDateOpen(false)}
       />
-    </SafeAreaView>
+    </Screen>
   );
 }
 
-function Field({
+function TextField({
   inputRef,
   label,
   value,
@@ -285,6 +272,8 @@ function Field({
   placeholder,
   editable,
   multiline,
+  small,
+  half,
   onFocusChange,
   onChangeText,
 }: {
@@ -295,126 +284,78 @@ function Field({
   placeholder: string;
   editable: boolean;
   multiline?: boolean;
+  small?: boolean;
+  /** 반 칸짜리. 이름표 옆이 좁아 글자 수를 적지 않는다 */
+  half?: boolean;
   onFocusChange?: (focused: boolean) => void;
   onChangeText: (text: string) => void;
 }) {
-  const [focused, setFocused] = useState(false);
   return (
-    <View style={styles.field}>
-      <View style={styles.labelRow}>
-        <Text style={styles.label}>{label}</Text>
-        <Text style={styles.count}>
-          {value.length}/{limit}
-        </Text>
-      </View>
-      <TextInput
+    <Field label={label} count={half ? undefined : `${value.length}/${limit}`}>
+      <LineInput
         ref={inputRef}
         accessibilityLabel={label}
         value={value}
         maxLength={limit}
         placeholder={placeholder}
-        placeholderTextColor={colors.disabled}
         editable={editable}
         multiline={multiline}
-        onFocus={() => {
-          setFocused(true);
-          onFocusChange?.(true);
-        }}
-        onBlur={() => {
-          setFocused(false);
-          onFocusChange?.(false);
-        }}
+        onFocus={() => onFocusChange?.(true)}
+        onBlur={() => onFocusChange?.(false)}
         onChangeText={onChangeText}
-        style={[styles.input, styles.inputText, multiline && styles.tall, focused && styles.focused, !editable && styles.lockedText]}
+        style={[(small || multiline) && { fontSize: 16 }, !editable && { color: colors.subtext }]}
       />
-    </View>
+    </Field>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
   fill: { flex: 1 },
-  top: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 20, paddingTop: 12, paddingBottom: 8 },
-  close: { width: 44, height: 44, marginLeft: -10, alignItems: 'center', justifyContent: 'center' },
-  heading: { fontSize: 17, fontWeight: '700', color: colors.text },
-  scroll: { paddingBottom: 16 },
-  preview: { alignSelf: 'center', backgroundColor: '#ECEDEF' },
+  scroll: { paddingHorizontal: 24, paddingTop: 2, paddingBottom: 16, gap: 16 },
+  preview: {
+    alignSelf: 'center',
+    width: 250,
+    height: 210,
+    borderRadius: 20,
+    overflow: 'hidden',
+    backgroundColor: colors.wall,
+  },
   empty: { alignItems: 'center', justifyContent: 'center' },
   dim: { opacity: 0.5 },
-  badge: {
-    position: 'absolute',
-    top: 12,
-    right: 12,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: 999,
-    overflow: 'hidden',
-    backgroundColor: 'rgba(32, 33, 36, 0.6)',
-    color: '#FFFFFF',
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  strip: { paddingHorizontal: 20, paddingTop: 12, gap: 8 },
-  thumb: { width: 60, height: 60, borderRadius: 10, overflow: 'hidden', backgroundColor: '#ECEDEF' },
+  stripRow: { marginHorizontal: -24, flexGrow: 0 },
+  strip: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 24, gap: 8 },
+  thumb: { width: 62, height: 62, borderRadius: 14, overflow: 'hidden', backgroundColor: colors.wall },
   ring: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
     bottom: 0,
-    borderRadius: 10,
+    borderRadius: 14,
     borderWidth: 3,
     borderColor: colors.accent,
   },
   remove: {
     position: 'absolute',
-    top: 3,
-    right: 3,
+    top: 4,
+    right: 4,
     width: 20,
     height: 20,
     borderRadius: 10,
-    backgroundColor: 'rgba(32, 33, 36, 0.7)',
+    backgroundColor: colors.photoBadge,
     alignItems: 'center',
     justifyContent: 'center',
   },
   add: {
-    width: 60,
-    height: 60,
-    borderRadius: 10,
+    width: 62,
+    height: 62,
+    borderRadius: 14,
     borderWidth: 1.5,
     borderStyle: 'dashed',
-    borderColor: colors.border,
+    borderColor: '#BFA48B',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  addText: { fontSize: 11, color: colors.subtext },
-  note: { paddingHorizontal: 20, paddingTop: 8, fontSize: 13, color: colors.subtext },
-  field: { paddingHorizontal: 20, paddingTop: 14, gap: 6 },
-  labelRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  label: { fontSize: 13, fontWeight: '700', color: colors.text },
-  count: { fontSize: 13, color: colors.subtext },
-  input: {
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    borderRadius: 12,
-    backgroundColor: colors.background,
-  },
-  inputText: { fontSize: 15, lineHeight: 22, color: colors.text },
-  lockedText: { color: colors.disabled },
-  tall: { minHeight: 96, textAlignVertical: 'top' },
-  focused: { borderColor: colors.accent },
-  dateInput: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  dateValue: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  sub: { fontSize: 13, color: colors.subtext },
-  bottom: {
-    paddingHorizontal: 20,
-    paddingTop: 10,
-    paddingBottom: 10,
-    gap: 10,
-    borderTopWidth: 1,
-    borderTopColor: '#F1F3F4',
-    backgroundColor: colors.background,
-  },
+  addText: { fontSize: 11, lineHeight: 15, color: colors.subtext },
+  pair: { flexDirection: 'row', gap: 16 },
 });

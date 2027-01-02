@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { api, orNoResponse } from '@/api/client';
 import { memoryError } from '@/api/errors';
@@ -8,12 +8,13 @@ import { MemoryForm, type MemoryValues } from '@/feed/MemoryForm';
 import { MAX_PHOTOS, pendingPicks, type PickedPhoto, pickPhotos } from '@/feed/picked';
 import { PickingCover } from '@/feed/PickingCover';
 import { type UploadProgress, uploadPhotos } from '@/feed/upload';
-import { ErrorText, PrimaryButton } from '@/ui/components';
+import { Body, ErrorText, PrimaryButton } from '@/ui/components';
+import { Text } from '@/ui/text';
 import { colors } from '@/ui/theme';
 
 const blank = (text: string) => (text.trim() === '' ? null : text);
 
-/** D-04 추억 남기기 (피드 AC-1~9, 23~27, 29, 30). 사진은 추억 탭에서 고른 뒤 들어온다. */
+/** D-04 추억 남기기 (피드 AC-1~9, 23~27, 29, 30). 사진은 추억 화면에서 고른 뒤 들어온다. */
 export default function NewMemoryScreen() {
   const [photos, setPhotos] = useState<PickedPhoto[]>(() => pendingPicks.take());
   const [picking, setPicking] = useState(false);
@@ -90,12 +91,12 @@ export default function NewMemoryScreen() {
               <Text style={styles.progressTitle}>
                 사진 올리는 중 {Math.min(progress.done + 1, progress.total)}/{progress.total}
               </Text>
-              <Text style={styles.sub}>{percent}%</Text>
+              <Body size={13}>{percent}%</Body>
             </View>
             <View style={styles.track}>
               <View style={[styles.bar, { width: `${percent}%` }]} />
             </View>
-            <Text style={styles.sub}>다 올라갈 때까지 이 화면에 있어 주세요</Text>
+            <Body size={13}>다 올라갈 때까지 이 화면에 있어 주세요</Body>
           </View>
         ) : (
           <>
@@ -111,8 +112,7 @@ export default function NewMemoryScreen() {
 const styles = StyleSheet.create({
   progress: { gap: 10, paddingBottom: 6 },
   progressRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  progressTitle: { fontSize: 15, fontWeight: '700', color: colors.text },
-  sub: { fontSize: 13, color: colors.subtext },
-  track: { height: 8, borderRadius: 999, backgroundColor: '#F3C5CE', overflow: 'hidden' },
-  bar: { height: '100%', backgroundColor: colors.accent },
+  progressTitle: { fontSize: 16, lineHeight: 24, color: colors.text },
+  track: { height: 10, borderRadius: 5, backgroundColor: colors.wall, overflow: 'hidden' },
+  bar: { height: '100%', borderRadius: 5, backgroundColor: colors.accent },
 });

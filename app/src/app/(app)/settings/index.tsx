@@ -1,11 +1,13 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback } from 'react';
+import { View } from 'react-native';
 
 import { useDday } from '@/dday/useDday';
 import { displayName, withParticle } from '@/format';
 import { openPrivacy, openTerms } from '@/legal';
 import { useSession } from '@/session/SessionProvider';
 import { Group, Row, SettingsScreen } from '@/settings/ui';
+import { Cherry } from '@/ui/Cherry';
 
 /**
  * 게스트 계정은 이 기기에 저장된 토큰으로만 들어온다(계정 AC-6). 잃으면 돌아올 수 없음을 알린다.
@@ -48,6 +50,9 @@ export default function SettingsHome() {
         {couple ? <Row label="커플 연결 해제" onPress={() => router.push('/settings/unlink')} /> : null}
         <Row label="회원 탈퇴" danger onPress={() => router.push('/settings/withdraw')} last />
       </Group>
+      <View style={{ flexGrow: 1, alignItems: 'center', justifyContent: 'flex-end' }}>
+        <Cherry width={50} />
+      </View>
     </SettingsScreen>
   );
 }

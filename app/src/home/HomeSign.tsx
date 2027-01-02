@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 
 import { StartedOnSheet } from '@/dday/StartedOnSheet';
 import { joinedNames, nextLine } from '@/dday/describe';
@@ -10,7 +10,8 @@ import { art } from '@/home/art';
 import type { RoomLayout } from '@/home/layout';
 import { ROOM_FONT_SCALE } from '@/home/pixels';
 import type { Me } from '@/session/SessionProvider';
-import { colors } from '@/ui/theme';
+import { Text } from '@/ui/text';
+import { colors, fonts } from '@/ui/theme';
 
 type Couple = NonNullable<Me['couple']>;
 
@@ -114,7 +115,7 @@ export function CoupleSign({
         {party ? (
           <>
             <Line style={[styles.today, layout.small && styles.countSmall]}>
-              오늘은 <Text style={{ color: colors.accent }}>{joinedNames(data.todayAnniversaries)}</Text>이에요
+              오늘은 <Text style={{ fontFamily: fonts.title, color: colors.accent }}>{joinedNames(data.todayAnniversaries)}</Text>이에요
             </Line>
             <Line style={styles.sub}>{count}</Line>
           </>
@@ -170,9 +171,9 @@ function SignButton({
       onPress={onPress}
       // 작은 화면에서는 보이는 높이만 줄이고 누르는 자리는 44를 지킨다
       hitSlop={small ? 2 : 0}
-      style={[styles.signButton, small && { height: 40 }, filled ? { backgroundColor: colors.accent } : styles.outline]}
+      style={[styles.signButton, small && { height: 40 }, filled ? { backgroundColor: colors.accent } : styles.soft]}
     >
-      <Text maxFontSizeMultiplier={ROOM_FONT_SCALE} style={[styles.buttonLabel, { color: filled ? '#FFFFFF' : colors.accent }]}>
+      <Text maxFontSizeMultiplier={ROOM_FONT_SCALE} style={[styles.buttonLabel, { color: filled ? '#FFFFFF' : colors.text }]}>
         {label}
       </Text>
     </Pressable>
@@ -182,23 +183,23 @@ function SignButton({
 const styles = StyleSheet.create({
   sign: { position: 'absolute' },
   paper: { position: 'absolute', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
-  names: { fontSize: 13, lineHeight: 18, fontWeight: '700', color: colors.text },
-  count: { fontSize: 26, lineHeight: 32, fontWeight: '700', color: colors.accent },
+  names: { fontSize: 13, lineHeight: 18, color: colors.text },
+  count: { fontSize: 27, lineHeight: 33, fontFamily: fonts.title, color: colors.accent },
   countSmall: { fontSize: 22, lineHeight: 26 },
-  today: { fontSize: 19, lineHeight: 28, fontWeight: '700', color: colors.text },
+  today: { fontSize: 19, lineHeight: 28, fontFamily: fonts.title, color: colors.text },
   sub: { fontSize: 12, lineHeight: 16, color: colors.subtext },
   message: { fontSize: 13, lineHeight: 22, color: colors.subtext },
   dateButton: {
     height: 44,
     marginTop: 3,
     paddingHorizontal: 18,
-    borderRadius: 10,
+    borderRadius: 14,
     justifyContent: 'center',
     backgroundColor: colors.accent,
   },
-  buttonLabel: { fontSize: 15, fontWeight: '700' },
-  soloTitle: { fontSize: 16, lineHeight: 20, fontWeight: '700', color: colors.text },
+  buttonLabel: { fontSize: 15 },
+  soloTitle: { fontSize: 16, lineHeight: 22, fontFamily: fonts.title, color: colors.text },
   soloButtons: { flexDirection: 'row', gap: 8, marginTop: 4, alignSelf: 'stretch', paddingHorizontal: 2 },
-  signButton: { flex: 1, height: 44, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  outline: { borderWidth: 1.5, borderColor: colors.accent, backgroundColor: '#FFFDF8' },
+  signButton: { flex: 1, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  soft: { backgroundColor: colors.wall },
 });

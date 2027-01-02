@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { Text } from 'react-native';
 
 import { api, orNoResponse } from '@/api/client';
 import { withdrawError } from '@/api/errors';
 import { withParticle } from '@/format';
 import { useSession } from '@/session/SessionProvider';
-import { Bullets, ConfirmDialog, DangerButton, SettingsScreen, settingsStyles } from '@/settings/ui';
+import { Bullets, ConfirmDialog, SettingsScreen } from '@/settings/ui';
+import { DangerButton, Title } from '@/ui/components';
 
 /**
  * P-06 회원 탈퇴(계정 AC-27, 설정 스토리보드 P06-*). 안내 → 확인 창, 두 번 묻는다(결정 6).
@@ -42,9 +42,7 @@ export default function WithdrawScreen() {
 
   return (
     <SettingsScreen title="회원 탈퇴" footer={<DangerButton label="탈퇴하기" onPress={() => setConfirming(true)} />}>
-      <Text accessibilityRole="header" style={settingsStyles.heading}>
-        탈퇴하면 바로 지워져요
-      </Text>
+      <Title size={23}>탈퇴하면 바로 지워져요</Title>
       <Bullets items={items} />
       <ConfirmDialog
         visible={confirming}

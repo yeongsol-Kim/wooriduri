@@ -1,11 +1,12 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { memoryDate } from '@/feed/describe';
-import { monthCells, monthOf, monthTitle, parseDate, shiftMonth, todayKey, weekdayLabels } from '@/schedule/dates';
+import { monthOf, parseDate, todayKey } from '@/schedule/dates';
+import { MonthPicker } from '@/schedule/MonthPicker';
 import { BottomSheet } from '@/schedule/ui';
-import { PrimaryButton } from '@/ui/components';
+import { Heading, PrimaryButton, Segment } from '@/ui/components';
+import { Text } from '@/ui/text';
 import { colors } from '@/ui/theme';
 
 /** 추억 날짜. start가 null이면 "오늘"(앱은 보내지 않고 서버가 커플 시간대의 오늘로 정한다, 피드 AC-25). */
@@ -81,15 +82,11 @@ export function MemoryDateSheet({
           ? `${memoryDate(start, end)} (${daysBetween(start, end)}일)`
           : `${memoryDate(start, null)}부터 · 시작과 끝 날을 차례로 눌러요`;
 
-  const cells = monthCells(month);
   const inRange = (key: string) => end !== null && key >= start && key <= end;
-  const nextMonthDisabled = shiftMonth(month, 1) > monthOf(today);
   return (
     <BottomSheet visible={visible} onClose={onClose}>
       <View style={styles.top}>
-        <Text accessibilityRole="header" style={styles.heading}>
-          언제의 추억인가요?
-        </Text>
+        <Heading size={20}>언제의 추억인가요?</Heading>
         <Pressable
           accessibilityRole="button"
           onPress={() => onPick(todayRequired ? { start: today, end: null } : { start: null, end: null })}
@@ -98,75 +95,28 @@ export function MemoryDateSheet({
           <Text style={styles.todayLabel}>오늘</Text>
         </Pressable>
       </View>
-      <View style={styles.segment}>
-        {(['day', 'range'] as const).map((item) => (
-          <Pressable
-            key={item}
-            accessibilityRole="button"
-            accessibilityState={{ selected: mode === item }}
-            onPress={() => {
-              setMode(item);
-              setEnd(null);
-              setTooLong(false);
-            }}
-            style={[styles.segmentItem, mode === item && styles.segmentPicked]}
-          >
-            <Text style={[styles.segmentText, mode === item && styles.segmentTextPicked]}>{item === 'day' ? '하루' : '기간'}</Text>
-          </Pressable>
-        ))}
-      </View>
-      <View style={styles.monthRow}>
-        <Pressable accessibilityRole="button" accessibilityLabel="이전 달" onPress={() => setMonth(shiftMonth(month, -1))} style={styles.arrow}>
-          <Ionicons name="chevron-back" size={22} color={colors.text} />
-        </Pressable>
-        <Text style={styles.month}>{monthTitle(month)}</Text>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="다음 달"
-          accessibilityState={{ disabled: nextMonthDisabled }}
-          disabled={nextMonthDisabled}
-          onPress={() => setMonth(shiftMonth(month, 1))}
-          style={styles.arrow}
-        >
-          <Ionicons name="chevron-forward" size={22} color={nextMonthDisabled ? colors.disabled : colors.text} />
-        </Pressable>
-      </View>
-      <View style={styles.week}>
-        {weekdayLabels.map((day) => (
-          <Text key={day} style={styles.weekday}>
-            {day}
-          </Text>
-        ))}
-      </View>
-      {Array.from({ length: cells.length / 7 }, (_, row) => (
-        <View key={row} style={styles.week}>
-          {cells.slice(row * 7, row * 7 + 7).map((cell) => {
-            if (!cell.inMonth) {
-              return <View key={cell.key} style={styles.day} />;
-            }
-            const future = cell.key > today;
-            const edge = cell.key === start || cell.key === end;
-            return (
-              <Pressable
-                key={cell.key}
-                accessibilityRole="button"
-                accessibilityLabel={`${cell.day}일`}
-                accessibilityState={{ selected: edge, disabled: future }}
-                disabled={future}
-                onPress={() => tap(cell.key)}
-                style={[
-                  styles.day,
-                  inRange(cell.key) && styles.dayInRange,
-                  edge && styles.dayPicked,
-                  cell.key === today && !edge && styles.dayToday,
-                ]}
-              >
-                <Text style={[styles.dayText, future && styles.dayFuture, edge && styles.dayTextPicked]}>{cell.day}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-      ))}
+      <Segment
+        label="하루 또는 기간"
+        role="radio"
+        options={[
+          { value: 'day', label: '하루' },
+          { value: 'range', label: '기간' },
+        ]}
+        value={mode}
+        onChange={(next) => {
+          setMode(next);
+          setEnd(null);
+          setTooLong(false);
+        }}
+      />
+      <MonthPicker
+        month={month}
+        onMonth={setMonth}
+        isPicked={(key) => key === start || key === end}
+        isInRange={inRange}
+        lastDay={today}
+        onPick={tap}
+      />
       <Text style={[styles.label, tooLong && { color: colors.error }]}>{label}</Text>
       <PrimaryButton
         label="확인"
@@ -179,25 +129,7 @@ export function MemoryDateSheet({
 
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  heading: { fontSize: 18, fontWeight: '700', color: colors.text },
   todayButton: { minHeight: 44, paddingHorizontal: 8, justifyContent: 'center' },
-  todayLabel: { fontSize: 15, fontWeight: '700', color: colors.accent },
-  segment: { flexDirection: 'row', padding: 3, borderRadius: 12, backgroundColor: '#F1F3F4' },
-  segmentItem: { flex: 1, height: 38, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  segmentPicked: { backgroundColor: colors.background },
-  segmentText: { fontSize: 14, color: colors.subtext },
-  segmentTextPicked: { color: colors.text, fontWeight: '700' },
-  monthRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  month: { fontSize: 16, fontWeight: '700', color: colors.text },
-  week: { flexDirection: 'row' },
-  weekday: { flex: 1, textAlign: 'center', fontSize: 12, fontWeight: '500', color: colors.subtext },
-  day: { flex: 1, height: 42, alignItems: 'center', justifyContent: 'center' },
-  dayInRange: { backgroundColor: colors.accentSoft },
-  dayPicked: { backgroundColor: colors.accent, borderRadius: 21 },
-  dayToday: { borderWidth: 1.5, borderColor: colors.accent, borderRadius: 21 },
-  dayText: { fontSize: 15, color: colors.text },
-  dayFuture: { color: colors.disabled },
-  dayTextPicked: { color: '#FFFFFF', fontWeight: '700' },
-  label: { fontSize: 14, color: colors.subtext },
+  todayLabel: { fontSize: 15, lineHeight: 22, color: colors.accent },
+  label: { fontSize: 14, lineHeight: 22, textAlign: 'center', color: colors.subtext },
 });

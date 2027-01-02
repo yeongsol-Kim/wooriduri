@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
-import { Image, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { art } from '@/home/art';
+import { Text } from '@/ui/text';
+import { colors } from '@/ui/theme';
 
-/** 방 글자는 정해진 자리에 들어가야 해서 기기의 큰 글자를 조금만 따른다. 같은 내용은 각 탭에서 큰 글자로 볼 수 있다. */
+/** 방 글자는 정해진 자리에 들어가야 해서 기기의 큰 글자를 조금만 따른다. 같은 내용은 각 화면에서 큰 글자로 볼 수 있다. */
 export const ROOM_FONT_SCALE = 1.1;
 
 /** 도트 테두리 상자. 모서리가 한 칸씩 비어 있다. */
@@ -19,7 +21,7 @@ export function PixelBox({ color, children, style }: { color: string; children: 
   );
 }
 
-/** 물건 이름표: 살짝 비치는 검정에 흰 글자, 테두리 없음(2027-01-01 사람 결정). 모서리를 한 칸씩 깎는다. */
+/** 물건 이름표: 살짝 비치는 어두운 바탕에 흰 글자, 테두리 없음(2027-01-01 사람 결정). 모서리를 한 칸씩 깎는다. */
 export function DarkLabel({ lines, width }: { lines: string[]; width: number }) {
   return (
     <View style={{ width }}>
@@ -60,9 +62,9 @@ export function PixelNumber({ value, cell, color }: { value: number; cell: numbe
 }
 
 const styles = StyleSheet.create({
-  box: { backgroundColor: '#FFFDF8' },
+  box: { backgroundColor: colors.background },
   edge: { position: 'absolute' },
-  dark: { backgroundColor: 'rgba(0, 0, 0, 0.62)' },
+  dark: { backgroundColor: colors.photoBadge },
   darkText: { position: 'absolute', left: 3, right: 3, top: 3 },
-  darkLine: { fontSize: 12, lineHeight: 18, fontWeight: '700', color: '#FFFFFF', textAlign: 'center' },
+  darkLine: { fontSize: 12, lineHeight: 18, color: '#FFFFFF', textAlign: 'center' },
 });

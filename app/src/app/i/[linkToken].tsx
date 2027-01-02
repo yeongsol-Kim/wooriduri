@@ -1,19 +1,22 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { api, orNoResponse } from '@/api/client';
 import { inviteError } from '@/api/errors';
 import type { components } from '@/api/schema';
-import { displayName, formatExpiry } from '@/format';
+import { formatExpiry } from '@/format';
 import { useSession } from '@/session/SessionProvider';
-import { ErrorText, PrimaryButton, Screen, Spacer, TextButton, Title } from '@/ui/components';
+import { Body, ErrorText, Footer, PrimaryButton, Screen, TextButton, Title } from '@/ui/components';
 import { goHome } from '@/ui/goHome';
 import { Splash } from '@/ui/Splash';
 import { colors } from '@/ui/theme';
 
 type InvitePreview = components['schemas']['InvitePreview'];
+
+/** 벽 그림(assets/theme/wall.png)의 가로세로 칸 수 */
+const WALL = { width: 130, height: 134 };
 
 /**
  * S-05 초대 수락 (계정 AC-11, 11-1). 초대 링크(https://woolduri.com/i/<링크 값>)나
@@ -44,6 +47,11 @@ function Accept({ linkToken }: { linkToken: string }) {
   const [preview, setPreview] = useState<InvitePreview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // 낮은 화면에서는 벽의 위쪽을 잘라 초대한 사람 이름이 바로 보이게 한다
+  const window = useWindowDimensions();
+  const insets = useSafeAreaInsets();
+  const picture = { width: window.width, height: (window.width / WALL.width) * WALL.height };
+  const wallHeight = Math.min(picture.height, (window.height - insets.top) * 0.51);
 
   useEffect(() => {
     (async () => {
@@ -71,43 +79,38 @@ function Accept({ linkToken }: { linkToken: string }) {
     router.replace('/connected');
   }
 
-  const inviter = preview ? displayName(preview.inviter) : null;
   return (
-    <Screen style={{ paddingTop: 96 }}>
-      <View style={styles.center}>
-        <View style={styles.avatar}>
-          <Ionicons name="mail-outline" size={40} color={colors.accent} />
-        </View>
-        {inviter ? (
+    <Screen edges={['bottom']}>
+      <View style={[styles.wall, { height: wallHeight }]}>
+        <Image source={require('../../../assets/theme/wall.png')} accessible={false} style={[styles.picture, picture]} />
+      </View>
+      <ScrollView contentContainerStyle={styles.body} alwaysBounceVertical={false}>
+        {preview ? (
           <>
-            <Title center>{inviter}님이{'\n'}초대했어요</Title>
-            <Text style={styles.body}>연결하면 서로의 일정을 보고 만날 시간을 함께 찾을 수 있어요.</Text>
-            <Text style={styles.expiry}>{formatExpiry(preview!.expiresAt)}까지 유효해요</Text>
+            {/* #태그 없이 닉네임만(2027-01-01 사람 결정) */}
+            <Title center>
+              {preview.inviter.nickname}님이{'\n'}초대했어요
+            </Title>
+            <Body center>연결하면 서로의 일정을 보고 만날 시간을 함께 찾을 수 있어요.</Body>
+            <Body center size={13}>
+              {formatExpiry(preview.expiresAt)}까지 유효해요
+            </Body>
           </>
         ) : error ? null : (
           <ActivityIndicator color={colors.accent} />
         )}
-      </View>
-      {error ? <ErrorText>{error}</ErrorText> : null}
-      <Spacer />
-      <View style={{ gap: 10 }}>
+        {error ? <ErrorText>{error}</ErrorText> : null}
+      </ScrollView>
+      <Footer>
         {preview ? <PrimaryButton label="연결하기" onPress={connect} busy={busy} /> : null}
         <TextButton label="다음에 할게요" onPress={goHome} />
-      </View>
+      </Footer>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  center: { alignItems: 'center', gap: 18 },
-  avatar: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
-    backgroundColor: colors.accentSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  body: { fontSize: 15, lineHeight: 24, color: colors.subtext, textAlign: 'center' },
-  expiry: { fontSize: 14, color: colors.subtext },
+  wall: { overflow: 'hidden', backgroundColor: colors.wall },
+  picture: { position: 'absolute', left: 0, bottom: 0 },
+  body: { flexGrow: 1, paddingHorizontal: 28, paddingTop: 22, paddingBottom: 12, gap: 10 },
 });

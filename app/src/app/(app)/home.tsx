@@ -1,7 +1,7 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Animated, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { subject } from '@/feed/describe';
@@ -10,7 +10,7 @@ import { nearestFree, slotStart, todayOf, weekdayOf } from '@/freetime/describe'
 import { useFreeTime } from '@/freetime/useFreeTime';
 import { art } from '@/home/art';
 import { CoupleSign, SoloSign } from '@/home/HomeSign';
-import { roomLayout, type RoomLayout } from '@/home/layout';
+import { CALENDAR_SCALE, roomLayout, type RoomLayout } from '@/home/layout';
 import { useReduceMotion, useRoomClock } from '@/home/motion';
 import { People } from '@/home/People';
 import { PixelBox, PixelNumber, ROOM_FONT_SCALE } from '@/home/pixels';
@@ -20,11 +20,13 @@ import { useSession, type Me } from '@/session/SessionProvider';
 import { monthOf, parseDate, todayKey } from '@/schedule/dates';
 import type { CalendarDay } from '@/schedule/types';
 import { useCalendarMonth } from '@/schedule/useCalendarMonth';
-import { colors, roomColors } from '@/ui/theme';
+import { Text } from '@/ui/text';
+import { colors, fonts, roomColors } from '@/ui/theme';
 
 /**
  * T-01 홈: 도트로 그린 둘만의 방(홈 스토리보드, 2027-01-01 사람 결정).
- * 간판(D-day), 벽 달력(캘린더), 벽시계(만날 시간), 다이어리(추억), 두 사람, 대화창(오늘 일정).
+ * 간판(D-day), 벽 달력(캘린더), 벽시계(만날 시간), 메모판(할 일), 다이어리(추억), 두 사람, 대화창(오늘 일정).
+ * 아래 메뉴는 없다. 방의 물건을 눌러 드나든다. 꾸밈은 창문뿐이고 나중에 직접 꾸민다(2027-01-01 사람 결정).
  * 오른쪽 위 설정 버튼으로 설정(P-01)에 들어간다(설정 스토리보드 결정 1).
  */
 export default function HomeScreen() {
@@ -54,7 +56,7 @@ export default function HomeScreen() {
 function Room({ me, width, height }: { me: Me; width: number; height: number }) {
   const couple = me.couple;
   const insets = useSafeAreaInsets();
-  const layout = roomLayout({ width, height, safeTop: insets.top, solo: !couple });
+  const layout = roomLayout({ width, height, safeTop: insets.top, safeBottom: insets.bottom, solo: !couple });
   const still = useReduceMotion();
   const clock = useRoomClock(still);
   const [party, setParty] = useState(false);
@@ -77,9 +79,9 @@ function Room({ me, width, height }: { me: Me; width: number; height: number }) 
   const celebrating = party && couple != null;
   return (
     <ScrollView alwaysBounceVertical={false} contentContainerStyle={{ minHeight: height }} style={styles.scroll}>
-      <Image source={layout.small ? art.roomSmall : art.room} style={[styles.absolute, layout.room]} />
+      <Image source={art.room} style={[styles.absolute, layout.room]} />
       {celebrating ? <Image source={art.bunting} style={[styles.absolute, layout.bunting]} /> : null}
-      <View style={[styles.top, { top: insets.top - 4 }]}>
+      <View style={[styles.top, { top: insets.top + (layout.small ? -4 : 2) }]}>
         <Text maxFontSizeMultiplier={ROOM_FONT_SCALE} style={styles.brand}>
           울두리
         </Text>
@@ -100,12 +102,12 @@ function Room({ me, width, height }: { me: Me; width: number; height: number }) 
         glow={art.calendarGlow}
         turn={0}
         lines={['캘린더']}
-        labelWidth={52}
-        labelTop={44}
+        labelWidth={56}
+        labelTop={37.33}
         accessibilityLabel="캘린더 열기"
-        onPress={() => router.navigate('/calendar')}
+        onPress={() => router.push('/calendar')}
       >
-        <WallDate today={today} day={day} unit={unit} />
+        <WallDate today={today} day={day} unit={unit * CALENDAR_SCALE} />
       </RoomObject>
       {couple ? (
         <MeetClock {...shared} layout={layout} />
@@ -115,15 +117,26 @@ function Room({ me, width, height }: { me: Me; width: number; height: number }) 
           frame={layout.clock}
           image={art.clock}
           glow={art.clockGlow}
-          turn={0.66}
+          turn={0.5}
           lines={['만날 시간']}
-          labelWidth={64}
-          labelTop={26}
+          labelWidth={70}
+          labelTop={27}
           accessibilityLabel="만날 시간 열기"
-          onPress={() => router.navigate('/meet')}
+          onPress={() => router.push('/meet')}
         />
       )}
-      {celebrating ? <Image source={art.cake} style={[styles.absolute, layout.cake]} /> : null}
+      <RoomObject
+        {...shared}
+        frame={layout.todo}
+        image={art.todo}
+        glow={art.todoGlow}
+        turn={0.25}
+        lines={['할 일']}
+        labelWidth={52}
+        labelTop={37}
+        accessibilityLabel="할 일 열기"
+        onPress={() => router.push('/todo')}
+      />
       <People
         // 혼자일 때는 초대한 사람 색(주황)이다. 캘린더의 내 일정 색과 같다
         me={{ nickname: me.nickname, hairStyle: me.hairStyle, role: couple?.me.role ?? 'INVITER' }}
@@ -138,7 +151,8 @@ function Room({ me, width, height }: { me: Me; width: number; height: number }) 
         party={celebrating}
       />
       <Diary {...shared} meId={me.id} inCouple={couple != null} layout={layout} />
-      <View style={[styles.dialog, { marginTop: layout.dialogTop, marginBottom: 4 * unit }]}>
+      {celebrating ? <Image source={art.cake} style={[styles.absolute, styles.untouchable, layout.cake]} /> : null}
+      <View style={[styles.dialog, { marginTop: layout.dialogTop + 3, marginBottom: layout.dialogBottom + 3 }]}>
         <TodayDialog
           title={`오늘 ${couple ? '우리' : '내'} 일정`}
           today={today}
@@ -208,10 +222,10 @@ function MeetClock({ layout, ...shared }: Shared & { layout: RoomLayout }) {
       frame={layout.clock}
       image={art.clock}
       glow={art.clockGlow}
-      turn={0.66}
+      turn={0.5}
       lines={lines}
-      labelWidth={lines.length === 1 ? 64 : 86}
-      labelTop={26}
+      labelWidth={lines.length === 1 ? 70 : 86}
+      labelTop={27}
       accessibilityLabel={
         failed
           ? '만날 시간을 불러오지 못했어요, 다시 시도'
@@ -219,12 +233,12 @@ function MeetClock({ layout, ...shared }: Shared & { layout: RoomLayout }) {
             ? '만날 시간 열기'
             : `만날 시간 열기, 이번 주 가장 가까운 만날 시간 ${lines.join(' ')}`
       }
-      onPress={failed ? week.retry : () => router.navigate('/meet')}
+      onPress={failed ? week.retry : () => router.push('/meet')}
     />
   );
 }
 
-/** 탁자 위 다이어리. 상대의 새 추억이 있으면 반짝이고 말풍선이 뜨며, 누르면 그 추억으로 간다(피드 AC-28). */
+/** 바닥의 다이어리. 상대의 새 추억이 있으면 반짝이고 말풍선이 뜨며, 누르면 그 추억으로 간다(피드 AC-28). */
 function Diary({ meId, inCouple, layout, ...shared }: Shared & { meId: number; inCouple: boolean; layout: RoomLayout }) {
   const fresh = useNewMemory(meId, inCouple);
   const openFresh = () => {
@@ -232,7 +246,7 @@ function Diary({ meId, inCouple, layout, ...shared }: Shared & { meId: number; i
       router.push(`/memory/${fresh.id}`);
     }
   };
-  const { diary, unit, small } = layout;
+  const { diary } = layout;
   return (
     <>
       <RoomObject
@@ -240,31 +254,31 @@ function Diary({ meId, inCouple, layout, ...shared }: Shared & { meId: number; i
         frame={diary}
         image={art.diary}
         glow={art.diaryGlow}
-        turn={0.33}
+        turn={0.75}
         lines={['추억']}
-        labelWidth={42}
-        labelTop={40}
+        labelWidth={44}
+        labelTop={34}
         accessibilityLabel={fresh ? '새 추억 열기' : '추억 열기'}
-        onPress={fresh ? openFresh : () => router.navigate('/feed')}
+        onPress={fresh ? openFresh : () => router.push('/feed')}
       />
       {fresh ? (
         <>
           {layout.sparkles.map((frame, index) => (
             <Image key={index} source={art.sparkle} style={[styles.absolute, styles.untouchable, frame]} />
           ))}
-          {/* 작은 화면은 시계 이름표와 겹치지 않게 왼쪽으로 옮긴다 */}
+          {/* 연인의 얼굴을 가리지 않게 두 줄로 다이어리 바로 위에 띄운다 */}
           <Pressable
             accessibilityRole="button"
             onPress={openFresh}
             hitSlop={8}
-            style={[styles.bubble, { top: diary.top - 36, right: small ? 33 * unit : 18 }]}
+            style={[styles.bubble, { top: diary.top - 54, right: 9 }]}
           >
             <PixelBox color={colors.accent} style={styles.bubbleBox}>
-              <Text numberOfLines={1} maxFontSizeMultiplier={ROOM_FONT_SCALE} style={styles.bubbleText}>
-                {subject(fresh.author.nickname)} 새 추억을 남겼어요
+              <Text numberOfLines={2} maxFontSizeMultiplier={ROOM_FONT_SCALE} style={styles.bubbleText}>
+                {subject(fresh.author.nickname)} 새 추억을{'\n'}남겼어요
               </Text>
             </PixelBox>
-            <View style={[styles.tail, { right: small ? 6 : 34 }]} />
+            <View style={styles.tail} />
           </Pressable>
         </>
       ) : null}
@@ -273,27 +287,26 @@ function Diary({ meId, inCouple, layout, ...shared }: Shared & { meId: number; i
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#FFEBD3' },
+  screen: { flex: 1, backgroundColor: colors.wall },
   scroll: { flex: 1 },
   absolute: { position: 'absolute' },
   untouchable: { pointerEvents: 'none' },
   top: {
     position: 'absolute',
-    left: 20,
+    left: 10,
     right: 10,
     height: 44,
     zIndex: 1,
-    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'center',
     pointerEvents: 'box-none',
   },
-  brand: { fontSize: 20, fontWeight: '700', color: colors.accent },
-  gear: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  brand: { fontSize: 19, lineHeight: 28, fontFamily: fonts.title, color: colors.accent },
+  gear: { position: 'absolute', right: 0, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   wall: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', justifyContent: 'center' },
   bubble: { position: 'absolute' },
   bubbleBox: { paddingVertical: 4, paddingHorizontal: 8 },
-  bubbleText: { fontSize: 13, lineHeight: 18, fontWeight: '700', color: colors.accent },
-  tail: { position: 'absolute', bottom: -9, width: 15, height: 6, backgroundColor: colors.accent },
-  dialog: { flexGrow: 1, marginHorizontal: 15 },
+  bubbleText: { fontSize: 12.5, lineHeight: 17, textAlign: 'center', color: colors.accent },
+  tail: { position: 'absolute', bottom: -9, right: 44, width: 15, height: 6, backgroundColor: colors.accent },
+  dialog: { flexGrow: 1, marginHorizontal: 18 },
 });

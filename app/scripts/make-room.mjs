@@ -2,8 +2,7 @@
 // 실행: node scripts/make-room.mjs (app/ 에서)
 // 시안: https://claude.ai/artifact/SU5nWPfkBDceLg5u3izaNc (울두리 도트 집 홈 스토리보드)
 // 앱의 배치 숫자(src/home/layout.ts)도 도트 한 칸 단위라, 물건 크기나 자리를 바꾸면 함께 고친다.
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { deflateSync } from 'node:zlib';
+import { savePixels } from './png.mjs';
 
 const C = {
   line: '#6B4A2F', // 테두리
@@ -17,11 +16,7 @@ const C = {
   pinkDark: '#E08D9A',
   pinkLight: '#FBD5DA',
   yellow: '#FFD45E',
-  leaf: '#3E9B4F',
-  leafDark: '#2A6E37',
   mint: '#A9D8C0',
-  mintDark: '#7DB89B',
-  mintLight: '#C6E8D6',
   sky: '#BFE4F7',
   wall: '#FFEBD3',
   wallStripe: '#FFE2C4',
@@ -149,8 +144,11 @@ function framed(canvas) {
 
 const ROOM = { width: 130, above: 170, below: 130 }; // above: 바닥 선 위 벽, below: 바닥 선 아래 마루
 
-/** 화면 높이가 달라도 쓰도록 벽과 마루를 넉넉히 그린다. 앱이 바닥 선을 맞추고 넘치는 곳은 잘라 낸다. */
-function room({ window: windowUp, rug, table }) {
+/**
+ * 창문만 있는 빈 방이다. 가구와 장식은 나중에 직접 꾸미게 비워 둔다(2027-01-01 사람 결정).
+ * 화면 높이가 달라도 쓰도록 벽과 마루를 넉넉히 그린다. 앱이 바닥 선을 맞추고 넘치는 곳은 잘라 낸다.
+ */
+function room() {
   const { width, above: f, below } = ROOM;
   const height = f + below;
   const b = new Canvas(width, height);
@@ -174,16 +172,7 @@ function room({ window: windowUp, rug, table }) {
     for (let x = (k % 3) * 13; x < width; x += 39) b.rect(x + 3, y + 3, 9, 1, C.floorLight);
   }
   b.rect(0, f, width, 2, C.floorDark);
-  drawWindow(b, 57, f - windowUp, 34, 38);
-  // 러그
-  const cx = 54;
-  const ry = f + rug;
-  b.ellipse(cx, ry, 43.4, 14.4, C.pinkDark).ellipse(cx, ry - 1, 42.4, 13.4, C.pinkLight);
-  b.ellipse(cx, ry - 1, 37.4, 10.4, C.pink).ellipse(cx, ry - 1, 35.4, 9.4, C.pinkLight);
-  b.put(sofa(), cx - 32, f - 16).put(plant(), 2, f - 22);
-  // 다이어리를 올려 둘 탁자
-  const ty = f + table;
-  b.ellipse(108, ty + 31, 22, 3, C.floorDark).put(desk(), 88, ty);
+  drawWindow(b, 57, f - 67, 34, 38);
   return b;
 }
 
@@ -202,33 +191,6 @@ function drawWindow(b, x, y, w, h) {
     }
   }
   b.rect(x - 2, y + h, w + 4, 3, C.woodLight).rect(x - 2, y + h + 2, w + 4, 1, C.woodDark);
-}
-
-const HEART = ['rr.rr', 'rrrrr', 'rrrrr', '.rrr.', '..r..'];
-
-function sofa() {
-  const s = new Canvas(68, 36);
-  s.rect(5, 1, 56, 20, C.mint).rect(5, 1, 56, 2, C.mintLight).rect(32, 3, 1, 14, C.mintDark);
-  s.rect(1, 9, 9, 20, C.mint).rect(56, 9, 9, 20, C.mint).rect(1, 9, 9, 2, C.mintLight).rect(56, 9, 9, 2, C.mintLight);
-  s.rect(10, 17, 46, 8, C.mintLight).rect(10, 24, 46, 5, C.mintDark).rect(32, 17, 1, 8, C.mintDark);
-  s.rect(3, 29, 4, 4, C.woodDark).rect(59, 29, 4, 4, C.woodDark);
-  s.rect(12, 8, 10, 10, C.cream).rect(12, 17, 10, 1, C.gray).rows(14, 10, HEART, { r: C.pinkDark });
-  return s.outline();
-}
-
-function plant() {
-  const p = new Canvas(20, 40);
-  p.ellipse(9, 9, 7, 7, C.leaf).ellipse(4, 14, 4, 5, C.leaf).ellipse(14, 14, 4, 5, C.leaf);
-  p.stroke(9, 6, 9, 24, C.leafDark).stroke(9, 14, 5, 11, C.leafDark).stroke(9, 16, 13, 12, C.leafDark);
-  p.rect(4, 24, 11, 10, C.inviter).rect(3, 22, 13, 3, '#F5A65C').rect(5, 32, 9, 2, C.inviterDark);
-  return p.outline();
-}
-
-function desk() {
-  const t = new Canvas(42, 36);
-  t.rect(1, 8, 39, 5, C.woodLight).rect(1, 12, 39, 2, C.woodDark).rect(4, 14, 4, 18, C.wood).rect(33, 14, 4, 18, C.wood);
-  t.rect(8, 20, 25, 3, C.woodDark).rect(1, 6, 39, 3, '#E2B27F');
-  return t.outline();
 }
 
 // ───────── 방 안의 물건 ─────────
@@ -256,6 +218,18 @@ function clock() {
   b.ellipse(11.5, 11.5, 8.6, 8.6, C.paper);
   for (const [x, y] of [[11, 4], [11, 18], [4, 11], [18, 11]]) b.rect(x, y, 2, 2, C.line);
   return b.rect(11, 7, 2, 6, C.ink).rect(12, 11, 5, 2, C.red);
+}
+
+/** 할 일 메모판. */
+function todo() {
+  const b = new Canvas(28, 32);
+  b.roundBox(0, 2, 28, 30, C.woodLight).rect(1, 29, 26, 2, C.woodDark).rect(3, 6, 22, 22, C.paper).rect(3, 27, 22, 1, C.gray);
+  b.box(9, 0, 10, 6, C.gray).rect(11, 2, 6, 1, C.paper);
+  [9, 15, 21].forEach((y, k) => {
+    b.box(5, y, 5, 5, k < 2 ? C.pinkLight : C.paper, C.red).rect(12, y + 2, k === 1 ? 8 : 11, 1, C.line);
+    if (k < 2) b.dot(6, y + 2, C.red).dot(7, y + 3, C.red).dot(8, y + 1, C.red).dot(8, y + 2, C.red);
+  });
+  return b;
 }
 
 /** 물건 둘레의 은은한 빛. 누를 수 있다는 표시다. */
@@ -424,52 +398,12 @@ function ghost() {
 
 // ───────── 저장 ─────────
 
-const CRC_TABLE = Array.from({ length: 256 }, (_, n) => {
-  let c = n;
-  for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-  return c >>> 0;
-});
+/** 도트 한 칸을 cell px로 키워 저장한다. */
+const save = (name, canvas, cell = 9) => savePixels(new URL(`../assets/room/${name}.png`, import.meta.url), canvas, cell);
 
-function chunk(type, data) {
-  const body = Buffer.concat([Buffer.from(type, 'ascii'), data]);
-  let crc = 0xffffffff;
-  for (const byte of body) crc = CRC_TABLE[(crc ^ byte) & 0xff] ^ (crc >>> 8);
-  const out = Buffer.alloc(body.length + 8);
-  out.writeUInt32BE(data.length);
-  body.copy(out, 4);
-  out.writeUInt32BE((crc ^ 0xffffffff) >>> 0, body.length + 4);
-  return out;
-}
-
-const folder = new URL('../assets/room/', import.meta.url);
-mkdirSync(folder, { recursive: true });
-
-/** 도트 한 칸을 cell px로 키워 저장한다. 앱이 줄여 그리므로 크게 만들어 두어야 가장자리가 또렷하다. */
-function save(name, canvas, cell = 9) {
-  const w = canvas.w * cell;
-  const h = canvas.h * cell;
-  const raw = Buffer.alloc((w * 4 + 1) * h);
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const from = (Math.floor(y / cell) * canvas.w + Math.floor(x / cell)) * 4;
-      raw.set(canvas.data.subarray(from, from + 4), y * (w * 4 + 1) + 1 + x * 4);
-    }
-  }
-  const head = Buffer.alloc(13);
-  head.writeUInt32BE(w, 0);
-  head.writeUInt32BE(h, 4);
-  head[8] = 8;
-  head[9] = 6;
-  const signature = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
-  const file = [signature, chunk('IHDR', head), chunk('IDAT', deflateSync(raw, { level: 9 })), chunk('IEND', Buffer.alloc(0))];
-  writeFileSync(new URL(`${name}.png`, folder), Buffer.concat(file));
-}
-
-// 바닥 선에서 창문까지, 러그와 탁자까지의 거리. 작은 화면은 사이를 좁힌다.
-save('room', room({ window: 67, rug: 47, table: 16 }));
-save('room-small', room({ window: 59, rug: 39, table: 9 }));
+save('room', room());
 for (const height of [30, 32, 34]) save(`sign-${height}`, sign(height));
-for (const [name, object] of Object.entries({ calendar: calendar(), clock: clock(), diary: diary() })) {
+for (const [name, object] of Object.entries({ calendar: calendar(), clock: clock(), diary: diary(), todo: todo() })) {
   save(name, object);
   save(`${name}-glow`, halo(object));
 }

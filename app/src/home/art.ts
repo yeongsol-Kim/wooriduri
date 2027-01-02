@@ -6,7 +6,6 @@ export type PersonRole = components['schemas']['PersonRole'];
 /** 도트 그림(scripts/make-room.mjs가 만든다). */
 export const art = {
   room: require('../../assets/room/room.png'),
-  roomSmall: require('../../assets/room/room-small.png'),
   signs: {
     30: require('../../assets/room/sign-30.png'),
     32: require('../../assets/room/sign-32.png'),
@@ -18,6 +17,8 @@ export const art = {
   clockGlow: require('../../assets/room/clock-glow.png'),
   diary: require('../../assets/room/diary.png'),
   diaryGlow: require('../../assets/room/diary-glow.png'),
+  todo: require('../../assets/room/todo.png'),
+  todoGlow: require('../../assets/room/todo-glow.png'),
   bunting: require('../../assets/room/bunting.png'),
   cake: require('../../assets/room/cake.png'),
   sparkle: require('../../assets/room/sparkle.png'),

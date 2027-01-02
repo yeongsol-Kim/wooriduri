@@ -1,5 +1,6 @@
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
+import { CherryNote } from '@/ui/components';
 import { colors } from '@/ui/theme';
 
 /**
@@ -12,22 +13,11 @@ export function PickingCover({ visible }: { visible: boolean }) {
   }
   return (
     <View accessibilityRole="progressbar" accessibilityLabel="고른 사진을 불러오는 중" style={styles.cover}>
-      <ActivityIndicator size="large" color={colors.accent} />
-      <Text style={styles.title}>고른 사진을 불러오는 중이에요</Text>
-      <Text style={styles.sub}>사진이 많으면 조금 걸려요</Text>
+      <CherryNote mood="sleep" title="고른 사진을 불러오는 중이에요" body="사진이 많으면 조금 걸려요" />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  cover: {
-    ...StyleSheet.absoluteFill,
-    zIndex: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-    backgroundColor: 'rgba(255, 255, 255, 0.96)',
-  },
-  title: { fontSize: 16, fontWeight: '700', color: colors.text },
-  sub: { fontSize: 13, color: colors.subtext },
+  cover: { ...StyleSheet.absoluteFill, zIndex: 10, backgroundColor: colors.background },
 });
