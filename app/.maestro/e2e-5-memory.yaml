@@ -8,11 +8,12 @@ name: "E2E-5 사진 2장으로 추억을 남기면 맨 위에 보이고 상대�
     file: ../../e2e/flows/connect-with-partner.yaml
     env:
       NICKNAME: "e2e-나"
-- tapOn: "시작하기"
+- tapOn: "다음"
+- tapOn: "나중에 하기"
 - addMedia:
     - "../../e2e/media/photo-1.jpg"
     - "../../e2e/media/photo-2.jpg"
-- tapOn: "추억, tab.*"
+- tapOn: "추억 열기"
 - tapOn: "첫 추억 남기기"
 
 # 사진 고르기: 방금 넣은 두 장이 맨 앞에 있다
@@ -47,8 +48,8 @@ name: "E2E-5 사진 2장으로 추억을 남기면 맨 위에 보이고 상대�
     file: scripts/partner-reacts-to-latest.js
     env:
       TITLE: "E2E-5 첫 추억"
-- tapOn: "홈, tab.*"
-- tapOn: "추억, tab.*"
+- tapOn: "홈으로"
+- tapOn: "추억 열기"
 # 카드 이름표에 합쳐져 "…, ❤ e2e-상대"로 읽힌다(하트 뒤 변형 문자는 빠질 수 있다)
 - extendedWaitUntil:
     visible: ".*❤.* e2e-상대.*"

@@ -9,7 +9,8 @@ name: "[schedule AC-33] [account-couple AC-34] 홈은 오늘 일정을 2개까�
     env:
       NICKNAME: "e2e-나"
 - runScript: scripts/partner-three-schedules-today.js
-- tapOn: "시작하기"
+- tapOn: "다음"
+- tapOn: "나중에 하기"
 
 # 홈: 시작 시각 순서로 앞의 두 개. 우리 일정의 칩은 "함께"다(일정 AC-7)
 - extendedWaitUntil:
@@ -23,7 +24,7 @@ name: "[schedule AC-33] [account-couple AC-34] 홈은 오늘 일정을 2개까�
     timeout: 30000
 
 # 내 캐릭터: 처음에는 짧은 머리(계정 AC-33), 고르면 바뀐다
-- tapOn: "홈, tab.*"
+- tapOn: "홈으로"
 - tapOn: "설정"
 - tapOn: "내 정보, .*"
 - tapOn: "내 캐릭터, 짧은 머리"

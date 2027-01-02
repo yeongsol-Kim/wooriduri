@@ -26,7 +26,7 @@ name: "[account-couple AC-30, 31] 시작 화면 안내와 설정에서 약관·�
       - waitForAnimationToEnd
 # 번들을 처음 받으면 오래 걸린다. Expo Go 개발 메뉴 안내가 닉네임 화면을 덮을 수 있다
 - extendedWaitUntil:
-    visible: "Continue|닉네임을 정해 주세요"
+    visible: "Continue|이름을 입력해 주세요"
     timeout: 240000
 - runFlow:
     when:
@@ -79,7 +79,7 @@ name: "[account-couple AC-30, 31] 시작 화면 안내와 설정에서 약관·�
       visible: "Continue"
     commands:
       - tapOn: "Continue"
-- assertVisible: "닉네임을 정해 주세요"
+- assertVisible: "이름을 입력해 주세요"
 
 # AC-31: 시작하기 아래 안내. 링크 두 개는 따로 누를 수 있는 글자다
 - assertVisible: "시작하면"
@@ -89,13 +89,13 @@ name: "[account-couple AC-30, 31] 시작 화면 안내와 설정에서 약관·�
     visible: "제1조 목적"
     timeout: 180000
 - tapOn: "완료|Done"
-- assertVisible: "닉네임을 정해 주세요"
+- assertVisible: "이름을 입력해 주세요"
 - tapOn: "개인정보처리방침"
 - extendedWaitUntil:
     visible: "1. 처리하는 개인정보와 목적"
     timeout: 180000
 - tapOn: "완료|Done"
-- assertVisible: "닉네임을 정해 주세요"
+- assertVisible: "이름을 입력해 주세요"
 
 # 시작해서 설정으로 간다
 - tapOn:

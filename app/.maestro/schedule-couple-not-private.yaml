@@ -21,7 +21,7 @@ name: "[schedule AC-26] 우리 일정을 고르면 나만 보기가 꺼진다"
       - tapOn: "열기"
 # 번들을 처음 받으면 오래 걸린다. Expo Go 개발 메뉴 안내가 닉네임 화면을 덮을 수 있다
 - extendedWaitUntil:
-    visible: "Continue|닉네임을 정해 주세요"
+    visible: "Continue|이름을 입력해 주세요"
     timeout: 180000
 - runFlow:
     when:
@@ -39,7 +39,7 @@ name: "[schedule AC-26] 우리 일정을 고르면 나만 보기가 꺼진다"
       visible: "Continue"
     commands:
       - tapOn: "Continue"
-- assertVisible: "닉네임을 정해 주세요"
+- assertVisible: "이름을 입력해 주세요"
 
 # 우리 일정은 커플이어야 고를 수 있다. 상대는 서버 API로 만들고 초대 코드를 받는다
 - runScript: scripts/partner-invite.js
@@ -48,8 +48,9 @@ name: "[schedule AC-26] 우리 일정을 고르면 나만 보기가 꺼진다"
 - pressKey: Enter
 - tapOn: ".*코드 입력하기.*"
 - inputText: ${output.inviteCode}
-- tapOn: "시작하기"
-- tapOn: "캘린더, tab.*"
+- tapOn: "다음"
+- tapOn: "나중에 하기"
+- tapOn: "캘린더 열기"
 - tapOn: "일정 등록"
 
 # 내 일정에서 나만 보기를 켠다
