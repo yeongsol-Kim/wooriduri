@@ -9,13 +9,14 @@ name: "E2E-4 두 사람이 일정을 넣으면 만날 시간이 바뀐다 [free-
     file: ../../e2e/flows/connect-with-partner.yaml
     env:
       NICKNAME: "e2e-나"
-- tapOn: "시작하기"
+- tapOn: "다음"
+- tapOn: "나중에 하기"
 
 # 처음에는 다음 주 수요일이 하루 종일 비어 있다. 상대가 그날 12:00~14:00 일정을 넣는다
 - runScript: scripts/partner-busy-next-wednesday.js
 
 # 나는 캘린더에서 그날을 골라 기본값으로 일정을 넣는다
-- tapOn: "캘린더, tab.*"
+- tapOn: "캘린더 열기"
 - runFlow:
     when:
       true: ${output.targetNextMonth}
@@ -35,7 +36,8 @@ name: "E2E-4 두 사람이 일정을 넣으면 만날 시간이 바뀐다 [free-
     timeout: 10000
 
 # 만날 시간: 다음 주 수요일의 빈 시간이 두 사람 일정을 뺀 값으로 보인다
-- tapOn: "만날 시간, tab.*"
+- tapOn: "홈으로"
+- tapOn: "만날 시간 열기.*"
 - tapOn: "다음 주"
 - extendedWaitUntil:
     visible: ".*${output.targetDay}.*09:00~12:00.*14:00~19:00.*"

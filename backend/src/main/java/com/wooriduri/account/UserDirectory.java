@@ -9,6 +9,7 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.wooriduri.account.dto.HairStyle;
 import com.wooriduri.common.ApiException;
 
 /**
@@ -54,10 +55,11 @@ public class UserDirectory {
         users.findAllById(userIds).forEach(User::leaveCouple);
     }
 
-    public record UserView(long id, String nickname, String tag, Long coupleId) {
+    public record UserView(long id, String nickname, String tag, Long coupleId, HairStyle hairStyle) {
 
         static UserView of(User user) {
-            return new UserView(user.getId(), user.getNickname(), user.getTag(), user.getCoupleId());
+            return new UserView(user.getId(), user.getNickname(), user.getTag(), user.getCoupleId(),
+                    user.getHairStyle());
         }
 
         public boolean inCouple() {

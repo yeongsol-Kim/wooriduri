@@ -1,12 +1,12 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Text } from 'react-native';
 
 import { api, orNoResponse } from '@/api/client';
 import { errorCode, unlinkError } from '@/api/errors';
 import { withParticle } from '@/format';
 import { useSession } from '@/session/SessionProvider';
-import { Bullets, ConfirmDialog, DangerButton, SettingsScreen, settingsStyles } from '@/settings/ui';
+import { Bullets, ConfirmDialog, SettingsScreen } from '@/settings/ui';
+import { DangerButton, Title } from '@/ui/components';
 
 /**
  * P-05 커플 연결 해제(계정 AC-19, 20, 설정 스토리보드 P05-*). 안내 → 확인 창, 두 번 묻는다(결정 6).
@@ -45,9 +45,7 @@ export default function UnlinkScreen() {
       title="커플 연결 해제"
       footer={<DangerButton label="연결 해제하기" onPress={() => setConfirming(true)} />}
     >
-      <Text accessibilityRole="header" style={settingsStyles.heading}>
-        {withParticle(partner, '과', '와')} 연결을 해제할까요?
-      </Text>
+      <Title size={23}>{withParticle(partner, '과', '와')} 연결을 해제할까요?</Title>
       <Bullets
         items={[
           '두 사람 모두 바로 우리 일정, 우리 할 일, 추억, D-day, 만날 시간을 볼 수 없어요',

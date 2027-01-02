@@ -29,5 +29,7 @@ name: "E2E-1 초대 코드로 커플 연결 [account-couple AC-8, AC-10]"
     timeout: 20000
 - assertVisible: "e2e-나"
 - assertVisible: "이제 서로의 일정을 보고, 만날 시간을 찾고, 둘만의 추억을 남길 수 있어요."
-- tapOn: "시작하기"
-- assertVisible: "홈, tab.*"
+- tapOn: "다음"
+# 사귄 날은 나중에 정해도 된다. 홈에는 캘린더로 가는 달력이 있다
+- tapOn: "나중에 하기"
+- assertVisible: "캘린더 열기"

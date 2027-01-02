@@ -29,7 +29,7 @@ appId: host.exp.Exponent
       - tapOn: "열기|Open"
 # 새 시뮬레이터에서 Expo Go를 처음 열면 링크를 놓치고 Expo Go 첫 화면에 머물 때가 있다(CI). 그러면 한 번 더 연다
 - extendedWaitUntil:
-    visible: "Continue|닉네임을 정해 주세요|Start a local development server.*"
+    visible: "Continue|이름을 입력해 주세요|Start a local development server.*"
     timeout: 240000
 - runFlow:
     when:
@@ -54,7 +54,7 @@ appId: host.exp.Exponent
             - tapOn: "열기|Open"
 # 번들을 처음 받으면 오래 걸린다. Expo Go 개발 메뉴 안내가 닉네임 화면을 덮을 수 있다
 - extendedWaitUntil:
-    visible: "Continue|닉네임을 정해 주세요"
+    visible: "Continue|이름을 입력해 주세요"
     timeout: 240000
 - runFlow:
     when:
@@ -110,7 +110,7 @@ appId: host.exp.Exponent
       visible: "Continue"
     commands:
       - tapOn: "Continue"
-- assertVisible: "닉네임을 정해 주세요"
+- assertVisible: "이름을 입력해 주세요"
 - inputText: ${NICKNAME}
 - tapOn: "시작하기"
 # CI 러너가 잠깐 멈추면 게스트 만들기가 15초를 넘긴다(12/23, 서버가 Redis에 붙지 못한 때와 겹침). 넉넉히 기다린다

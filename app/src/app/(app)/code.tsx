@@ -1,13 +1,14 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, ScrollView, StyleSheet, Text, TextInput, type TextInputInstance, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, ScrollView, StyleSheet, TextInput, type TextInputInstance, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { api, orNoResponse } from '@/api/client';
 import { inviteError } from '@/api/errors';
 import { useSession } from '@/session/SessionProvider';
-import { BackButton, Body, ErrorText, PrimaryButton, Screen, Title } from '@/ui/components';
-import { colors } from '@/ui/theme';
+import { ErrorText, Footer, PrimaryButton, Screen, Title, TopBar } from '@/ui/components';
+import { Text } from '@/ui/text';
+import { colors, fonts } from '@/ui/theme';
 
 const CODE_LENGTH = 6;
 
@@ -65,16 +66,12 @@ export default function CodeScreen() {
       {/* 버튼이 키보드 바로 위에 오도록 한다. Android도 edge-to-edge라 behavior가 있어야 한다(Expo 키보드 가이드).
           KeyboardAvoidingView는 부모 안에서의 위치로 계산해서, 부모 위의 안전 영역만큼 키보드 높이를 덜 잡는다 */}
       <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={insets.top} style={styles.fill}>
-        <BackButton />
+        <TopBar />
         {/* 작은 화면(iPhone SE)에서는 키보드 위 공간보다 내용이 길어 버튼이 키보드에 가렸다. 내용만 스크롤하고 버튼은 키보드 바로 위에 둔다
             (작은 화면 스토리보드, 6일차 사람 결정) */}
         <ScrollView style={styles.fill} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-          <View style={{ gap: 12 }}>
-            <Title>초대 코드를 입력하세요</Title>
-            <Body>연인에게 받은 6자리 숫자예요. 다 넣으면 바로 연결돼요.</Body>
-          </View>
-          <View style={{ gap: 10 }}>
-            <Text style={styles.label}>초대 코드</Text>
+          <Title size={24}>초대 코드를 입력하세요</Title>
+          <View style={{ gap: 14 }}>
             <View style={styles.slots}>
               {Array.from({ length: CODE_LENGTH }, (_, index) => {
                 const digit = code[index] ?? '';
@@ -115,29 +112,27 @@ export default function CodeScreen() {
             {error ? <ErrorText>{error}</ErrorText> : null}
           </View>
         </ScrollView>
-        <View style={styles.bottom}>
+        <Footer>
           <PrimaryButton
             label="연결하기"
             onPress={() => connect(code)}
             busy={busy}
             disabled={code.length < CODE_LENGTH}
           />
-        </View>
+        </Footer>
       </KeyboardAvoidingView>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  fill: { flex: 1, gap: 28 },
-  content: { gap: 28 },
-  label: { fontSize: 14, fontWeight: '500', color: colors.text },
-  slots: { flexDirection: 'row', justifyContent: 'center', gap: 10 },
-  slot: { width: 44, height: 60, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 3 },
-  digit: { fontSize: 32, fontWeight: '700', color: colors.text },
+  fill: { flex: 1 },
+  content: { paddingHorizontal: 24, paddingTop: 8, gap: 22 },
+  slots: { flexDirection: 'row', gap: 10 },
+  slot: { flex: 1, height: 58, alignItems: 'center', justifyContent: 'center', borderBottomWidth: 2 },
+  digit: { fontSize: 30, lineHeight: 42, fontFamily: fonts.title, color: colors.text },
   caret: { position: 'absolute', bottom: 12, width: 2, height: 30, backgroundColor: colors.accent },
   hiddenInput: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, opacity: 0, color: 'transparent' },
   status: { alignItems: 'center' },
-  statusText: { fontSize: 15, color: colors.mutedText },
-  bottom: { paddingBottom: 8 },
+  statusText: { fontSize: 15, color: colors.subtext },
 });

@@ -1,12 +1,15 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 
 import { StartedOnSheet } from '@/dday/StartedOnSheet';
 import { fullDate } from '@/dday/describe';
 import { useDday } from '@/dday/useDday';
+import { withParticle } from '@/format';
+import { art, characters } from '@/home/art';
 import { useSession } from '@/session/SessionProvider';
-import { SettingsScreen, settingsStyles } from '@/settings/ui';
+import { Group, SettingsScreen } from '@/settings/ui';
+import { Body, TextButton, Title } from '@/ui/components';
+import { Text } from '@/ui/text';
 import { colors } from '@/ui/theme';
 
 /**
@@ -24,35 +27,42 @@ export default function UsScreen() {
 
   const startedOn = dday.data?.startedOn ?? null;
   return (
-    <SettingsScreen title="우리 정보">
-      <View style={styles.card}>
-        <View style={styles.pair}>
-          <Text style={styles.name}>{couple.me.nickname}</Text>
-          <Ionicons name="heart" size={18} color={colors.accent} accessibilityLabel="연결됨" />
-          <Text style={styles.name}>{couple.partner.nickname}</Text>
-        </View>
-        {dday.data?.dayCount != null ? <Text style={styles.sub}>함께한 지 {dday.data.dayCount}일째</Text> : null}
+    <SettingsScreen
+      title="우리 정보"
+      wall={{
+        height: 190,
+        picture: (
+          <View style={styles.people}>
+            <Image source={art.heart} accessible={false} style={styles.heart} />
+            <Image source={characters[me.hairStyle][couple.me.role].calm} accessible={false} style={styles.person} />
+            <Image source={characters[couple.partnerHairStyle][couple.partner.role].calm} accessible={false} style={styles.person} />
+          </View>
+        ),
+      }}
+    >
+      <View style={{ gap: 2, marginTop: 8 }}>
+        <Title center size={24}>
+          {withParticle(couple.me.nickname, '과', '와')} {couple.partner.nickname}
+        </Title>
+        {dday.data?.dayCount != null ? <Body center>함께한 지 {dday.data.dayCount}일째</Body> : null}
       </View>
-      <View style={{ gap: 8 }}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityHint="사귄 날 고르기 창을 열어요"
-          disabled={dday.status !== 'ready'}
-          onPress={() => setPicking(true)}
-          style={styles.row}
-        >
-          <Text style={styles.rowLabel}>사귄 날</Text>
-          {startedOn ? <Text style={styles.rowValue}>{fullDate(startedOn)}</Text> : null}
-          <Text style={styles.action}>{startedOn ? '바꾸기' : '정하기'}</Text>
-        </Pressable>
-        {dday.status === 'error' ? (
-          <Pressable accessibilityRole="button" onPress={dday.retry} style={styles.retry}>
-            <Text style={settingsStyles.note}>사귄 날을 불러오지 못했어요 · 다시 시도</Text>
+      {dday.status === 'error' ? (
+        <TextButton label="사귄 날을 불러오지 못했어요 · 다시 시도" onPress={dday.retry} />
+      ) : (
+        <Group caption="둘 중 누구나 바꿀 수 있어요. 바꾸면 두 사람의 홈에 바로 보여요">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityHint="사귄 날 고르기 창을 열어요"
+            disabled={dday.status !== 'ready'}
+            onPress={() => setPicking(true)}
+            style={styles.row}
+          >
+            <Text style={styles.rowLabel}>사귄 날</Text>
+            {startedOn ? <Body>{fullDate(startedOn)}</Body> : null}
+            <Text style={styles.action}>{startedOn ? '바꾸기' : '정하기'}</Text>
           </Pressable>
-        ) : (
-          <Text style={settingsStyles.note}>둘 중 누구나 바꿀 수 있어요. 바꾸면 두 사람의 홈에 바로 보여요</Text>
-        )}
-      </View>
+        </Group>
+      )}
       <StartedOnSheet
         visible={picking}
         initial={startedOn}
@@ -64,21 +74,10 @@ export default function UsScreen() {
 }
 
 const styles = StyleSheet.create({
-  card: { gap: 6, paddingVertical: 20, paddingHorizontal: 18, borderRadius: 16, backgroundColor: colors.accentSoft },
-  pair: { flexDirection: 'row', alignItems: 'center', gap: 8, flexWrap: 'wrap' },
-  name: { fontSize: 16, fontWeight: '700', color: colors.text },
-  sub: { fontSize: 14, color: colors.subtext },
-  row: {
-    minHeight: 56,
-    paddingHorizontal: 18,
-    borderRadius: 16,
-    backgroundColor: colors.background,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
-  rowLabel: { flex: 1, fontSize: 16, color: colors.text },
-  rowValue: { fontSize: 15, color: colors.text },
-  action: { fontSize: 14, fontWeight: '700', color: colors.accent },
-  retry: { minHeight: 44, justifyContent: 'center' },
+  people: { position: 'absolute', left: 0, right: 0, bottom: -6, flexDirection: 'row', justifyContent: 'center', gap: 6 },
+  person: { width: 96, height: 126 },
+  heart: { position: 'absolute', alignSelf: 'flex-end', bottom: 134, width: 21, height: 21 },
+  row: { minHeight: 58, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 10 },
+  rowLabel: { flex: 1, fontSize: 16, lineHeight: 24, color: colors.text },
+  action: { fontSize: 14, lineHeight: 21, color: colors.accent },
 });

@@ -1,11 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import type { ReactNode } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useSession } from '@/session/SessionProvider';
 import { clock24, localDateOf, monthCells, parseDate, todayKey, weekdayLabels } from '@/schedule/dates';
 import type { CalendarDay, Schedule } from '@/schedule/types';
-import { colors, personColors, todoDotColors } from '@/ui/theme';
+import { Text } from '@/ui/text';
+import { colors, fonts, personColors, todoDotColors } from '@/ui/theme';
 
 /** 칩에 쓸 색과 글자. 우리 일정은 노랑, 내 일정은 만든 사람의 색이다. 색은 서버가 준 역할(owner.role)로 고른다. */
 export function chipStyle(schedule: Schedule) {
@@ -21,12 +23,12 @@ export function Chip({ label, schedule, large }: { label: string; schedule: Sche
   );
 }
 
-/** 목록의 짧은 칩: "우리", 만든 사람 닉네임, 커플이 아니면 "나". */
+/** 목록의 짧은 칩: "함께", 만든 사람 닉네임, 커플이 아니면 "나". 닉네임이 "우리"인 사람과 헷갈리지 않게 "함께"로 쓴다(일정 AC-7). */
 export function useShortOwnerLabel() {
   const { me } = useSession();
   return (schedule: Schedule) => {
     if (schedule.kind === 'COUPLE') {
-      return '우리';
+      return '함께';
     }
     return me?.couple ? schedule.owner.nickname : '나';
   };
@@ -35,7 +37,7 @@ export function useShortOwnerLabel() {
 /**
  * 목록에서 그날의 시간 칸. 그날 시작하지 않은 일정(전날부터 이어짐)은 "이어서", 그날 안 끝나면 끝 날짜를 보여 준다.
  */
-function timeLines(schedule: Schedule, day: string): [string, string | null] {
+export function timeLines(schedule: Schedule, day: string): [string, string | null] {
   if (schedule.allDay || !schedule.startAt) {
     return ['종일', null];
   }
@@ -52,7 +54,7 @@ function timeLines(schedule: Schedule, day: string): [string, string | null] {
   return [top, `~${month}/${date}`];
 }
 
-/** 캘린더와 홈의 일정 한 줄. */
+/** 캘린더의 일정 한 줄. 줄 사이는 가는 선으로 나눈다. */
 export function ScheduleRow({ schedule, day, onPress }: { schedule: Schedule; day: string; onPress: () => void }) {
   const shortLabel = useShortOwnerLabel();
   const [top, bottom] = timeLines(schedule, day);
@@ -150,7 +152,6 @@ export function MonthGrid({
                 style={[
                   styles.cell,
                   { backgroundColor: info ? FILL[info.fill] : colors.background },
-                  isToday && styles.today,
                   isSelected && styles.selected,
                 ]}
               >
@@ -204,12 +205,21 @@ function todoLabel(dots: readonly ('PERSONAL' | 'COUPLE')[]): string {
   return `${dots.includes('COUPLE') ? ', 우리 할 일 마감' : ''}${dots.includes('PERSONAL') ? ', 내 할 일 마감' : ''}`;
 }
 
-/** 아래에서 올라오는 시트. 삭제 확인, 날짜·시각 고르기에 쓴다. */
+/** 아래에서 올라오는 시트. 날짜·시각 고르기에 쓴다. 화면보다 길면(큰 글자) 안에서 밀어 본다. */
 export function BottomSheet({ visible, onClose, children }: { visible: boolean; onClose: () => void; children: ReactNode }) {
+  const insets = useSafeAreaInsets();
+  const { height } = useWindowDimensions();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable accessibilityLabel="닫기" style={styles.backdrop} onPress={onClose} />
-      <View style={styles.sheet}>{children}</View>
+      <View style={[styles.sheet, { maxHeight: height - insets.top - 20 }]}>
+        <ScrollView
+          alwaysBounceVertical={false}
+          contentContainerStyle={[styles.sheetBody, { paddingBottom: Math.max(insets.bottom, 24) }]}
+        >
+          {children}
+        </ScrollView>
+      </View>
     </Modal>
   );
 }
@@ -228,77 +238,59 @@ export function CenterDialog({ visible, children }: { visible: boolean; children
 }
 
 const styles = StyleSheet.create({
-  chip: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, alignSelf: 'center' },
+  chip: { paddingHorizontal: 10, paddingVertical: 3, borderRadius: 10, alignSelf: 'center' },
   chipLarge: { paddingHorizontal: 12, alignSelf: 'flex-start' },
-  chipText: { fontSize: 12, fontWeight: '700' },
-  chipTextLarge: { fontSize: 13 },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderRadius: 14,
-    backgroundColor: colors.background,
-    borderWidth: 1,
-    borderColor: '#ECEDEF',
-  },
-  rowTime: { width: 56 },
-  rowTimeTop: { fontSize: 14, fontWeight: '700', color: colors.text },
-  rowTimeBottom: { fontSize: 12, color: colors.subtext },
-  rowBody: { flex: 1, gap: 2 },
+  chipText: { fontSize: 12, lineHeight: 18 },
+  chipTextLarge: { fontSize: 14, lineHeight: 21 },
+  row: { minHeight: 58, flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 8 },
+  rowTime: { width: 52 },
+  rowTimeTop: { fontSize: 14, lineHeight: 20, color: colors.text },
+  rowTimeBottom: { fontSize: 12.5, lineHeight: 18, color: colors.subtext },
+  rowBody: { flex: 1 },
   rowTitleLine: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  rowTitle: { flexShrink: 1, fontSize: 15, fontWeight: '500', color: colors.text },
-  rowSub: { fontSize: 13, color: colors.subtext },
-  grid: { gap: 6 },
-  week: { flexDirection: 'row', gap: 6 },
-  weekday: { flex: 1, textAlign: 'center', fontSize: 12, fontWeight: '500', color: colors.subtext },
-  cell: {
-    flex: 1,
-    height: 48,
-    borderRadius: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 3,
-    overflow: 'hidden',
-  },
+  rowTitle: { flexShrink: 1, fontSize: 16, lineHeight: 24, color: colors.text },
+  rowSub: { fontSize: 13, lineHeight: 19, color: colors.subtext },
+  grid: { gap: 4 },
+  week: { flexDirection: 'row', gap: 4 },
+  weekday: { flex: 1, textAlign: 'center', fontSize: 12, lineHeight: 26, color: colors.subtext },
+  cell: { flex: 1, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   halves: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, flexDirection: 'row' },
-  outside: { fontSize: 14, color: '#80868B' },
-  todoDots: { flexDirection: 'row', gap: 2, height: 4 },
-  todoDot: { width: 4, height: 4, borderRadius: 2 },
-  dayNumber: { fontSize: 14, fontWeight: '500', color: colors.text },
-  today: { borderWidth: 1.5, borderColor: colors.accent },
-  todayNumber: { fontWeight: '700', textDecorationLine: 'underline' },
+  // 이번 달 숫자와 같은 높이에 놓는다(숫자 아래에 점 자리 12가 있다)
+  outside: { marginBottom: 12, fontSize: 14, lineHeight: 20, color: colors.disabled },
+  todoDots: { flexDirection: 'row', gap: 2, height: 5 },
+  todoDot: { width: 5, height: 5, borderRadius: 3 },
+  dayNumber: { fontSize: 15, lineHeight: 20, color: colors.text },
+  todayNumber: { fontFamily: fonts.title, color: colors.accent },
   selected: { borderWidth: 2, borderColor: colors.text },
-  dots: { flexDirection: 'row', gap: 3, height: 6 },
+  dots: { flexDirection: 'row', gap: 3, height: 6, marginTop: 1 },
   dot: { width: 6, height: 6, borderRadius: 3 },
-  backdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(32, 33, 36, 0.5)' },
+  backdrop: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: colors.shade },
   sheet: {
     position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
     backgroundColor: colors.background,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    paddingHorizontal: 24,
-    paddingTop: 24,
-    paddingBottom: 36,
-    gap: 12,
+    borderTopLeftRadius: 26,
+    borderTopRightRadius: 26,
+    overflow: 'hidden',
   },
+  sheetBody: { paddingHorizontal: 24, paddingTop: 26, gap: 16 },
   centerBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(32, 33, 36, 0.5)',
+    backgroundColor: colors.shade,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 24,
+    padding: 32,
   },
   dialog: {
     width: '100%',
-    maxWidth: 360,
+    maxWidth: 326,
     backgroundColor: colors.background,
-    borderRadius: 20,
-    padding: 24,
-    gap: 12,
+    borderRadius: 24,
+    paddingTop: 26,
+    paddingHorizontal: 22,
+    paddingBottom: 22,
+    gap: 8,
   },
 });

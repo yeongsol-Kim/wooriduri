@@ -9,20 +9,19 @@ name: "E2E-3 사귄 날을 정하면 홈에 며칠째가 보인다 [dday AC-1, A
     env:
       NICKNAME: "e2e-나"
 
-# 연결 완료 화면에서 사귄 날을 지난달 1일로 정한다
-- tapOn: "날짜 고르기"
-- tapOn: "이전 달"
-- tapOn: "1일"
-- tapOn: "저장"
+# 연결 완료 다음 화면에서 사귄 날을 작년 오늘로 정한다. 오늘에서 시작하는 굴림판의 작년 줄을 누른다
+- tapOn: "다음"
+- assertVisible: "사귄 날을 알려주세요"
+- evalScript: ${output.lastYear = String(new Date().getFullYear() - 1)}
+- tapOn: "${output.lastYear}년"
+- tapOn: "시작하기"
 - extendedWaitUntil:
-    visible: "정했어요"
+    visible: "캘린더 열기"
     timeout: 10000
 
-# 상대에게도 같은 사귄 날이 있고, 화면의 며칠째는 서버 값 그대로다
+# 상대에게도 같은 사귄 날이 있고, 홈의 며칠째는 서버 값 그대로다
 - runScript: scripts/partner-dday.js
-- assertVisible: ".*오늘 ${output.dayCount}일째"
-- tapOn: "시작하기"
-# 홈 D-day 카드는 버튼 하나로 묶여 이름표가 길다
+# 홈 D-day 간판은 버튼 하나로 묶여 이름표가 길다
 - extendedWaitUntil:
-    visible: ".*우리 함께한 지 ${output.dayCount}일째.*"
+    visible: ".*D\\+${output.dayCount}.*"
     timeout: 10000

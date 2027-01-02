@@ -9,6 +9,7 @@
 | `schedule-couple-not-private.yaml` | schedule AC-26 | 나만 보기를 켠 뒤 우리 일정을 고르면 나만 보기가 꺼진다 |
 | `schedule-not-busy-badge.yaml` | schedule AC-27, 31 | 바쁘지 않음을 켜고 저장하면 상세에 "바쁘지 않음"이 보이고, 수정에서 끄면 사라진다 |
 | `legal-links.yaml` | account-couple AC-30, 31 | 닉네임 화면에 약관 동의 안내가 보이고, 안내의 두 링크와 설정의 두 줄로 이용약관·개인정보처리방침이 앱 안 브라우저로 열린다 |
+| `home-room.yaml` | schedule AC-33, account-couple AC-34 | 홈은 오늘 일정을 2개까지 보여 주고, 내 캐릭터의 머리 모양을 바꾸면 저장된다 |
 | `e2e-1-connect.yaml` | account-couple AC-8, 10 | E2E-1 초대 코드로 커플 연결 |
 | `e2e-2-schedule-color.yaml` | schedule AC-1, 7, 9-5 | E2E-2 끝 미정 일정이 내 색으로 칠해지고 상대에게도 보인다 |
 | `e2e-3-dday.yaml` | dday AC-1, 2 | E2E-3 사귄 날을 정하면 홈에 며칠째가 보인다 |

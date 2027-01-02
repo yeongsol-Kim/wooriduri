@@ -1,19 +1,20 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, View } from 'react-native';
 
 import type { components } from '@/api/schema';
 import { memoryDate } from '@/feed/describe';
 import type { Post } from '@/feed/types';
-import { colors, personColors } from '@/ui/theme';
+import { Text } from '@/ui/text';
+import { colors, fonts, personColors } from '@/ui/theme';
 
 type UserSummary = components['schemas']['UserSummary'];
 
 /** 올린 사람 동그라미. 색은 일정과 같은 사람 색(역할)이다. */
-export function Avatar({ user, size = 22 }: { user: UserSummary; size?: number }) {
+export function Avatar({ user, size = 26 }: { user: UserSummary; size?: number }) {
   const color = personColors[user.role];
   return (
     <View style={[styles.avatar, { width: size, height: size, borderRadius: size / 2, backgroundColor: color.chip }]}>
-      <Text style={{ color: color.chipText, fontSize: Math.round(size * 0.45), fontWeight: '700' }}>{user.nickname[0]}</Text>
+      <Text style={{ color: color.chipText, fontSize: Math.round(size * 0.46) }}>{user.nickname[0]}</Text>
     </View>
   );
 }
@@ -87,24 +88,35 @@ export function Collage({ post, height }: { post: Post; height: number }) {
   );
 }
 
+/** 사진 오른쪽 아래의 "1/3" */
+export function PhotoCount({ index, total }: { index: number; total: number }) {
+  return (
+    <View pointerEvents="none" style={styles.badge}>
+      <Text maxFontSizeMultiplier={1.3} style={styles.badgeText}>
+        {index + 1}/{total}
+      </Text>
+    </View>
+  );
+}
+
 /** T-04 목록의 추억 한 개. 누르면 상세(D-05). */
 export function PostCard({ post, nameOf, onPress }: { post: Post; nameOf: NameOf; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={styles.card}>
-      <View style={styles.head}>
+      <View style={{ gap: 2 }}>
         {post.title ? <Text style={styles.title}>{post.title}</Text> : null}
         <Meta post={post} />
       </View>
-      <Collage post={post} height={post.photos.length === 1 ? 260 : 240} />
-      <View style={styles.foot}>
-        {post.content ? <Text style={styles.content}>{post.content}</Text> : null}
-        <View style={styles.footRow}>
-          <View style={styles.author}>
-            <Avatar user={post.author} />
-            <Text style={styles.metaText}>{post.author.nickname}</Text>
-          </View>
-          <ReactionChips post={post} nameOf={nameOf} />
+      <View style={styles.photos}>
+        <Collage post={post} height={post.photos.length === 1 ? 230 : post.photos.length === 2 ? 190 : 230} />
+      </View>
+      {post.content ? <Text style={styles.content}>{post.content}</Text> : null}
+      <View style={styles.footRow}>
+        <View style={styles.author}>
+          <Avatar user={post.author} />
+          <Text style={styles.metaText}>{post.author.nickname}</Text>
         </View>
+        <ReactionChips post={post} nameOf={nameOf} />
       </View>
     </Pressable>
   );
@@ -113,6 +125,7 @@ export function PostCard({ post, nameOf, onPress }: { post: Post; nameOf: NameOf
 /** 리액션을 남긴 사람의 이름. 커플 두 사람 중 한 명이다. */
 export type NameOf = (userId: number) => string;
 
+/** 목록에는 이모지만 보인다. 누가 남겼는지는 읽어 주는 글자와 상세(D-05)에 있다. */
 function ReactionChips({ post, nameOf }: { post: Post; nameOf: NameOf }) {
   if (post.reactions.length === 0) {
     return null;
@@ -120,9 +133,11 @@ function ReactionChips({ post, nameOf }: { post: Post; nameOf: NameOf }) {
   return (
     <View accessibilityLabel="리액션" style={styles.chips}>
       {post.reactions.map((reaction) => (
-        <Text key={reaction.userId} style={styles.chip}>
-          {reaction.emoji} {nameOf(reaction.userId)}
-        </Text>
+        <View key={reaction.userId} style={styles.chip}>
+          <Text accessibilityLabel={`${reaction.emoji} ${nameOf(reaction.userId)}`} style={[styles.chipText, { fontFamily: undefined }]}>
+            {reaction.emoji}
+          </Text>
+        </View>
       ))}
     </View>
   );
@@ -132,37 +147,39 @@ const styles = StyleSheet.create({
   avatar: { alignItems: 'center', justifyContent: 'center' },
   meta: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 4 },
   metaItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  metaText: { fontSize: 13, color: colors.subtext },
-  fill: { flex: 1, backgroundColor: '#ECEDEF' },
+  metaText: { fontSize: 13, lineHeight: 20, color: colors.subtext },
+  fill: { flex: 1, backgroundColor: colors.wall },
   flex: { flex: 1 },
-  row: { flexDirection: 'row', gap: 2 },
-  column: { flexDirection: 'column', gap: 2 },
+  row: { flexDirection: 'row', gap: 4 },
+  column: { flexDirection: 'column', gap: 4 },
   more: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: 'rgba(32, 33, 36, 0.5)',
+    backgroundColor: colors.photoBadge,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  moreText: { color: '#FFFFFF', fontSize: 26, fontWeight: '700' },
-  card: { borderRadius: 20, backgroundColor: colors.background, overflow: 'hidden' },
-  head: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 12, gap: 6 },
-  title: { fontSize: 17, fontWeight: '700', color: colors.text },
-  foot: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 14, gap: 10 },
+  moreText: { color: '#FFFFFF', fontSize: 24, fontFamily: fonts.title },
+  badge: {
+    position: 'absolute',
+    right: 12,
+    bottom: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 2,
+    borderRadius: 11,
+    backgroundColor: colors.photoBadge,
+  },
+  badgeText: { fontSize: 13, lineHeight: 20, color: '#FFFFFF' },
+  card: { gap: 10 },
+  photos: { borderRadius: 18, overflow: 'hidden' },
+  title: { fontSize: 18, lineHeight: 27, fontFamily: fonts.title, color: colors.text },
   content: { fontSize: 15, lineHeight: 24, color: colors.text },
   footRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  author: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  author: { flexDirection: 'row', alignItems: 'center', gap: 7 },
   chips: { flexDirection: 'row', gap: 6 },
-  chip: {
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-    backgroundColor: '#F1F3F4',
-    fontSize: 13,
-    color: colors.text,
-    overflow: 'hidden',
-  },
+  chip: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 11, backgroundColor: colors.wall },
+  chipText: { fontSize: 14, lineHeight: 21, color: colors.text },
 });

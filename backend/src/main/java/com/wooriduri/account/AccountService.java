@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import com.wooriduri.account.dto.AuthResponse;
+import com.wooriduri.account.dto.HairStyle;
 import com.wooriduri.account.dto.MeResponse;
 import com.wooriduri.common.ApiException;
 import com.wooriduri.common.ErrorCode;
@@ -89,6 +90,15 @@ public class AccountService {
             nicknameChanges.deleteOlderThan(userId, NicknameChangeAllowance.windowStart(now));
             nicknameChanges.save(new NicknameChange(userId, now));
         }
+        return toMe(user);
+    }
+
+    /** 내 캐릭터의 머리 모양을 바꾼다(AC-34, 35). 횟수를 제한하지 않는다. */
+    @Transactional
+    public MeResponse changeHairStyle(long userId, String rawHairStyle) {
+        HairStyle hairStyle = HairStyle.of(rawHairStyle);
+        User user = users.findByIdForUpdate(userId).orElseThrow(ApiException::unauthorized);
+        user.changeHairStyle(hairStyle);
         return toMe(user);
     }
 

@@ -139,6 +139,4 @@ out('android-icon-monochrome.png', 1024, { cell: 14, offset: 288, mono: true });
 out('android-icon-background.png', 1024, { cell: 1, offset: 0, bg: BACKGROUND, empty: true });
 // 웹 파비콘: 48. 칸을 나눌 수 없어 한 칸 1px로 그리고 8px 띄운다.
 out('favicon.png', 48, { cell: 1, offset: 8, bg: BACKGROUND });
-// 스플래시(S-01): 바탕 없이 32칸을 1024에 꽉 채운다. app.json에서 128 크기로 띄워 한 칸이 4가 된다.
-// 바탕색은 app.json의 expo-splash-screen backgroundColor(BACKGROUND와 같은 값)가 칠한다.
-out('splash-icon.png', 1024, { cell: 32, offset: 0 });
+// 스플래시 그림(splash-icon.png)은 make-theme.mjs가 만든다.

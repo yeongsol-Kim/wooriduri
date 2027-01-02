@@ -1,15 +1,16 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 
 import { type Me, useSession } from '@/session/SessionProvider';
 import { takeCalendarFocus } from '@/schedule/calendarFocus';
 import { longDate, monthOf, monthTitle, shiftMonth, todayKey } from '@/schedule/dates';
 import { type FillNames, MonthGrid, ScheduleRow } from '@/schedule/ui';
 import { useCalendarMonth } from '@/schedule/useCalendarMonth';
-import { colors, personColors, todoDotColors } from '@/ui/theme';
+import { AddButton, Body, Heading, IconButton, PrimaryButton, Screen, SecondaryButton } from '@/ui/components';
+import { Text } from '@/ui/text';
+import { colors, fonts, personColors, todoDotColors } from '@/ui/theme';
+import { RoomHeader } from '@/ui/Wall';
 
 /** T-02 캘린더 (일정 AC-7~13, 19) */
 export default function CalendarScreen() {
@@ -42,20 +43,17 @@ export default function CalendarScreen() {
   const addOn = () => router.push({ pathname: '/schedule/new', params: { date: selected } });
 
   return (
-    <SafeAreaView edges={['top']} style={styles.safe}>
-      <ScrollView contentContainerStyle={styles.screen}>
+    <Screen edges={[]}>
+      <RoomHeader prop="calendar">
         <View style={styles.header}>
-          <Pressable accessibilityRole="button" accessibilityLabel="이전 달" onPress={() => goMonth(-1)} style={styles.arrow}>
-            <Ionicons name="chevron-back" size={22} color={colors.text} />
-          </Pressable>
-          <Text accessibilityRole="header" style={styles.month}>
+          <IconButton icon="chevron-back" size={22} label="이전 달" onPress={() => goMonth(-1)} />
+          <Text accessibilityRole="header" maxFontSizeMultiplier={1.2} style={styles.month}>
             {monthTitle(month)}
           </Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="다음 달" onPress={() => goMonth(1)} style={styles.arrow}>
-            <Ionicons name="chevron-forward" size={22} color={colors.text} />
-          </Pressable>
+          <IconButton icon="chevron-forward" size={22} label="다음 달" onPress={() => goMonth(1)} />
         </View>
-
+      </RoomHeader>
+      <ScrollView contentContainerStyle={styles.screen}>
         <Legend couple={me?.couple ?? null} />
 
         <MonthGrid
@@ -69,46 +67,36 @@ export default function CalendarScreen() {
         {calendar.status === 'loading' ? (
           <View style={styles.state}>
             <ActivityIndicator color={colors.accent} />
-            <Text style={styles.stateText}>일정을 불러오는 중이에요</Text>
+            <Body size={14}>일정을 불러오는 중이에요</Body>
           </View>
         ) : calendar.status === 'error' ? (
           <View style={styles.state}>
-            <Text style={styles.stateTitle}>일정을 불러오지 못했어요</Text>
-            <Text style={styles.stateText}>인터넷 연결을 확인하고 다시 시도해 주세요</Text>
-            <Pressable accessibilityRole="button" onPress={calendar.retry} style={styles.retry}>
-              <Text style={styles.retryLabel}>다시 시도</Text>
-            </Pressable>
+            <Heading>일정을 불러오지 못했어요</Heading>
+            <Body size={14}>인터넷 연결을 확인하고 다시 시도해 주세요</Body>
+            <View style={styles.retry}>
+              <PrimaryButton label="다시 시도" height={44} onPress={calendar.retry} />
+            </View>
           </View>
         ) : (
           <View style={styles.list}>
-            <Text accessibilityRole="header" style={styles.dayTitle}>
-              {longDate(selected)}
-            </Text>
+            <Heading>{longDate(selected)}</Heading>
             {schedules.length === 0 ? (
               <View style={styles.empty}>
-                <Text style={styles.emptyText}>이날은 일정이 없어요</Text>
-                <Pressable accessibilityRole="button" onPress={addOn} style={styles.addOutline}>
-                  <Text style={styles.addOutlineLabel}>일정 추가하기</Text>
-                </Pressable>
+                <Body>이날은 일정이 없어요</Body>
+                <SecondaryButton label="일정 추가하기" height={44} onPress={addOn} />
               </View>
             ) : (
-              schedules.map((schedule) => (
-                <ScheduleRow
-                  key={schedule.id}
-                  schedule={schedule}
-                  day={selected}
-                  onPress={() => router.push(`/schedule/${schedule.id}`)}
-                />
+              schedules.map((schedule, index) => (
+                <View key={schedule.id} style={index > 0 && styles.line}>
+                  <ScheduleRow schedule={schedule} day={selected} onPress={() => router.push(`/schedule/${schedule.id}`)} />
+                </View>
               ))
             )}
           </View>
         )}
       </ScrollView>
-
-      <Pressable accessibilityRole="button" accessibilityLabel="일정 등록" onPress={addOn} style={styles.fab}>
-        <Ionicons name="add" size={30} color="#FFFFFF" />
-      </Pressable>
-    </SafeAreaView>
+      <AddButton label="일정 등록" onPress={addOn} />
+    </Screen>
   );
 }
 
@@ -138,7 +126,7 @@ function Legend({ couple }: { couple: Me['couple'] }) {
     <View style={styles.legend}>
       <LegendItem color={personColors.INVITER.fill} label={inviter.nickname} />
       <LegendItem color={personColors.INVITEE.fill} label={invitee.nickname} />
-      <LegendItem color={personColors.COUPLE.fill} label="우리" />
+      <LegendItem color={personColors.COUPLE.fill} label="함께" />
       <TodoLegend color={todoDotColors.COUPLE} label="우리 할 일" />
       <TodoLegend color={todoDotColors.PERSONAL} label="내 할 일" />
     </View>
@@ -164,58 +152,17 @@ function LegendItem({ color, label }: { color: string; label: string }) {
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.backgroundMuted },
-  screen: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 96, gap: 12 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  month: { fontSize: 20, fontWeight: '700', color: colors.text },
-  legend: { flexDirection: 'row', justifyContent: 'center', gap: 16 },
-  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  swatch: { width: 12, height: 12, borderRadius: 4 },
+  header: { position: 'absolute', left: 10, bottom: 9, flexDirection: 'row', alignItems: 'center', gap: 2 },
+  month: { fontSize: 24, lineHeight: 34, fontFamily: fonts.title, color: colors.text },
+  screen: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 110, gap: 10 },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 13, rowGap: 4 },
+  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  swatch: { width: 13, height: 13, borderRadius: 5 },
   todoDot: { width: 6, height: 6, borderRadius: 3 },
-  legendLabel: { fontSize: 13, color: colors.subtext },
-  state: { alignItems: 'center', gap: 8, paddingTop: 28 },
-  stateTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
-  stateText: { fontSize: 14, lineHeight: 22, color: colors.subtext, textAlign: 'center' },
-  retry: {
-    marginTop: 6,
-    height: 44,
-    paddingHorizontal: 22,
-    borderRadius: 12,
-    backgroundColor: colors.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  retryLabel: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
-  list: { gap: 10, paddingTop: 8 },
-  dayTitle: { fontSize: 16, fontWeight: '700', color: colors.text },
-  empty: { alignItems: 'center', gap: 12, paddingTop: 20 },
-  emptyText: { fontSize: 15, color: colors.subtext },
-  addOutline: {
-    height: 44,
-    paddingHorizontal: 18,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    borderColor: colors.accent,
-    backgroundColor: colors.background,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  addOutlineLabel: { color: colors.accent, fontSize: 15, fontWeight: '700' },
-  fab: {
-    position: 'absolute',
-    right: 20,
-    bottom: 20,
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: colors.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-    shadowColor: colors.accent,
-    shadowOpacity: 0.3,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
-  },
+  legendLabel: { fontSize: 12, lineHeight: 18, color: colors.subtext },
+  state: { alignItems: 'center', gap: 6, paddingTop: 24 },
+  retry: { marginTop: 8, width: 140 },
+  list: { paddingTop: 8, paddingHorizontal: 4, gap: 2 },
+  line: { borderTopWidth: 1, borderTopColor: colors.hairline },
+  empty: { alignItems: 'flex-start', gap: 10 },
 });

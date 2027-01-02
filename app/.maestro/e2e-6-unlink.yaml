@@ -8,14 +8,15 @@ name: "E2E-6 연결을 해제하면 추억과 상대 일정이 사라진다 [acc
     file: ../../e2e/flows/connect-with-partner.yaml
     env:
       NICKNAME: "e2e-나"
-- tapOn: "시작하기"
+- tapOn: "다음"
+- tapOn: "나중에 하기"
 
 # 해제 전: 상대 일정과 추억이 보인다
 - runScript:
     file: scripts/partner-schedule-today.js
     env:
       TITLE: "E2E-6 상대 약속"
-- tapOn: "캘린더, tab.*"
+- tapOn: "캘린더 열기"
 - extendedWaitUntil:
     visible: ".*E2E-6 상대 약속.*"
     timeout: 10000
@@ -23,7 +24,8 @@ name: "E2E-6 연결을 해제하면 추억과 상대 일정이 사라진다 [acc
 - addMedia:
     - "../../e2e/media/photo-1.jpg"
     - "../../e2e/media/photo-2.jpg"
-- tapOn: "추억, tab.*"
+- tapOn: "홈으로"
+- tapOn: "추억 열기"
 - tapOn: "첫 추억 남기기"
 - runFlow:
     file: ../../e2e/flows/pick-two-latest-photos.yaml
@@ -48,7 +50,7 @@ name: "E2E-6 연결을 해제하면 추억과 상대 일정이 사라진다 [acc
     timeout: 330000
 
 # 설정에서 연결을 해제한다
-- tapOn: "홈, tab.*"
+- tapOn: "홈으로"
 - tapOn: "설정"
 # 설정 줄 이름표는 "커플 연결 해제, "처럼 값 자리가 붙는다
 - tapOn: "커플 연결 해제,.*"
@@ -61,8 +63,9 @@ name: "E2E-6 연결을 해제하면 추억과 상대 일정이 사라진다 [acc
 
 # 해제 뒤: 상대 일정과 추억이 보이지 않는다
 - tapOn: "나중에 하기"
-- tapOn: "캘린더, tab.*"
+- tapOn: "캘린더 열기"
 - assertNotVisible: ".*E2E-6 상대 약속.*"
-- tapOn: "추억, tab.*"
+- tapOn: "홈으로"
+- tapOn: "추억 열기"
 - assertVisible: "초대하기"
 - assertNotVisible: ".*E2E-6 추억.*"

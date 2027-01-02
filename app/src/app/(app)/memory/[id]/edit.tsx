@@ -1,6 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
 import { api, orNoResponse } from '@/api/client';
 import { errorCode, memoryError } from '@/api/errors';
@@ -8,8 +7,7 @@ import { GoneMemory } from '@/feed/Gone';
 import { MemoryForm, type MemoryValues } from '@/feed/MemoryForm';
 import type { Post } from '@/feed/types';
 import { usePost } from '@/feed/usePost';
-import { ErrorText, PrimaryButton } from '@/ui/components';
-import { colors } from '@/ui/theme';
+import { CherryNote, ErrorText, PrimaryButton, Screen, TopBar } from '@/ui/components';
 
 const blank = (text: string) => (text.trim() === '' ? null : text);
 
@@ -37,9 +35,10 @@ export default function EditMemoryScreen() {
   }
   if (state.status !== 'ready') {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator color={colors.accent} />
-      </View>
+      <Screen>
+        <TopBar title="추억 수정" left="close" />
+        <CherryNote mood="sleep" />
+      </Screen>
     );
   }
   const post = state.post;
@@ -92,7 +91,3 @@ export default function EditMemoryScreen() {
     />
   );
 }
-
-const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.background },
-});

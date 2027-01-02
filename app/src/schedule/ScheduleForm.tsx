@@ -1,26 +1,28 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { router } from 'expo-router';
-import { type ReactNode, useRef, useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Pressable,
-  ScrollView,
-  type ScrollViewInstance,
-  StyleSheet,
-  Switch,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useRef, useState } from 'react';
+import { KeyboardAvoidingView, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-native';
 
 import type { components } from '@/api/schema';
 import { addMinutes, clockKorean, localDateOf, minutesOf, shortDate, toInstant } from '@/schedule/dates';
 import { DatePickerSheet, TimePickerSheet } from '@/schedule/pickers';
 import type { Schedule, ScheduleKind, ScheduleVisibility } from '@/schedule/types';
-import { ErrorText, PrimaryButton } from '@/ui/components';
-import { useKeyboardShown } from '@/ui/useKeyboardShown';
+import {
+  Body,
+  CheckMark,
+  ErrorText,
+  Field,
+  Footer,
+  LineInput,
+  PickerField,
+  PrimaryButton,
+  Screen,
+  Segment,
+  Toggle,
+  TopBar,
+} from '@/ui/components';
+import { Text } from '@/ui/text';
 import { colors } from '@/ui/theme';
+import { useKeyboardShown } from '@/ui/useKeyboardShown';
 
 type ScheduleFields = components['schemas']['ScheduleFields'];
 
@@ -179,22 +181,14 @@ export function ScheduleForm({
   const endError = errors.fields.endAt ?? errors.fields.endDate;
 
   const footer = (
-    <View style={styles.footer}>
+    <Footer>
       <PrimaryButton label={submitLabel} busy={busy} onPress={() => onSubmit(values)} />
-    </View>
+    </Footer>
   );
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <View style={styles.bar}>
-        <Pressable accessibilityRole="button" accessibilityLabel="닫기" onPress={() => router.back()} style={styles.close}>
-          <Ionicons name="close" size={24} color={colors.text} />
-        </Pressable>
-        <Text accessibilityRole="header" style={styles.heading}>
-          {heading}
-        </Text>
-        <View style={styles.close} />
-      </View>
+    <Screen>
+      <TopBar title={heading} left="close" />
       {/* 두 플랫폼 모두 padding이어야 안드로이드(edge-to-edge)에서도 입력칸이 키보드 위로 온다(Expo 키보드 가이드) */}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView
@@ -203,85 +197,65 @@ export function ScheduleForm({
           keyboardShouldPersistTaps="handled"
           onLayout={showMemo}
         >
-          {kindLocked ? (
-            <View style={styles.lockedKind}>
-              <View style={styles.segment}>
-                <View style={[styles.segmentItem, styles.segmentOn]}>
-                  <Text style={[styles.segmentText, styles.segmentTextOn]}>
-                    {values.kind === 'COUPLE' ? '우리 일정' : '내 일정'}
-                  </Text>
-                </View>
+          <View style={{ gap: 6 }}>
+            {kindLocked ? (
+              <View style={styles.locked}>
+                <Text style={styles.lockedText}>{values.kind === 'COUPLE' ? '우리 일정' : '내 일정'}</Text>
               </View>
-              <Text style={styles.note}>종류는 바꿀 수 없어요</Text>
-            </View>
-          ) : (
-            <View style={styles.lockedKind}>
-              <View accessibilityRole="radiogroup" accessibilityLabel="종류" style={styles.segment}>
-                <KindOption label="내 일정" on={values.kind === 'PERSONAL'} onPress={() => set({ kind: 'PERSONAL' })} />
-                <KindOption
-                  label="우리 일정"
-                  on={values.kind === 'COUPLE'}
-                  disabled={!coupleAvailable}
-                  // 우리 일정은 나만 보기를 쓸 수 없어 같이 보기로 되돌린다(나만 보기 스토리보드 결정 2, 일정 AC-26)
-                  onPress={() => set({ kind: 'COUPLE', visibility: 'SHARED' })}
-                />
-              </View>
-              {!coupleAvailable ? <Text style={styles.note}>연인과 연결하면 우리 일정을 만들 수 있어요</Text> : null}
-            </View>
-          )}
+            ) : (
+              <Segment
+                label="종류"
+                role="radio"
+                options={[
+                  { value: 'PERSONAL', label: '내 일정' },
+                  { value: 'COUPLE', label: '우리 일정', disabled: !coupleAvailable },
+                ]}
+                value={values.kind}
+                // 우리 일정은 나만 보기를 쓸 수 없어 같이 보기로 되돌린다(나만 보기 스토리보드 결정 2, 일정 AC-26)
+                onChange={(kind) => set(kind === 'COUPLE' ? { kind, visibility: 'SHARED' } : { kind })}
+              />
+            )}
+            {kindLocked ? (
+              <Body size={13}>종류는 바꿀 수 없어요</Body>
+            ) : !coupleAvailable ? (
+              <Body size={13}>연인과 연결하면 우리 일정을 만들 수 있어요</Body>
+            ) : null}
+          </View>
 
           {values.kind === 'PERSONAL' ? (
             <View style={{ gap: 6 }}>
-              <View style={styles.privateRow}>
-                <View style={styles.privateText}>
-                  <View style={styles.privateLabel}>
-                    <Ionicons name="lock-closed-outline" size={16} color={colors.text} />
-                    <Text style={styles.switchLabel}>나만 보기</Text>
-                  </View>
-                  <Text style={styles.note}>
-                    {values.visibility === 'PRIVATE'
-                      ? `${partnerName ?? '상대'}에게는 시간만 보여요. 제목, 장소, 메모는 나만 봐요`
-                      : `켜면 ${partnerName ?? '상대'}에게는 시간만 보여요`}
-                  </Text>
-                </View>
-                <Switch
-                  accessibilityLabel="나만 보기"
-                  value={values.visibility === 'PRIVATE'}
-                  onValueChange={(on) => set({ visibility: on ? 'PRIVATE' : 'SHARED' })}
-                  trackColor={{ true: colors.accent, false: colors.border }}
-                  thumbColor="#FFFFFF"
-                />
-              </View>
+              <SwitchRow
+                icon="lock-closed-outline"
+                label="나만 보기"
+                note={
+                  values.visibility === 'PRIVATE'
+                    ? `${partnerName ?? '상대'}에게는 시간만 보여요. 제목, 장소, 메모는 나만 봐요`
+                    : `켜면 ${partnerName ?? '상대'}에게는 시간만 보여요`
+                }
+                value={values.visibility === 'PRIVATE'}
+                onChange={(on) => set({ visibility: on ? 'PRIVATE' : 'SHARED' })}
+              />
               {errors.fields.visibility ? <ErrorText>{errors.fields.visibility}</ErrorText> : null}
             </View>
           ) : null}
 
           <Field label="제목" error={errors.fields.title}>
-            <TextInput
+            <LineInput
               accessibilityLabel="제목"
               value={values.title}
               onChangeText={(title) => set({ title })}
-              style={[styles.input, errors.fields.title && styles.inputError]}
+              invalid={Boolean(errors.fields.title)}
               returnKeyType="done"
             />
           </Field>
 
-          <View style={styles.switchRow}>
-            <Text style={styles.switchLabel}>종일</Text>
-            <Switch
-              accessibilityLabel="종일"
-              value={values.allDay}
-              onValueChange={toggleAllDay}
-              trackColor={{ true: colors.accent, false: colors.border }}
-              thumbColor="#FFFFFF"
-            />
-          </View>
+          <SwitchRow label="종일" value={values.allDay} onChange={toggleAllDay} />
 
           {values.allDay ? (
             <View style={{ gap: 6 }}>
               <View style={styles.pair}>
-                <PickerButton label="시작 날짜" value={shortDate(values.startDate)} onPress={() => setPicker('startDate')} />
-                <PickerButton label="끝 날짜" value={shortDate(values.endDate)} error={Boolean(endError)} onPress={() => setPicker('endDate')} />
+                <PickerCell label="시작 날짜" value={shortDate(values.startDate)} onPress={() => setPicker('startDate')} />
+                <PickerCell label="끝 날짜" value={shortDate(values.endDate)} invalid={Boolean(endError)} onPress={() => setPicker('endDate')} />
               </View>
               {startError ? <ErrorText>{startError}</ErrorText> : null}
               {endError ? <ErrorText>{endError}</ErrorText> : null}
@@ -290,11 +264,11 @@ export function ScheduleForm({
             <>
               <View style={{ gap: 6 }}>
                 <View style={styles.pair}>
-                  <PickerButton label="날짜" value={shortDate(values.startDate)} onPress={() => setPicker('startDate')} />
-                  <PickerButton
+                  <PickerCell label="날짜" value={shortDate(values.startDate)} onPress={() => setPicker('startDate')} />
+                  <PickerCell
                     label="시작 시각"
                     value={clockKorean(values.startMinutes)}
-                    error={Boolean(startError)}
+                    invalid={Boolean(startError)}
                     onPress={() => setPicker('startTime')}
                   />
                 </View>
@@ -306,21 +280,17 @@ export function ScheduleForm({
                 onPress={toggleEnd}
                 style={styles.checkRow}
               >
-                <Ionicons
-                  name={values.hasEnd ? 'checkbox' : 'square-outline'}
-                  size={24}
-                  color={values.hasEnd ? colors.accent : colors.subtext}
-                />
+                <CheckMark on={values.hasEnd} />
                 <Text style={styles.switchLabel}>끝나는 시간 설정</Text>
               </Pressable>
               {values.hasEnd ? (
                 <View style={{ gap: 6 }}>
                   <View style={styles.pair}>
-                    <PickerButton label="끝 날짜" value={shortDate(values.endDate)} onPress={() => setPicker('endDate')} />
-                    <PickerButton
+                    <PickerCell label="끝 날짜" value={shortDate(values.endDate)} onPress={() => setPicker('endDate')} />
+                    <PickerCell
                       label="끝 시각"
                       value={clockKorean(values.endMinutes)}
-                      error={Boolean(endError)}
+                      invalid={Boolean(endError)}
                       onPress={() => setPicker('endTime')}
                     />
                   </View>
@@ -331,42 +301,33 @@ export function ScheduleForm({
           )}
 
           {/* 시간 바로 아래, 내 일정과 우리 일정 모두(바쁘지 않음 스토리보드 결정 1, 2, 일정 AC-27, 30) */}
-          <View style={styles.privateRow}>
-            <View style={styles.privateText}>
-              <View style={styles.privateLabel}>
-                <Ionicons name="cafe-outline" size={16} color={colors.text} />
-                <Text style={styles.switchLabel}>바쁘지 않음</Text>
-              </View>
-              <Text style={styles.note}>
-                {values.notBusy
-                  ? '만날 시간 찾기에서 이 시간을 비어 있는 시간으로 봐요. 캘린더에는 그대로 보여요'
-                  : '켜면 만날 시간 찾기에서 이 일정을 빼요'}
-              </Text>
-            </View>
-            <Switch
-              accessibilityLabel="바쁘지 않음"
-              value={values.notBusy}
-              onValueChange={(notBusy) => set({ notBusy })}
-              trackColor={{ true: colors.accent, false: colors.border }}
-              thumbColor="#FFFFFF"
-            />
-          </View>
+          <SwitchRow
+            icon="cafe-outline"
+            label="바쁘지 않음"
+            note={
+              values.notBusy
+                ? '만날 시간 찾기에서 이 시간을 비어 있는 시간으로 봐요. 캘린더에는 그대로 보여요'
+                : '켜면 만날 시간 찾기에서 이 일정을 빼요'
+            }
+            value={values.notBusy}
+            onChange={(notBusy) => set({ notBusy })}
+          />
 
           <Field label="장소 (선택)" error={errors.fields.location}>
-            <TextInput
+            <LineInput
               accessibilityLabel="장소"
               value={values.location}
               onChangeText={(location) => set({ location })}
-              style={[styles.input, errors.fields.location && styles.inputError]}
+              placeholder="예: 집 앞"
+              invalid={Boolean(errors.fields.location)}
             />
           </Field>
           <Field label="메모 (선택)" error={errors.fields.memo}>
-            <TextInput
+            <LineInput
               accessibilityLabel="메모"
               value={values.memo}
               onChangeText={(memo) => set({ memo })}
               placeholder="메모를 남겨 보세요"
-              placeholderTextColor="#80868B"
               onFocus={() => {
                 followMemo.current = true;
                 setMemoFocused(true);
@@ -377,7 +338,7 @@ export function ScheduleForm({
                 setMemoFocused(false);
               }}
               multiline
-              style={[styles.input, styles.memo, errors.fields.memo && styles.inputError]}
+              invalid={Boolean(errors.fields.memo)}
             />
           </Field>
           {errors.general ? <ErrorText>{errors.general}</ErrorText> : null}
@@ -409,98 +370,53 @@ export function ScheduleForm({
           setPicker(null);
         }}
       />
-    </SafeAreaView>
+    </Screen>
   );
 }
 
-function KindOption({ label, on, disabled, onPress }: { label: string; on: boolean; disabled?: boolean; onPress: () => void }) {
+/** 켜고 끄는 한 줄 */
+function SwitchRow({
+  icon,
+  label,
+  note,
+  value,
+  onChange,
+}: {
+  icon?: 'lock-closed-outline' | 'cafe-outline';
+  label: string;
+  note?: string;
+  value: boolean;
+  onChange: (value: boolean) => void;
+}) {
   return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityState={{ checked: on, disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={[styles.segmentItem, on && styles.segmentOn]}
-    >
-      <Text style={[styles.segmentText, on && styles.segmentTextOn, disabled && { color: '#9AA0A6' }]}>{label}</Text>
-    </Pressable>
-  );
-}
-
-function Field({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
-  return (
-    <View style={{ gap: 6 }}>
-      <Text style={styles.label}>{label}</Text>
-      {children}
-      {error ? <ErrorText>{error}</ErrorText> : null}
+    <View style={styles.switchRow}>
+      <View style={{ flex: 1 }}>
+        <View style={styles.switchTitle}>
+          {icon ? <Ionicons name={icon} size={17} color={colors.text} /> : null}
+          <Text style={styles.switchLabel}>{label}</Text>
+        </View>
+        {note ? <Body size={13}>{note}</Body> : null}
+      </View>
+      <Toggle label={label} value={value} onChange={onChange} />
     </View>
   );
 }
 
-function PickerButton({ label, value, error, onPress }: { label: string; value: string; error?: boolean; onPress: () => void }) {
+function PickerCell(props: { label: string; value: string; invalid?: boolean; onPress: () => void }) {
   return (
-    <View style={{ flex: 1, gap: 6 }}>
-      <Text style={styles.label}>{label}</Text>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${label} ${value}`}
-        onPress={onPress}
-        style={[styles.input, styles.pickerButton, error && styles.inputError]}
-      >
-        <Text style={styles.pickerText}>{value}</Text>
-      </Pressable>
+    <View style={{ flex: 1 }}>
+      <PickerField {...props} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: colors.background },
-  bar: {
-    height: 56,
-    paddingHorizontal: 8,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderBottomWidth: 1,
-    borderBottomColor: '#ECEDEF',
-  },
-  close: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  heading: { fontSize: 17, fontWeight: '700', color: colors.text },
-  body: { paddingHorizontal: 20, paddingTop: 16, paddingBottom: 16, gap: 16 },
-  lockedKind: { gap: 8 },
-  segment: { flexDirection: 'row', padding: 4, borderRadius: 12, backgroundColor: '#F1F3F4' },
-  segmentItem: { flex: 1, height: 40, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
-  segmentOn: {
-    backgroundColor: colors.background,
-    shadowColor: '#000000',
-    shadowOpacity: 0.12,
-    shadowRadius: 3,
-    shadowOffset: { width: 0, height: 1 },
-    elevation: 1,
-  },
-  segmentText: { fontSize: 15, fontWeight: '500', color: colors.subtext },
-  segmentTextOn: { fontWeight: '700', color: colors.text },
-  note: { fontSize: 13, color: colors.subtext },
-  label: { fontSize: 13, fontWeight: '500', color: colors.subtext },
-  input: {
-    minHeight: 48,
-    paddingHorizontal: 14,
-    borderWidth: 1.5,
-    borderColor: colors.border,
-    borderRadius: 12,
-    fontSize: 16,
-    color: colors.text,
-  },
-  inputError: { borderColor: colors.error },
-  memo: { height: 72, paddingTop: 12, textAlignVertical: 'top' },
-  switchRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  switchLabel: { fontSize: 15, color: colors.text },
-  privateRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 12 },
-  privateText: { flex: 1, gap: 2 },
-  privateLabel: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  pair: { flexDirection: 'row', gap: 10 },
-  pickerButton: { justifyContent: 'center' },
-  pickerText: { fontSize: 15, color: colors.text },
+  body: { paddingHorizontal: 24, paddingTop: 6, paddingBottom: 16, gap: 17 },
+  locked: { height: 48, borderRadius: 16, backgroundColor: colors.wall, alignItems: 'center', justifyContent: 'center' },
+  lockedText: { fontSize: 15, lineHeight: 22, color: colors.accent },
+  switchRow: { minHeight: 32, flexDirection: 'row', alignItems: 'center', gap: 12 },
+  switchTitle: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  switchLabel: { fontSize: 16, lineHeight: 24, color: colors.text },
+  pair: { flexDirection: 'row', gap: 16 },
   checkRow: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 10 },
-  footer: { paddingHorizontal: 20, paddingTop: 12, paddingBottom: 16 },
 });

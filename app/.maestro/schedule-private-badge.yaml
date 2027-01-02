@@ -20,7 +20,7 @@ name: "[schedule AC-21] 나만 보기 일정에만 나만 보기 표시가 보�
       - tapOn: "열기"
 # 번들을 처음 받으면 오래 걸린다. Expo Go 개발 메뉴 안내가 닉네임 화면을 덮을 수 있다
 - extendedWaitUntil:
-    visible: "Continue|닉네임을 정해 주세요"
+    visible: "Continue|이름을 입력해 주세요"
     timeout: 180000
 - runFlow:
     when:
@@ -38,13 +38,13 @@ name: "[schedule AC-21] 나만 보기 일정에만 나만 보기 표시가 보�
       visible: "Continue"
     commands:
       - tapOn: "Continue"
-- assertVisible: "닉네임을 정해 주세요"
+- assertVisible: "이름을 입력해 주세요"
 
 - inputText: "e2e-a4"
 # 키보드의 완료 키로 넘어간다(시작하기 버튼이 키보드에 가리던 것은 12/22에 고쳤다. 완료 키로도 넘어간다)
 - pressKey: Enter
 - tapOn: "나중에 하기"
-- tapOn: "캘린더, tab.*"
+- tapOn: "캘린더 열기"
 
 # 나만 보기 일정
 # 등록 화면에는 "제목", "나만 보기"가 라벨 글자와 입력칸·스위치에 같이 있다. 스위치는 라벨 오른쪽, 입력칸은 라벨 아래로 고른다
